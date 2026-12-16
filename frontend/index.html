@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- An analyst console must never be framed by another page: a
+         privileged operator in an attacker's iframe is a UI-redress risk.
+         Also set as a response header by nginx, since a meta tag alone is
+         advisory. -->
+    <meta http-equiv="X-Frame-Options" content="DENY" />
+    <meta
+      name="description"
+      content="Analyst console for AML transaction monitoring: a deterministic rule engine decides, an LLM only drafts the narrative."
+    />
+    <!-- Not indexed. A compliance console has no business in search results. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Replaced at runtime from VITE_APP_NAME, so the tab title follows
+         the branding configuration like everything else. -->
+    <title>AML Copilot</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      This console requires JavaScript. The API it talks to is fully usable
+      without it — see /docs on the backend.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

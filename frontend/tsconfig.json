@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }],
+  "compilerOptions": {
+    // Mirrors tsconfig.app.json so an editor that reads only the root
+    // config still resolves "@/" imports. No "baseUrl" — deprecated in
+    // TypeScript 5.6 and removed in 7.0, and not needed because a
+    // "paths" entry resolves relative to this file.
+    "paths": { "@/*": ["./src/*"] }
+  }
+}

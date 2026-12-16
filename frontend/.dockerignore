@@ -1,0 +1,49 @@
+# Build context exclusions.
+#
+# The Dockerfile runs `COPY . .`, so without this file the host's
+# node_modules (~300 MB) is uploaded to the daemon on every build. That is
+# slow, and it is also wrong: those packages were installed for the host's
+# platform, and `npm ci` inside the image would then be layering a Linux
+# install on top of a macOS one. The image must install its own.
+
+# ── Dependencies: the image runs `npm ci` itself ──
+node_modules
+.npm
+.pnpm-store
+.yarn
+
+# ── Build output: produced inside the image ──
+dist
+dist-ssr
+.vite
+build
+
+# ── Secrets: never bake credentials into an image layer ──
+#
+# Vite inlines VITE_* at build time, so configuration arrives as build
+# args from docker-compose. A copied .env would both be redundant and
+# leave values in the image history.
+.env
+.env.*
+!.env.example
+
+# ── Local-only ──
+coverage
+.nyc_output
+playwright-report
+test-results
+*.log
+npm-debug.log*
+.eslintcache
+tsconfig.tsbuildinfo
+.vitest
+
+# ── Editor and OS noise ──
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# ── Version control ──
+.git
+.gitignore

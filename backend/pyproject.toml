@@ -1,0 +1,185 @@
+[project]
+name = "aml-transaction-copilot"
+version = "1.0.0"
+description = "Hybrid rule-engine + LLM copilot for AML transaction monitoring"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "MD Shifullah" }]
+keywords = ["aml", "compliance", "fintech", "fastapi", "llm", "rule-engine"]
+
+dependencies = [
+    # ── API ──
+    "fastapi>=0.111",
+    # Declared explicitly, not leaned on as a FastAPI transitive: the
+    # middleware imports BaseHTTPMiddleware and ASGIApp from starlette
+    # directly, and a package you import is a package you own the
+    # constraint for. No upper bound, so pip resolves it against whatever
+    # FastAPI pins.
+    "starlette>=0.37",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-multipart>=0.0.9",
+    # ── Persistence ──
+    # Upper bound is deliberate. 2.1 removed the ``noload`` loader
+    # strategy and the ARRAY ``.any()`` comparator this project used, so
+    # an unbounded range let a routine reinstall break the test suite on
+    # a machine that had changed nothing. The code now targets 2.1; the
+    # bound stops 2.2 doing the same thing unannounced.
+    "sqlalchemy[asyncio]>=2.1,<2.2",
+    "asyncpg>=0.29",
+    # 1.16+: alembic.ini uses `path_separator`, added in that release.
+    "alembic>=1.16",
+    "greenlet>=3.0",
+    # ── Cache / queue ──
+    "redis[hiredis]>=5.0",
+    "arq>=0.26",
+    # ── Security ──
+    "argon2-cffi>=23.1",
+    "pyjwt>=2.8",
+    # ── Supporting ──
+    "httpx>=0.27",
+    "orjson>=3.10",
+    "structlog>=24.1",
+    "faker>=25.0",
+    "rich>=13.7",
+    "typing-extensions>=4.11",
+]
+
+[project.optional-dependencies]
+# Local LLM — the default, costs nothing, keeps data on the machine
+local = []  # Ollama is reached over its HTTP API; no client library needed
+# No `cloud` extra exists by design: the Gemini / OpenAI / Anthropic
+# adapters speak their HTTP APIs directly through the httpx client that
+# is already a core dependency. Three vendor SDKs would add a large
+# transitive tree and three synchronous clients to an async service.
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "httpx>=0.27",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "types-pyjwt>=1.7",
+]
+
+[project.urls]
+Homepage = "https://github.com/shown440/aml-transaction-copilot"
+Repository = "https://github.com/shown440/aml-transaction-copilot"
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# The package root is the project directory, and the package is `src`.
+# That is what the backend standard prescribes: imports read
+# `from src.auth import constants`, so `src` must itself be importable
+# rather than being a bare source directory.
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+# ═══════════════════════════════════════════════════════════════════
+#  Tooling
+# ═══════════════════════════════════════════════════════════════════
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = [".", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "N",        # pep8-naming
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "DTZ",      # timezone-aware datetimes — critical for audit trails
+    "RUF",      # ruff-specific
+    "ASYNC",    # async correctness
+    "S",        # bandit security checks
+    "PTH",      # use pathlib
+    "TID",      # tidy imports
+]
+ignore = [
+    "S101",     # assert is fine in tests
+    "B008",     # FastAPI Depends() in defaults is the documented idiom
+    # The docstrings use real typography — "x" for multiplication, en dashes
+    # in ranges, "−" in formulae. These read better in prose and the rule
+    # is aimed at homoglyph attacks in identifiers, not at comments.
+    "RUF002",   # ambiguous unicode in a docstring
+    "RUF003",   # ambiguous unicode in a comment
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311"]
+# RUF001 guards against homoglyph characters smuggled into identifiers.
+# In this file the Bengali-script digits ARE the subject under test: a
+# model may write a correct figure as ৩৮,০০,০০০, and the guardrail has to
+# verify it rather than reject every Bengali summary. Flagging them here
+# is the rule firing on its own test fixture.
+"tests/unit/test_guardrail.py" = ["S105", "S106", "S311", "RUF001"]
+# S105 flags any constant whose NAME resembles a credential. These two are
+# an audit-action enum member and a declared OAuth token_type — both are
+# public vocabulary, neither is a secret.
+"src/auth/constants.py" = ["S105"]
+"src/audit/constants.py" = ["S105"]
+"src/auth/schemas.py" = ["S105"]
+# RUF012 wants ClassVar on any mutable class attribute. These are a
+# Pydantic request model's field defaults, SQLAlchemy's type map, and arq's
+# worker-settings contract — each framework requires the plain form.
+"src/screening/router.py" = ["RUF012"]
+"src/database.py" = ["RUF012"]
+"src/execution/background_worker.py" = ["RUF012"]
+"scripts/**" = ["S311"]            # Faker/random is intended in the generator
+"src/screening/generator.py" = ["S311"]
+# A migration is DDL. It interpolates schema and table *identifiers*,
+# which PostgreSQL has no bind-parameter form for, and the values come
+# from validated settings rather than from a request — so S608 reports
+# nothing actionable here. Scoped to the migrations directory so a real
+# value interpolation in application code is still caught.
+"alembic/versions/**" = ["E501", "I001", "S608"]
+"alembic/**" = ["E501", "I001"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
+exclude = ["alembic/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*", "scripts.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# Pinned explicitly: leaving it unset makes pytest-asyncio emit a
+# deprecation warning, which `filterwarnings = error` below turns into a
+# hard collection failure.
+asyncio_default_fixture_loop_scope = "function"
+addopts = [
+    "-v",
+    "--strict-markers",
+    "--cov=src",
+    "--cov-report=term-missing",
+    "--cov-fail-under=80",
+]
+markers = [
+    "integration: needs a live PostgreSQL + Redis (skipped unless DATABASE available)",
+    "llm: needs a reachable LLM provider (never runs in CI)",
+]
+filterwarnings = ["error::DeprecationWarning"]
+
+[tool.coverage.run]
+branch = true
+omit = ["*/alembic/*", "*/evaluation/*"]

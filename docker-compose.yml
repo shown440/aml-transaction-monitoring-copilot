@@ -1,0 +1,250 @@
+# ═══════════════════════════════════════════════════════════════════
+#  Full stack: postgres, redis, api, worker, web — and optionally ollama.
+#
+#  One credential, one place: every service that needs the database
+#  reads `backend/.env`, including the postgres container itself, because
+#  the POSTGRES_* names it expects are the same ones the application uses.
+#  Only hostnames are overridden here, since "localhost" means something
+#  different inside a container than on the host.
+#
+#  `make up`      → the stack (narratives fall back to templates)
+#  `make up-llm`  → the stack plus a local model server, at zero cost
+# ═══════════════════════════════════════════════════════════════════
+
+name: ${COMPOSE_PROJECT_NAME:-aml-copilot}
+
+# ── Shared fragments ───────────────────────────────────────────────
+x-api-env: &api-env
+  # Container DNS names, replacing the host-oriented values in the file.
+  POSTGRES_HOST: postgres
+  REDIS_HOST: redis
+  # Defaults to the container in the `llm` profile. Point it at the host
+  # instead to use a model server you already run there — on Apple Silicon
+  # that is the ONLY way to get the GPU, because Docker Desktop's Linux VM
+  # cannot reach Metal. Set COMPOSE_OLLAMA_HOST in the root .env:
+  #   COMPOSE_OLLAMA_HOST=http://host.docker.internal:11434
+  OLLAMA_HOST: ${COMPOSE_OLLAMA_HOST:-http://ollama:11434}
+
+x-api-build: &api-build
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+    target: runtime
+  image: aml-copilot-api:${IMAGE_TAG:-local}
+  env_file: [./backend/.env]
+  restart: unless-stopped
+
+
+services:
+  # ── System of record ─────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: aml-postgres
+    # Reads POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB from the same
+    # file the application does — hence one definition of the credential.
+    env_file: [./backend/.env]
+    environment:
+      # Checksums turn silent disk corruption into a loud error. For a
+      # system of record that is the correct trade against a small write
+      # cost, and it cannot be enabled after initdb without a dump
+      # and reload.
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # `-d` and `-U` are required: without them pg_isready checks the
+      # default database and reports ready before ours exists.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  # ── Cache, rate limiting, idempotency, job queue ─────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: aml-redis
+    # appendonly: queued narrative jobs should survive a restart.
+    # maxmemory-policy: cache keys are evicted under pressure rather than
+    # the server refusing writes, because losing a cached narrative costs
+    # one inference and refusing writes breaks rate limiting.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ── One-shot: apply migrations before anything serves ────────────
+  migrate:
+    <<: *api-build
+    container_name: aml-migrate
+    environment: *api-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # A migration either succeeds or the stack does not come up. Retrying
+    # a failed schema change on a loop would be worse than stopping.
+    restart: "no"
+
+  # ── API ──────────────────────────────────────────────────────────
+  api:
+    <<: *api-build
+    container_name: aml-api
+    environment: *api-env
+    ports:
+      - "${API_HOST_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./backend/data:/app/data
+
+  # ── Worker: narrative generation off the request path ────────────
+  worker:
+    <<: *api-build
+    container_name: aml-worker
+    environment: *api-env
+    command: ["arq", "src.execution.background_worker.WorkerSettings"]
+    # Override the image's healthcheck. The worker shares the API image,
+    # whose HEALTHCHECK curls /health/ready — but this container runs arq
+    # and serves no HTTP at all, so that probe could never pass and the
+    # worker sat permanently "unhealthy" while processing jobs perfectly
+    # well. A false alarm that is always firing is worse than no alarm:
+    # it trains you to ignore the column that is supposed to warn you.
+    #
+    # `arq --check` reads the health key the worker itself writes to Redis,
+    # so this reports on the thing that actually matters — the job loop.
+    healthcheck:
+      test: ["CMD", "arq", "--check", "src.execution.background_worker.WorkerSettings"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # ── Frontend ─────────────────────────────────────────────────────
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Vite inlines VITE_* at BUILD time, so these are build args, not
+        # runtime environment. Changing one needs an image rebuild.
+        VITE_API_BASE_URL: http://localhost:${API_HOST_PORT:-8000}
+    image: aml-copilot-web:${IMAGE_TAG:-local}
+    container_name: aml-web
+    ports:
+      - "${WEB_HOST_PORT:-5173}:8080"
+    depends_on: [api]
+    restart: unless-stopped
+    healthcheck:
+      # 127.0.0.1, not "localhost". BusyBox wget tries ::1 first and nginx
+      # here listens only on 0.0.0.0:8080, so the name-based probe failed
+      # with "Connection refused" on every interval while the site was
+      # being served correctly the whole time.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── Local model server (profile: llm) ────────────────────────────
+  #
+  # Behind a profile so the default stack does not pull ~4.7 GB. Without
+  # it the API runs rules-only and narratives fall back to templates,
+  # which is a supported mode rather than a broken one.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: aml-ollama
+    profiles: [llm]
+    ports:
+      - "${OLLAMA_HOST_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+    # ── Accelerator inside the container ───────────────────────────
+    #
+    # Read this before setting LLM_ACCELERATOR=gpu in backend/.env and
+    # expecting it to apply here. Which accelerator a container can reach
+    # is decided at this level, not by application configuration:
+    #
+    #   Linux host + NVIDIA GPU → uncomment the block below (needs the
+    #     NVIDIA Container Toolkit on the host). Then LLM_ACCELERATOR and
+    #     LLM_GPU_LAYERS in backend/.env control the offload.
+    #
+    #   macOS host (Apple Silicon) → there is no option to uncomment.
+    #     Docker Desktop runs containers inside a Linux VM, and that VM is
+    #     not given access to Metal, so a containerised model server on a
+    #     Mac is CPU-only no matter what is configured. LLM_ACCELERATOR=gpu
+    #     is silently ignored here. To use the M-series GPU, run the model
+    #     server on the host instead of in this container:
+    #
+    #       ollama serve                          # on the host
+    #       docker compose up -d                  # without the llm profile
+    #       # backend/.env: OLLAMA_HOST=http://host.docker.internal:11434
+    #
+    # Either way, confirm what is actually in use with `make llm-info`
+    # rather than trusting the configured value.
+    #
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # ── One-shot: pull the model on first start ──────────────────────
+  model-init:
+    image: ollama/ollama:latest
+    container_name: aml-model-init
+    profiles: [llm]
+    env_file: [./backend/.env]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint:
+      - sh
+      - -c
+      - 'ollama pull "$${OLLAMA_MODEL:-llama3.1:8b}"'
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+
+volumes:
+  postgres_data:
+  redis_data:
+  ollama_models:

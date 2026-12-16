@@ -1,0 +1,409 @@
+"""Screening orchestration: ingest → rules → persist → narrate.
+
+The narrate gate is the architecture, quantified
+------------------------------------------------
+Only alerts at or above ``NARRATE_MIN_RISK_LEVEL`` reach the model. On a
+realistic portfolio that is a fraction of one percent of transactions, and
+the pipeline reports ``llm_calls_avoided`` on every run so the saving is a
+measured number rather than a claim.
+
+Three strategies on the same portfolio:
+
+======================================  ==================
+Strategy                                Calls per 3,500 txns
+======================================  ==================
+Ask a model about every transaction     3,500
+Narrate every alert                     ~25
+Narrate HIGH+ alerts only (this)        ~15
+======================================  ==================
+
+The rule path costs nothing per transaction and runs at hundreds of
+thousands per second, so the expensive component scales with *findings*
+rather than with volume. That is the property that makes the design
+deployable at a bank's transaction rate at all.
+
+Transaction boundaries
+----------------------
+Rules and persistence commit together. Narration is deliberately **outside**
+that commit: a model timeout must not roll back alerts the engine already
+found. An alert with no narrative is a working case; a lost alert is a
+missed filing.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from collections.abc import Sequence
+from datetime import datetime
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.alerts.models import NarrativeRecord
+from src.alerts.narrative import NarrativeService
+from src.alerts.repository import AlertRepository
+from src.alerts.schemas import NarrativeOut
+from src.audit.constants import AuditAction
+from src.audit.service import AuditService
+from src.common.clock import utc_now
+from src.common.hashing import sha256_hex
+from src.common.logging import get_logger
+from src.common.money import Money
+from src.config import Settings
+from src.constants import RiskLevel, Typology
+from src.screening.models import ScreeningRun
+from src.screening.repository import TransactionRepository
+from src.screening.rules import RuleEngine
+from src.screening.schemas import (
+    AlertOut,
+    CustomerIn,
+    EngineMetrics,
+    ScreeningResult,
+    TransactionIn,
+)
+
+log = get_logger(__name__)
+
+
+class ScreeningService:
+    """End-to-end screening with persistence and audit."""
+
+    def __init__(
+        self,
+        *,
+        session: AsyncSession,
+        settings: Settings,
+        narrative: NarrativeService,
+        audit: AuditService,
+    ) -> None:
+        self._session = session
+        self._settings = settings
+        self._engine = RuleEngine(settings)
+        self._alerts = AlertRepository(session)
+        self._transactions = TransactionRepository(session)
+        self._narrative = narrative
+        self._audit = audit
+
+    # ── Stateless path ───────────────────────────────────────────────
+
+    def screen_in_memory(
+        self,
+        transactions: Sequence[TransactionIn],
+        *,
+        customers: Sequence[CustomerIn] = (),
+        as_of: datetime | None = None,
+    ) -> list[AlertOut]:
+        """Rules only, nothing persisted, no model, no network.
+
+        The path a bank would actually run at volume: millions of
+        transactions, zero inference cost, and because it touches nothing
+        it is also what the entire CI suite exercises.
+        """
+        incomes = {customer.customer_id: customer.declared_monthly_income for customer in customers}
+        return self._engine.screen_portfolio(
+            transactions, income_by_customer=incomes, as_of=as_of or utc_now()
+        )
+
+    # ── Persisted path ───────────────────────────────────────────────
+
+    async def run(
+        self,
+        transactions: Sequence[TransactionIn],
+        *,
+        customers: Sequence[CustomerIn] = (),
+        as_of: datetime | None = None,
+        narrate: bool = True,
+        persist: bool = True,
+        actor_id: str | None = None,
+        is_synthetic: bool = False,
+        ground_truth: dict[str, Typology] | None = None,
+    ) -> ScreeningResult:
+        """Screen a batch, persist the findings, narrate the serious ones."""
+        reference_time = as_of or utc_now()
+        run_ref = f"RUN{uuid.uuid4().hex[:10].upper()}"
+        started_at = utc_now()
+
+        incomes: dict[str, Money] = {
+            customer.customer_id: customer.declared_monthly_income for customer in customers
+        }
+
+        # ── Stage 1: rules ──
+        rules_began = time.perf_counter()
+        alerts = self._engine.screen_portfolio(
+            transactions, income_by_customer=incomes, as_of=reference_time
+        )
+        rules_ms = (time.perf_counter() - rules_began) * 1000
+
+        accounts = len({txn.account_no for txn in transactions})
+        metrics = self._evaluate(alerts, ground_truth, transactions) if ground_truth else None
+
+        run_id: str | None = None
+        if persist:
+            run_id = await self._persist(
+                run_ref=run_ref,
+                as_of=reference_time,
+                started_at=started_at,
+                transactions=transactions,
+                alerts=alerts,
+                accounts=accounts,
+                rules_ms=rules_ms,
+                actor_id=actor_id,
+                is_synthetic=is_synthetic,
+                metrics=metrics,
+            )
+
+        # ── Stage 2: narration, outside the rules transaction ──
+        narratives: list[NarrativeOut] = []
+        narrative_ms = 0.0
+        floor = RiskLevel(self._settings.narrate_min_risk_level)
+        targets = [alert for alert in alerts if alert.risk_level.at_least(floor)]
+
+        if narrate and self._narrative.is_llm_available and targets:
+            narrative_began = time.perf_counter()
+            log.info(
+                "narrating alerts",
+                targeted=len(targets),
+                of_alerts=len(alerts),
+                floor=floor.value,
+            )
+            for alert in targets:
+                narratives.append(await self._narrative.generate(alert))
+            narrative_ms = (time.perf_counter() - narrative_began) * 1000
+
+            if persist and run_id:
+                await self._persist_narratives(narratives)
+
+        return ScreeningResult(
+            run_id=run_ref,
+            transactions_screened=len(transactions),
+            accounts_screened=accounts,
+            alerts_raised=len(alerts),
+            alerts=alerts,
+            narratives=narratives,
+            rules_duration_ms=rules_ms,
+            narrative_duration_ms=narrative_ms,
+            llm_calls_made=len(narratives),
+            # The architectural saving, as a number on every run.
+            llm_calls_avoided=max(len(transactions) - len(narratives), 0),
+            metrics=metrics,
+        )
+
+    # ── Persistence ──────────────────────────────────────────────────
+
+    async def _persist(
+        self,
+        *,
+        run_ref: str,
+        as_of: datetime,
+        started_at: datetime,
+        transactions: Sequence[TransactionIn],
+        alerts: Sequence[AlertOut],
+        accounts: int,
+        rules_ms: float,
+        actor_id: str | None,
+        is_synthetic: bool,
+        metrics: EngineMetrics | None,
+    ) -> str:
+        inserted = await self._transactions.bulk_upsert(transactions, is_synthetic=is_synthetic)
+
+        run = ScreeningRun(
+            run_ref=run_ref,
+            as_of=as_of,
+            started_at=started_at,
+            finished_at=utc_now(),
+            transactions_screened=len(transactions),
+            accounts_screened=accounts,
+            alerts_raised=len(alerts),
+            rules_duration_ms=rules_ms,
+            settings_fingerprint=self.settings_fingerprint(),
+            metrics=metrics.model_dump(mode="json") if metrics else None,
+            triggered_by=actor_id,
+        )
+        self._session.add(run)
+        await self._session.flush()
+
+        created, unchanged = await self._alerts.upsert_many(alerts, run_id=run.id)
+
+        await self._audit.record(
+            action=AuditAction.SCREENING_RUN,
+            entity_type="screening_run",
+            entity_id=run.id,
+            actor_id=actor_id,
+            payload={
+                "run_ref": run_ref,
+                "transactions_submitted": len(transactions),
+                "transactions_inserted": inserted,
+                "accounts_screened": accounts,
+                "alerts_new": created,
+                "alerts_unchanged": unchanged,
+                "as_of": as_of.isoformat(),
+                "settings_fingerprint": run.settings_fingerprint,
+            },
+        )
+        log.info(
+            "screening run persisted",
+            run_ref=run_ref,
+            alerts_new=created,
+            alerts_unchanged=unchanged,
+        )
+        return run.id
+
+    async def _persist_narratives(self, narratives: Sequence[NarrativeOut]) -> None:
+        """Store narratives as new versions, never overwriting.
+
+        A regenerated narrative must not destroy the draft an analyst has
+        already read and may have relied on.
+        """
+        self._session.add_all(
+            [
+                NarrativeRecord(
+                    alert_id=narrative.alert_id,
+                    typology=narrative.typology,
+                    typology_confidence=narrative.typology_confidence,
+                    summary_en=narrative.summary_en,
+                    summary_bn=narrative.summary_bn,
+                    str_draft_en=narrative.str_draft_en,
+                    recommended_actions=list(narrative.recommended_actions),
+                    status=narrative.status,
+                    model_used=narrative.model_used,
+                    evidence_hash=narrative.evidence_hash,
+                    generation_ms=narrative.generation_ms,
+                    guardrail_notes=list(narrative.guardrail_notes),
+                )
+                for narrative in narratives
+            ]
+        )
+        await self._session.flush()
+
+    # ── Replay ───────────────────────────────────────────────────────
+
+    async def verify_alert(self, alert_id: str) -> dict[str, object]:
+        """Re-screen a stored alert's inputs and compare fingerprints.
+
+        The deterministic claim, made checkable. Replays against the
+        alert's original ``as_of``; screening the same transactions against
+        *today* would legitimately differ and prove nothing.
+        """
+        from src.exceptions import NotFoundError
+
+        stored = await self._alerts.get(alert_id)
+        if stored is None:
+            raise NotFoundError("Alert", alert_id)
+
+        transactions = await self._transactions.for_alert(stored.txn_ids)
+        replayed = self._engine.screen_account(
+            account_no=stored.account_no,
+            customer_id=stored.customer_id,
+            transactions=transactions,
+            as_of=stored.as_of,
+        )
+
+        matches = replayed is not None and replayed.evidence_hash == stored.evidence_hash
+        return {
+            "alert_id": alert_id,
+            "reproducible": matches,
+            "stored_evidence_hash": stored.evidence_hash,
+            "replayed_evidence_hash": replayed.evidence_hash if replayed else None,
+            "stored_score": stored.total_score,
+            "replayed_score": replayed.total_score if replayed else None,
+            "transactions_replayed": len(transactions),
+            "as_of": stored.as_of.isoformat(),
+            "message": (
+                "Verdict reproduced exactly from the stored inputs."
+                if matches
+                else "Replay diverged. The transactions, thresholds, or engine have changed "
+                "since this alert was raised; compare settings_fingerprint on the run."
+            ),
+        }
+
+    def settings_fingerprint(self) -> str:
+        """Hash of every threshold that affects a verdict.
+
+        Stored on each run, so a divergent replay can be attributed to a
+        configuration change rather than leaving "non-deterministic" as the
+        only explanation. Only decision-affecting settings are included —
+        a log-level change must not invalidate a historical run.
+        """
+        settings = self._settings
+        return sha256_hex(
+            {
+                "ctr_threshold": settings.ctr_threshold,
+                "ctr_score": settings.ctr_score,
+                "structuring_window_hours": settings.structuring_window_hours,
+                "structuring_min_count": settings.structuring_min_count,
+                "structuring_band_pct": str(settings.structuring_band_pct),
+                "structuring_score": settings.structuring_score,
+                "high_risk_countries": sorted(settings.high_risk_country_set),
+                "high_risk_score": settings.high_risk_score,
+                "rapid_movement_min_credit": settings.rapid_movement_min_credit,
+                "rapid_movement_outflow_ratio": str(settings.rapid_movement_outflow_ratio),
+                "rapid_movement_window_hours": settings.rapid_movement_window_hours,
+                "rapid_movement_score": settings.rapid_movement_score,
+                "velocity_max_txn_per_day": settings.velocity_max_txn_per_day,
+                "velocity_score": settings.velocity_score,
+                "round_amount_min": settings.round_amount_min,
+                "round_amount_multiple": settings.round_amount_multiple,
+                "round_amount_min_count": settings.round_amount_min_count,
+                "round_amount_score": settings.round_amount_score,
+                "income_mismatch_multiplier": settings.income_mismatch_multiplier,
+                "income_mismatch_score": settings.income_mismatch_score,
+                "risk_band_medium": settings.risk_band_medium,
+                "risk_band_high": settings.risk_band_high,
+                "risk_band_critical": settings.risk_band_critical,
+                "risk_score_cap": settings.risk_score_cap,
+            }
+        )
+
+    # ── Measurement ──────────────────────────────────────────────────
+
+    @staticmethod
+    def _evaluate(
+        alerts: Sequence[AlertOut],
+        ground_truth: dict[str, Typology] | None,
+        transactions: Sequence[TransactionIn],
+    ) -> EngineMetrics:
+        """Precision, recall and F1 against injected labels.
+
+        Only meaningful on generated data. Production data has no ground
+        truth, which is why ``ScreeningRun.metrics`` is nullable rather
+        than defaulted to zeros — a fabricated 0.0 precision is worse than
+        an honest NULL.
+        """
+        truth = set(ground_truth or {})
+        flagged = {alert.account_no for alert in alerts}
+        # Only accounts actually present in the batch can be judged.
+        screened = {txn.account_no for txn in transactions}
+        truth &= screened
+
+        true_positives = len(flagged & truth)
+        false_positives = len(flagged - truth)
+        false_negatives = len(truth - flagged)
+
+        precision = (
+            true_positives / (true_positives + false_positives)
+            if (true_positives + false_positives)
+            else 0.0
+        )
+        recall = (
+            true_positives / (true_positives + false_negatives)
+            if (true_positives + false_negatives)
+            else 0.0
+        )
+        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
+
+        per_rule: dict[str, int] = {}
+        for alert in alerts:
+            for rule_id in set(alert.rule_ids):
+                per_rule[rule_id] = per_rule.get(rule_id, 0) + 1
+
+        return EngineMetrics(
+            injected_suspicious=len(truth),
+            alerts_raised=len(alerts),
+            true_positives=true_positives,
+            false_positives=false_positives,
+            false_negatives=false_negatives,
+            precision=round(precision, 3),
+            recall=round(recall, 3),
+            f1=round(f1, 3),
+            per_rule_hits=dict(sorted(per_rule.items())),
+        )

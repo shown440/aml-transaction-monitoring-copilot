@@ -1,0 +1,326 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A new push supersedes an in-flight run on the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════
+  #  Backend — unit suite. No PostgreSQL, no Redis, no model, no network.
+  #
+  #  This job is the architectural claim, executed: the rule engine is a
+  #  pure function, so the decision path can be verified with nothing but
+  #  a Python interpreter. It is a property of the design, not a shortcut.
+  # ═══════════════════════════════════════════════════════════════════
+  backend-unit:
+    name: Backend · unit (no services)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[local,dev]"
+
+      - name: Lint
+        run: ruff check src tests scripts
+
+      - name: Format check
+        run: ruff format --check src tests scripts
+
+      - name: Type check
+        run: mypy src
+        # Advisory while annotations are completed. Deliberately visible
+        # rather than removed: a silently skipped gate is worse than a
+        # failing one.
+        continue-on-error: true
+
+      - name: Unit tests
+        env:
+          APP_ENV: test
+          JWT_SECRET_KEY: ci-secret-key-at-least-32-characters-long
+          LLM_ENABLED: "false"
+        run: pytest tests/unit --no-cov -q
+
+  # ═══════════════════════════════════════════════════════════════════
+  #  Backend — integration. Real PostgreSQL and Redis.
+  #
+  #  The controls that only the database can enforce — append-only audit
+  #  triggers, the maker-checker constraint, partition routing, ON CONFLICT
+  #  idempotency — are verified against the real thing. Mocking them would
+  #  only assert that the mock behaves as the test expects.
+  # ═══════════════════════════════════════════════════════════════════
+  backend-integration:
+    name: Backend · integration + coverage
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: aml_app
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: aml_copilot
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U aml_app -d aml_copilot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      APP_ENV: test
+      JWT_SECRET_KEY: ci-secret-key-at-least-32-characters-long
+      LLM_ENABLED: "false"
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: aml_app
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_DB: aml_copilot
+      REDIS_HOST: localhost
+      REDIS_PORT: "6379"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[local,dev]"
+
+      - name: Migrations apply and roll back cleanly
+        # A migration without a working downgrade is a one-way door. Both
+        # directions are exercised, then upgraded again for the tests.
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+
+      - name: Full suite with coverage gate
+        run: pytest --cov=src --cov-report=xml --cov-report=term
+
+      - name: Seeder is idempotent
+        # Run twice: the second must add no new alerts. Guards the
+        # evidence-hash dedup and the ON CONFLICT clauses.
+        run: |
+          python -m scripts.seed > /tmp/seed-1.log 2>&1
+          python -m scripts.seed > /tmp/seed-2.log 2>&1
+          grep -q "alerts_new=0" /tmp/seed-2.log \
+            || { echo "Second seed created new alerts — ingest is not idempotent"; \
+                 tail -40 /tmp/seed-2.log; exit 1; }
+
+      - name: Audit chain verifies
+        run: python -m scripts.verify_audit
+
+      - name: Benchmark runs
+        # Not asserted against a threshold: CI runners vary too much for a
+        # performance gate to mean anything. This only proves the script
+        # works, so the figures in the README stay reproducible.
+        run: python -m scripts.benchmark
+
+      - uses: codecov/codecov-action@v4
+        with:
+          files: backend/coverage.xml
+          fail_ci_if_error: false
+
+  # ═══════════════════════════════════════════════════════════════════
+  #  Frontend
+  # ═══════════════════════════════════════════════════════════════════
+  frontend:
+    name: Frontend · lint, types, tests, build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm run test -- --run
+
+      - name: Build
+        run: npm run build
+
+      - name: Guard the shipped bundle size
+        # A library pulled into the entry chunk is easy to do by accident
+        # and hard to notice. A hard ceiling makes it a failing build
+        # rather than a slow page nobody profiles.
+        #
+        # The ceiling is set from a measurement, not a guess: ~1.35 MB of
+        # JS and CSS today, of which Ant Design is about 1.14 MB. Source
+        # maps are excluded — they are uploaded for debugging and are
+        # never fetched by a browser.
+        run: |
+          limit_kb=1600
+          actual_kb=$(find dist/assets -type f \( -name '*.js' -o -name '*.css' \) \
+            ! -name '*.map' -exec du -ck {} + | tail -1 | cut -f1)
+          echo "shipped assets: ${actual_kb} KB (limit ${limit_kb} KB)"
+          if [ "$actual_kb" -gt "$limit_kb" ]; then
+            echo "::error::Shipped bundle grew past ${limit_kb} KB. Look for a newly eager import."
+            find dist/assets -type f ! -name '*.map' -exec du -k {} + | sort -rn | head -20
+            exit 1
+          fi
+
+  # ═══════════════════════════════════════════════════════════════════
+  #  Containers
+  # ═══════════════════════════════════════════════════════════════════
+  docker:
+    name: Docker · build and smoke test
+    runs-on: ubuntu-latest
+    needs: [backend-unit, frontend]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          push: false
+          load: true
+          tags: aml-copilot-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend
+          push: false
+          load: true
+          tags: aml-copilot-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Backend serves without a database
+        # The container must come up and answer /health/live even with no
+        # PostgreSQL. Liveness that depended on a dependency would turn a
+        # database blip into a container restart loop.
+        run: |
+          docker run -d --name smoke -p 8000:8000 \
+            -e APP_ENV=development \
+            -e JWT_SECRET_KEY=ci-secret-key-at-least-32-characters-long \
+            -e LLM_ENABLED=false \
+            aml-copilot-api:ci
+          for attempt in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health/live > /dev/null; then
+              echo "liveness OK after ${attempt} attempt(s)"
+              curl -s http://localhost:8000/api/v1/rules | head -c 400; echo
+              docker rm -f smoke > /dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Container never became live"
+          docker logs smoke
+          exit 1
+
+      - name: Image runs as a non-root user
+        run: |
+          user=$(docker run --rm aml-copilot-api:ci id -un)
+          echo "container user: ${user}"
+          [ "$user" = "app" ] || { echo "::error::Image runs as ${user}"; exit 1; }
+
+  # ═══════════════════════════════════════════════════════════════════
+  #  Secret hygiene
+  # ═══════════════════════════════════════════════════════════════════
+  secrets:
+    name: Secrets · no committed credentials
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No .env files are tracked
+        # .env.example is the template and is expected; a real .env is not.
+        run: |
+          tracked=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.example$' || true)
+          if [ -n "$tracked" ]; then
+            echo "::error::Tracked .env file(s):"; echo "$tracked"; exit 1
+          fi
+          echo "no tracked .env files"
+
+      - name: No obvious API keys in source
+        run: |
+          pattern='(sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sk-ant-[A-Za-z0-9-]{20,})'
+          if grep -rInE "$pattern" --include='*.py' --include='*.ts' --include='*.tsx' \
+               --include='*.yml' --include='*.yaml' --include='*.json' . ; then
+            echo "::error::Possible API key committed"; exit 1
+          fi
+          echo "no API key patterns found"
+
+      - name: Example env files carry no real secrets
+        # Every value in a .env.example must be a placeholder. A real key
+        # pasted into the template is the most common way one leaks.
+        run: |
+          for file in .env.example backend/.env.example frontend/.env.example; do
+            [ -f "$file" ] || continue
+            if grep -nE '^(JWT_SECRET_KEY|GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=.+' "$file"; then
+              echo "::error::${file} contains a populated secret"; exit 1
+            fi
+          done
+          echo "example env files are clean"

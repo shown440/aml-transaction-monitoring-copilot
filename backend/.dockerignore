@@ -1,0 +1,52 @@
+# Build context exclusions.
+#
+# The Dockerfile copies named directories rather than `COPY . .`, so this
+# file is about the *upload*: everything here would otherwise be sent to
+# the daemon on every build, and a local virtualenv is the largest and
+# least useful thing in the directory.
+
+# ── Local virtualenv: the image installs its own wheels ──
+#
+# Copying a host venv would also mean macOS-built C extensions
+# (asyncpg, argon2-cffi) sitting inside a Linux image.
+.venv
+venv
+env
+
+# ── Python caches and build artefacts ──
+__pycache__
+*.py[cod]
+*.egg-info
+.eggs
+build
+wheels
+
+# ── Test and lint caches ──
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+coverage.xml
+htmlcov
+
+# ── Secrets: configuration arrives via env_file at runtime ──
+#
+# A .env copied into a layer stays in the image history even if a later
+# layer deletes it.
+.env
+.env.*
+!.env.example
+
+# ── Generated data ──
+data/*.json
+data/*.csv
+*.log
+
+# ── Editor and OS noise ──
+.vscode
+.idea
+.DS_Store
+
+# ── Version control ──
+.git
+.gitignore

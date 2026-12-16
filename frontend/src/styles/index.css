@@ -1,0 +1,137 @@
+/* Global styles. Deliberately small.
+ *
+ * Ant Design owns component styling and Tailwind owns layout, so this
+ * file holds only what neither can: the document shell, print rules for
+ * exported filings, and a focus ring that meets contrast requirements.
+ *
+ * Nothing here overrides an `.ant-*` class. Those are implementation
+ * details of the component library and they change between versions; an
+ * override that works today is a silent breakage at the next upgrade. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Real values are set by ThemeProvider from frontend/.env. These
+     fallbacks only cover the first paint, before React mounts. */
+  --brand-primary: #4338ca;
+  --brand-primary-hover: #4f46e5;
+  --brand-accent: #0ea5e9;
+  --risk-low: #16a34a;
+  --risk-medium: #ca8a04;
+  --risk-high: #ea580c;
+  --risk-critical: #dc2626;
+  --text-ink: #111827;
+  --text-slate: #6b7280;
+  --bg-soft: #f9fafb;
+  --bg-panel: #ffffff;
+  --border-hairline: #e5e7eb;
+  --font-sans: "Inter";
+  --font-mono: "JetBrains Mono";
+  --radius-brand: 12px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-soft);
+  color: var(--text-ink);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Tabular figures, so a column of amounts lines up digit for digit.
+   In a monetary table, mis-aligned columns are genuinely harder to scan
+   and easier to misread. */
+.font-mono,
+code,
+pre {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.numeric-cell {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Visible keyboard focus. Analysts work these queues at speed and many
+   do it from the keyboard; the default outline is too faint on the
+   branded surfaces. */
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skip link, for keyboard users past the sidebar. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--brand-primary);
+  border-radius: var(--radius-brand);
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+/* Scrollbars that do not dominate a dense table. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hairline) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 6px;
+}
+
+/* Print: an STR draft gets printed or saved as PDF for a case file, so
+   the chrome goes and the narrative gets the page. */
+@media print {
+  .no-print,
+  nav,
+  .ant-layout-sider,
+  .ant-layout-header,
+  .ant-btn {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .print-full-width {
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  /* A narrative split across a page break is unusable in a case file. */
+  .narrative-text {
+    break-inside: avoid;
+  }
+}
+
+/* Respect a reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
