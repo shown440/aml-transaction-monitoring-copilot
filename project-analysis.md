@@ -263,9 +263,11 @@ over-read by someone skimming.
 
 ### 5.9 Narrative length band is not being met
 
-The model benchmark found that **five of six models missed the configured
-120–320 word band entirely**, with medians of 62–93 words. Only
-`gemma3:4b` reached it, on two of three drafts.
+The model benchmark found that **ten of thirteen models missed the
+configured 120–320 word band entirely**, with medians of 62–130 words.
+Only `phi4:latest` (130), `gemma3:27b` (124) and `qwen3:14b` (120, exactly
+on the floor) reached it at all, and the medians track model size almost
+monotonically — the smaller the model, the shorter the draft.
 
 This is a defect in this system rather than in the models. The prompt
 tells the model to "be concise" and then, three constraints later, to

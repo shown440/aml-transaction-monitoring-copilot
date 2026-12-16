@@ -116,7 +116,7 @@ are not copied from anywhere.
 | Guardrail — fabrication caught | **94.70%** | 528 narratives carrying an arbitrary invented figure |
 | Guardrail — plausible fake caught | **63.26%** | 528 narratives where the fake is derived from real evidence (`base × 1.37 + 13`) — the honest worst case |
 | LLM-call reduction | **99.63%** | 61 calls vs 16,702 for one-per-transaction |
-| Narrative models compared | **6 local models** | Guardrail, JSON, typology, Bengali and latency — [`PROJECT-1-GUIDE.md` §19](PROJECT-1-GUIDE.md#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) |
+| Narrative models compared | **13 local models** | Guardrail, JSON, typology, Bengali, English and latency — [`PROJECT-1-GUIDE.md` §19](PROJECT-1-GUIDE.md#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) |
 | Access control | **4 ranked roles** | analyst / supervisor / compliance officer / admin, enforced at route, state machine and DB — [`PROJECT-1-GUIDE.md` §22](PROJECT-1-GUIDE.md#22-roles-and-permissions---rbac---কে-কী-করতে-পারবে) |
 | User administration | **9 endpoints** | Create, role change, deactivate, password reset and unlock, with a forced rotation of any credential an admin has seen — [§22.6](PROJECT-1-GUIDE.md#226-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) |
 | Deterministic replay | **byte-identical** | `evidence_hash` equal across runs and input orderings |

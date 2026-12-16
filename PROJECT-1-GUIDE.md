@@ -3052,12 +3052,13 @@ python scripts/benchmark.py
 
 # 19. Local Model Benchmarks - লোকাল মডেল বেঞ্চমার্ক
 
-**বাংলা:** একই ছয়টা মডেল, একই তিনটা alert, একই prompt — শুধু `OLLAMA_MODEL`
-বদলায়। তাই টেবিলের পার্থক্যটা মডেলের পার্থক্য, আর কিছু নয়।
+**বাংলা:** একই ১৩টা মডেল, একই ১০টা alert, একই prompt — শুধু `OLLAMA_MODEL`
+বদলায়। মোট ১৩০টা আসল inference। তাই টেবিলের পার্থক্যটা মডেলের পার্থক্য,
+আর কিছু নয়।
 
-**English:** Six models, the same three alerts, the same prompt. Only
-`OLLAMA_MODEL` changes between sweeps, so a difference in the table is a
-difference in the model and nothing else.
+**English:** Thirteen models, the same ten alerts, the same prompt — 130 real
+inferences. Only `OLLAMA_MODEL` changes between sweeps, so a difference in
+the table is a difference in the model and nothing else.
 
 Every figure below was measured on the machine named under
 [Results](#193-results---ফলাফল). None is copied from a vendor benchmark.
@@ -3075,7 +3076,9 @@ prompt, একই সেটিংস দেওয়া হয়েছে; শ�
 
 ```bash
 # Models must be pulled first; a missing one is reported as skipped.
-ollama pull llama3.1:8b mistral:7b qwen2.5:7b qwen2.5:14b phi4 gemma3:4b
+for m in gemma3n:e2b gemma3n:e4b gemma3:4b gemma3:12b gemma3:27b \
+         llama3.1:8b mistral:7b qwen2.5:7b qwen2.5:14b \
+         qwen3:4b qwen3:8b qwen3:14b phi4:latest; do ollama pull "$m"; done
 
 make bench-models
 ```
@@ -3110,6 +3113,8 @@ latency-র সংখ্যাটা আর কোনো কিছুই বো�
 | **JSON first try** | Whether it honoured the output contract without the fence-stripping repair path. A model needing repair every time is fragile.<br>**বাংলা:** প্রথমবারেই সঠিক JSON দিয়েছে কি না, মেরামতের কোড ছাড়া। যে মডেলের প্রতিবার মেরামত লাগে, সে ভঙ্গুর। |
 | **Typology agreement** | How often its label matched the deterministic one derived from the rule ids. A low rate means the label cannot be trusted without the rule fallback.<br>**বাংলা:** মডেলের দেওয়া typology rule id থেকে হিসাব করা typology-র সাথে কতবার মিলেছে। কম মানে মডেলের লেবেল rule fallback ছাড়া বিশ্বাস করা যায় না। |
 | **Bengali rate** | Whether the Bengali summary is actually Bengali. Measured as ≥15% of characters in the U+0980–U+09FF block, because several models answer in English or transliterate.<br>**বাংলা:** বাংলা সারাংশটা সত্যিই বাংলা কি না। U+0980–U+09FF ব্লকে ≥১৫% অক্ষর থাকলে গোনা হয় — কারণ কিছু মডেল ইংরেজিতে বা বাংলিশে উত্তর দেয়। |
+| **English rate** | Whether the English summary is actually English. Measured as ≥60% of its letters in Latin script, because a model asked for two languages sometimes returns one — and Qwen models occasionally answer in Chinese.<br>**বাংলা:** ইংরেজি সারাংশটা সত্যিই ইংরেজি কি না — অক্ষরের ≥৬০% ল্যাটিন লিপিতে। দুই ভাষা চাইলে কোনো মডেল একটাই দেয়, আর Qwen মাঝেমধ্যে চীনা ভাষায় উত্তর দেয়। |
+| **Both languages** | The column that matches the actual requirement: **one draft correct in both languages at once**. A model can score well on each language separately and still rarely get both right in the same draft.<br>**বাংলা:** আসল শর্তটা এই কলামেই ধরা — **একই draft-এ দুই ভাষাই ঠিক**। আলাদা আলাদা ভাষায় ভালো স্কোর করেও একই draft-এ দুটো একসাথে ঠিক না-ও হতে পারে। |
 | **Median words** | Against the configured `NARRATIVE_MIN_WORDS`–`NARRATIVE_MAX_WORDS` band. A filing of 40 words or 900 is unusable either way.<br>**বাংলা:** `.env`-এ ঠিক করা শব্দসীমার সাপেক্ষে। ৪০ শব্দের filing আর ৯০০ শব্দের filing — দুটোই অব্যবহার্য। |
 | **Fallbacks** | Times the model failed outright and a template was filed instead. The alert and its evidence are unaffected — that is the whole point of the architecture.<br>**বাংলা:** কতবার মডেল পুরোপুরি ব্যর্থ হয়ে template দিয়ে কাজ চালাতে হয়েছে। alert আর তার প্রমাণ অটুট থাকে — এটাই এই আর্কিটেকচারের মূল কথা। |
 
@@ -3186,70 +3191,79 @@ for 130 inferences.
 
 ### Finding 1 - the guardrail is not decoration
 
-**বাংলা:** `mistral:7b` তিনটার তিনটাতেই evidence-এ নেই এমন টাকার অঙ্ক লিখেছে —
-pass rate **০%**। prompt-এ স্পষ্ট করে লেখা ছিল শুধু evidence-এর সংখ্যা ব্যবহার করতে।
+**বাংলা:** ১৩০টা draft-এর মধ্যে guardrail pass rate ০% থেকে ৯০% — গড়ে **৫৬%**।
+অর্থাৎ প্রায় **প্রতি দুটো draft-এর একটাতে** evidence-এ নেই এমন টাকার অঙ্ক ছিল।
+একটা মডেলও ১০০% ছোঁয়নি। prompt-এ স্পষ্ট করে লেখা ছিল শুধু evidence-এর সংখ্যা
+ব্যবহার করতে, আর লেখা ছিল যে সংখ্যা স্বয়ংক্রিয়ভাবে যাচাই হবে।
 
-**English:** `mistral:7b` invented a monetary figure in **all three**
-drafts — a 0% pass rate — despite a prompt that states the constraint
-explicitly and warns that figures are checked automatically. One draft
-claimed totals of ₹7,50,000, ₹3,51,95,000 and ₹2,87,30,000, none of
-which appear in the evidence.
+**English:** Across 130 drafts from 13 models the guardrail pass rate ranged
+from 0% to 90% and averaged **56%**. Put plainly: **roughly one draft in two
+contained a monetary figure that is not in the evidence**, and not one model
+reached 100% — despite a prompt that states the constraint explicitly and
+warns that every figure is checked automatically.
 
-This is the single most important number in the table. Telling a model
-"cite only these figures" reduces invention; it does not prevent it. A
-prompt instruction is not a control.
+This is the single most important number in the table, and the larger sample
+made it worse rather than better. Telling a model "cite only these figures"
+reduces invention; it does not prevent it. **A prompt instruction is not a
+control.** The control is the string comparison in
+`backend/src/guardrails/service.py`, which runs after the model and does not
+care what the model was told.
 
-### Finding 2 - bigger is not faster, and not reliably better either
+### Finding 2 - parameter count predicts almost nothing
 
-**বাংলা:** সবচেয়ে দ্রুত `llama3.1:8b` (p50 ১৬.৯s), কিন্তু guardrail মাত্র ৩৩%।
-সবচেয়ে ভালো quality `qwen2.5:14b` — চারটা quality metric-এ ১০০%।
+**বাংলা:** 8B-এর `llama3.1:8b` guardrail-এ ৯০% — 27B-এর `gemma3:27b`-র সমান,
+অথচ ৬.৭ গুণ দ্রুত। আর একই পরিবারের ভেতরে 3.9B-র `gemma3:4b` (১০%) 2B-র
+`gemma3n:e2b`-র (৩০%) চেয়ে **খারাপ**।
 
-**English:** The fastest model (`llama3.1:8b`, 16.9s) scored 33% on the
-guardrail. The most reliable (`qwen2.5:14b`) scored 100% on all four
-quality metrics while taking 2.4× as long. And `qwen2.5:7b` — the same
-family, half the size — was the *worst* overall at 33% across the board
-with two outright failures, so family is not a proxy for quality either.
+**English:** `llama3.1:8b` tied `gemma3:27b` for the best guardrail score
+(90% each) at 6.7× the speed. Inside one family the ordering inverts:
+`gemma3:4b` (3.9B) scored 10% while `gemma3n:e2b` (2B) scored 30%. Scaling
+up `gemma3` from 4B to 12B to 27B does move the guardrail (10% → 80% → 90%),
+so size helps *within* a family — but it buys nothing across families, and
+one 8B model bought all of it. Benchmark the model on your own task;
+a parameter count is not a prediction.
 
-### Finding 3 - gemma3:4b is the surprise
+### Finding 3 - llama3.1:8b is the surprise
 
-**বাংলা:** মাত্র ৩.৯B প্যারামিটারে সবচেয়ে দ্রুত sweep (৫৪s), ১০০% JSON, ১০০%
-বাংলা, শূন্য fallback — আর word band-এর সবচেয়ে কাছাকাছি।
+**বাংলা:** guardrail ৯০% (যৌথ সেরা), JSON ১০০%, দুই ভাষায় ১০০%, fallback শূন্য,
+p50 মাত্র ১৫.০ সেকেন্ড আর p95 ১৯.২ — সবচেয়ে আঁটসাঁট লেজ। শুধু typology-তে
+৮০%-এ থেমেছে।
 
-**English:** At 3.9B parameters it ran the whole sweep in 54 seconds with
-100% JSON compliance, 100% valid Bengali, zero fallbacks, and the
-closest adherence to the word band of any model. Its 67% guardrail rate
-is the one thing holding it back. For a development loop — where you want
-fast iteration and the guardrail is catching what it should — it is
-arguably the best choice on this list.
+**English:** It is the one model on this list that is not a trade-off: joint
+best guardrail at 90%, 100% JSON on the first try, 100% in both languages,
+zero fallbacks, a 15.0s p50 — and, more valuable than any of those, the
+tightest tail in the sweep at 19.2s p95. Its only soft number is typology
+agreement at 80%, which costs nothing operationally because the typology
+shown to the analyst comes from the rule engine, not the model. If this
+project ran one model in production, it would run this one.
 
-### Finding 4 - a negative result: every model under-writes
+**Note the reversal.** The previous, smaller sweep named `gemma3:4b` the
+surprise of this list on a 67% guardrail score. At ten samples it reads 10%.
+Both numbers are reported honestly; the three-sample figure was simply too
+small to carry the claim, and this is what sample size does to a benchmark.
 
-**বাংলা:** ছয়টার মধ্যে পাঁচটা মডেল configured word band (১২০–৩২০) পুরোপুরি মিস
-করেছে। Median ৬২–৯৩ শব্দ, যেখানে minimum ১২০। এটা মডেলের দোষ নয় — এটা আমার
-prompt বা band-এর সমস্যা।
+**বাংলা:** আগের ছোট sweep-এ `gemma3:4b`-কেই চমক বলা হয়েছিল — guardrail ৬৭%।
+দশটা নমুনায় সেটা ১০%। দুটোই সৎভাবে লেখা আছে; তিনটা নমুনা দাবিটা বইতে পারেনি।
+নমুনার আকার বেঞ্চমার্কের সাথে এটাই করে।
 
-**English:** Five of six models missed the configured 120–320 word band
-entirely, with medians between 62 and 93 words. Only `gemma3:4b` reached
-it at all, and only on two of three drafts.
+### Finding 4 - a negative result: almost every model under-writes
 
-This is a finding about **this system**, not about the models. Either the
-instruction is not forceful enough against an evidence block of this
-size, or a 120-word floor is unrealistic for an alert with two or three
-rule hits. Both are testable:
+**বাংলা:** ১৩টার মধ্যে ১০টা মডেল configured word band (১২০–৩২০) মিস করেছে।
+Median ৬২–১৩০ শব্দ। এটা মডেলের দোষ নয় — এটা আমার prompt বা band-এর সমস্যা,
+আর এটা বড় নমুনাতেও টিকে গেছে।
 
-- **Likely cause.** The prompt states the band once, in a list of six
-  constraints, after the model has already been told to be concise. "Be
-  concise" and "write at least 120 words" are in tension, and the models
-  resolved it toward brevity.
-- **Fix to try.** State the band as the first constraint rather than the
-  fourth, give the model the rule-hit count so it can scale its output,
-  and lower `NARRATIVE_MIN_WORDS` to a value an evidence block of two
-  hits can honestly fill.
-- **Why it is not yet fixed.** Changing the prompt invalidates this
-  table. The next sweep should be run after the change so the before and
-  after are comparable, and that is the honest sequence.
+**English:** Ten of thirteen models missed the configured 120–320 word band,
+with medians from 62 to 130 words. Only `phi4:latest` (130), `gemma3:27b`
+(124) and `qwen3:14b` (120, exactly on the floor) reached it at all, and the
+medians track model size almost monotonically — the band is not being
+ignored, it is being out-competed by brevity in every model that cannot
+easily fill it.
 
-Tracked in [`project-analysis.md`](project-analysis.md).
+This is a finding about **this system**, not about the models, and the
+thirteen-model sweep confirms rather than overturns it. Either the
+instruction is not forceful enough against an evidence block of this size,
+or a 120-word floor is unrealistic for an alert with two or three rule hits.
+Both are testable:
 
 ### Finding 5 - Bengali numerals appear unprompted
 
@@ -3257,7 +3271,7 @@ Tracked in [`project-analysis.md`](project-analysis.md).
 digits চাওয়া হয়েছিল। Guardrail দুই লিপিই বোঝে, তাই সঠিক অঙ্ক পাস করে আর বানানো
 অঙ্ক ধরা পড়ে।
 
-**English:** `mistral:7b` wrote figures in Bengali-script digits
+**English:** In an earlier sweep `mistral:7b` wrote figures in Bengali-script digits
 (`৭,৫০,০০০`) despite the prompt asking for Western digits so figures stay
 machine-checkable. The guardrail handles both scripts — Python's `Decimal`
 parses Unicode decimal digits, so `৯৫০০০০` and `950000` resolve to the
@@ -3290,14 +3304,14 @@ Nothing is hardcoded. Edit `backend/.env`:
 
 ```bash
 # Models to sweep, in order. Add, remove or reorder freely.
-BENCHMARK_MODELS=llama3.1:8b,mistral:7b,qwen2.5:7b,qwen2.5:14b,phi4:latest,gemma3:4b
+BENCHMARK_MODELS=gemma3n:e2b,qwen3:4b,gemma3:4b,gemma3n:e4b,mistral:7b,qwen2.5:7b,llama3.1:8b,qwen3:8b,gemma3:12b,qwen3:14b,qwen2.5:14b,phi4:latest,gemma3:27b
 
 # Alerts per model. Each is a real inference, so this multiplies runtime.
-BENCHMARK_ALERTS_PER_MODEL=3
+BENCHMARK_ALERTS_PER_MODEL=10
 
 # Portfolio the benchmark alerts are drawn from.
-BENCHMARK_PORTFOLIO_CUSTOMERS=120
-BENCHMARK_PORTFOLIO_SUSPICIOUS=18
+BENCHMARK_PORTFOLIO_CUSTOMERS=300
+BENCHMARK_PORTFOLIO_SUSPICIOUS=45
 
 # Seconds before one narrative is abandoned.
 BENCHMARK_TIMEOUT_SECONDS=300
@@ -3330,10 +3344,31 @@ that produced it.
 
 | If you want | Use | Because |
 |---|---|---|
-| A fast development loop<br>**দ্রুত ডেভেলপমেন্ট** | `gemma3:4b` | 54s per sweep, 100% JSON, zero fallbacks, closest to the word band<br>**বাংলা:** প্রতি sweep ৫৪ সেকেন্ড, JSON সবসময় ঠিক, একটাও fallback নেই, শব্দসীমার সবচেয়ে কাছাকাছি |
-| The most trustworthy draft<br>**সবচেয়ে নির্ভরযোগ্য draft** | `qwen2.5:14b` | The only model at 100% on guardrail, JSON, typology and Bengali<br>**বাংলা:** একমাত্র মডেল যেটা guardrail, JSON, typology আর বাংলা — চারটাতেই ১০০% |
-| A balance<br>**মাঝামাঝি** | `phi4` | 100% JSON, typology and Bengali; 67% guardrail; the slowest p95 at 89.7s<br>**বাংলা:** JSON, typology আর বাংলায় ১০০%; guardrail-এ ৬৭%; p95 সবচেয়ে ধীর — ৮৯.৭ সেকেন্ড |
-| To demonstrate why the guardrail exists<br>**guardrail কেন দরকার, দেখাতে** | `mistral:7b` | 0% guardrail pass rate — it invents figures, and the control catches every one<br>**বাংলা:** guardrail-এ ০% — সে অঙ্ক বানায়, আর নিয়ন্ত্রণটা প্রতিটাই ধরে ফেলে |
+| A fast development loop<br>**দ্রুত ডেভেলপমেন্ট** | `gemma3n:e2b` or `gemma3:4b` | 12.7s and 14.5s p50. Both write clean JSON in both languages. Use them while iterating on prompts, never for a draft an analyst will read — their guardrail pass rates are 30% and 10%<br>**বাংলা:** p50 ১২.৭ ও ১৪.৫ সেকেন্ড। দুটোই দুই ভাষায় পরিষ্কার JSON লেখে। prompt নিয়ে কাজ করার সময় ব্যবহার করুন — analyst-এর পড়ার draft-এর জন্য নয়, কারণ guardrail-এ ওরা মাত্র ৩০% ও ১০% |
+| The best draft per second<br>**সেকেন্ড প্রতি সেরা draft** | `llama3.1:8b` | The outlier of this sweep: 90% guardrail — joint best, matching models three times its size — at 15.0s p50, with 100% JSON, zero fallbacks and both languages every time. If you run one model, run this one<br>**বাংলা:** এই sweep-এর ব্যতিক্রম: guardrail ৯০% — যৌথভাবে সেরা, তিনগুণ বড় মডেলের সমান — তাও p50 মাত্র ১৫.০ সেকেন্ডে, JSON ১০০%, fallback শূন্য, প্রতিবার দুই ভাষা। একটাই মডেল চালালে এটাই চালান |
+| The most trustworthy draft<br>**সবচেয়ে নির্ভরযোগ্য draft** | `gemma3:27b` | The only model at 90% guardrail *and* 100% on JSON, typology and both languages. Costs 100.8s p50 and a 476.8s p95 tail — acceptable for a nightly batch, not for an analyst waiting at a screen<br>**বাংলা:** একমাত্র মডেল যার guardrail ৯০% **এবং** JSON, typology ও দুই ভাষায় ১০০%। দাম: p50 ১০০.৮ সেকেন্ড, p95 লেজ ৪৭৬.৮ সেকেন্ড — রাতের batch-এর জন্য ঠিক আছে, পর্দার সামনে বসা analyst-এর জন্য নয় |
+| A balance<br>**মাঝামাঝি** | `phi4:latest` | 90% guardrail, 100% JSON and both languages, at 47.4s p50 — a third of `gemma3:27b`'s latency for the same guardrail score, giving up only typology agreement (80% against 100%)<br>**বাংলা:** guardrail ৯০%, JSON ও দুই ভাষায় ১০০%, p50 ৪৭.৪ সেকেন্ড — `gemma3:27b`-এর এক-তৃতীয়াংশ সময়ে একই guardrail স্কোর; শুধু typology-তে ছাড় (৮০% বনাম ১০০%) |
+| To demonstrate why the guardrail exists<br>**guardrail কেন দরকার, দেখাতে** | `gemma3:4b` | 10% guardrail against 100% JSON. It writes perfectly formed, perfectly bilingual prose containing figures that are not in the evidence — the exact failure a reviewer's eye misses and a string comparison does not<br>**বাংলা:** guardrail ১০%, অথচ JSON ১০০%। সে নিখুঁত গঠনের, নিখুঁত দ্বিভাষিক গদ্য লেখে — যার ভেতরের অঙ্ক প্রমাণে নেই। ঠিক এই ভুলটাই মানুষের চোখ এড়ায়, string তুলনা এড়ায় না |
+| To see a contract mismatch<br>**contract অমিল দেখতে** | `qwen3:4b` | Zero on every quality column, 10/10 fallbacks, because it emits `<think>` tags the strict JSON parser rejects. Not a bad model — an unsupported one, and the fallback path held<br>**বাংলা:** প্রতিটা মানের কলামে শূন্য, ১০-এ ১০ fallback — কারণ সে `<think>` ট্যাগ লেখে, যা কড়া JSON parser নেয় না। খারাপ মডেল নয় — অসমর্থিত মডেল; আর fallback পথটা ধরে রেখেছিল |
+
+**Two findings worth stating plainly / দুটো কথা সোজাসুজি:**
+
+1. **Size does not buy accuracy here.** `llama3.1:8b` at 8B matched
+   `gemma3:27b` at 27B on guardrail (90% each) while running 6.7× faster.
+   `gemma3:4b` at 3.9B scored 10% while `gemma3n:e2b` at 2B scored 30% —
+   the same family, the smaller model ahead. Benchmark your own task;
+   parameter count predicts little about it.
+   **বাংলা:** এখানে বড় মডেল মানেই ভালো নয়। 8B-এর `llama3.1:8b` guardrail-এ
+   27B-এর `gemma3:27b`-র সমান (দুটোই ৯০%), অথচ ৬.৭ গুণ দ্রুত। নিজের কাজের
+   উপর নিজে মাপুন — parameter সংখ্যা দিয়ে অনুমান চলে না।
+
+2. **The p95 tail, not the p50, decides the UX.** `gemma3:27b` is 100.8s
+   at p50 but 476.8s at p95 — a near-eight-minute wait once in twenty.
+   `llama3.1:8b` moves from 15.0s to 19.2s. Quote p95 in an SLO; quoting
+   p50 hides the request that gets the complaint.
+   **বাংলা:** ব্যবহারকারীর অভিজ্ঞতা ঠিক করে p95, p50 নয়। `gemma3:27b`-র
+   p50 ১০০.৮ সেকেন্ড হলেও p95 ৪৭৬.৮ — বিশে একবার প্রায় আট মিনিটের অপেক্ষা।
+   `llama3.1:8b`-র ক্ষেত্রে ১৫.০ থেকে ১৯.২ সেকেন্ড। SLO-তে p95 লিখুন।
 
 **বাংলা:** এবং গুরুত্বপূর্ণ কথা — যেকোনো মডেল বেছে নিলেও **সিদ্ধান্ত বদলায় না**।
 rule engine deterministic; মডেল শুধু গদ্য লেখে।
@@ -3830,7 +3865,7 @@ worth more than a perfect one that does not.
 | 2 | **Determinism is a feature you design for**<br>**একই ফলাফল বারবার — এটা ডিজাইন করে আনতে হয়** | No wall clock, no `uuid4`, canonical JSON. Replay becomes a proof.<br>**বাংলা:** ঘড়ির সময় নয়, `uuid4` নয়, canonical JSON। ফলে পুনরায় চালানোটাই একটা প্রমাণ হয়ে দাঁড়ায় |
 | 3 | **Money is never a float**<br>**টাকা কখনো float নয়** | Rejected at every boundary, not cast.<br>**বাংলা:** প্রতিটা সীমানায় float **বাতিল** করা হয় — চুপচাপ রূপান্তর করা হয় না। রূপান্তর করলে ভুলটা লুকিয়ে যেত |
 | 4 | **Put invariants in the database**<br>**অপরিবর্তনীয় নিয়ম ডেটাবেসে রাখুন** | A `CHECK` constraint outlives the service code that was supposed to enforce it.<br>**বাংলা:** `CHECK` constraint সার্ভিস কোডের চেয়ে বেশি দিন টেকে। কোড রিফ্যাক্টর হয়, constraint থেকে যায় |
-| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 24 defects, a 0%-guardrail model, and five of six models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ২৪টা ত্রুটি, একটা মডেলের ০% guardrail স্কোর, ছয়টার মধ্যে পাঁচটা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
+| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 24 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ২৪টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
 
 ### The three refusals, one last time
 
@@ -4296,7 +4331,7 @@ design.
 |---|---|---|---|
 | **p50 s** | Median seconds per narrative | < 25 s | Above ~30 s it is a batch job, not a button |
 | **p95 s** | Slowest 1-in-20 | Close to p50 | A big gap means unpredictable latency — worse for a queue than being uniformly slow |
-| **Guardrail** | Drafts where **every** figure traced to evidence | **100%** | **The most important column.** Below 100% the model invented money. `mistral:7b` scored **0%** — it invented a figure in every single draft |
+| **Guardrail** | Drafts where **every** figure traced to evidence | **100%** | **The most important column.** Below 100% the model invented money. **No model reached 100%**; the best were 90% and the average across 13 models was 56% |
 | **JSON 1st** | Valid JSON without the repair path | 100% | Low = fragile; depends on fence-stripping to work at all |
 | **Typology** | Agreement with the deterministic label | High | Low = the label cannot be trusted; the rule-derived value is used instead, so this is a *quality* signal, not a correctness risk |
 | **Bengali** | `summary_bn` really is Bengali (≥ 15% chars in U+0980–U+09FF) | 100% | The model answered in English or transliterated — unusable for a Bengali-reading officer |
@@ -4307,9 +4342,10 @@ design.
 
 > **একটা কলাম বাকিদের চেয়ে গুরুত্বপূর্ণ / One column outranks the rest:**
 > **Guardrail**. A slow model is an inconvenience. A model that invents a
-> monetary figure in a regulatory filing is a liability — and `mistral:7b`
-> at 0% is kept in the table precisely to show the control catching every
-> one of them.
+> monetary figure in a regulatory filing is a liability — and the weakest
+> scores on this list (`gemma3:4b` at 10%, `gemma3n:e2b` and `mistral:7b`
+> at 30%) are kept in the table precisely to show the control catching
+> every one of them.
 
 ### Reading the rates honestly - হার পড়ার সময় সতর্কতা
 
