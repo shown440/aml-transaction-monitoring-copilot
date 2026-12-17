@@ -2,7 +2,7 @@
 
 <!--
   The project's single README. The original build plan — annotated with
-  what changed during implementation and why — is in PROJECT-1-GUIDE.md.
+  what changed during implementation and why — is in ENGINEERING-GUIDE.md.
 -->
 
 > A hybrid AML screening system where a **deterministic rule engine makes every
@@ -46,8 +46,8 @@ transaction data is used anywhere.
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual (বাংলা + English) tour: every file, every calculation, in order |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 architecture decisions, each with the alternative rejected and the cost accepted |
 | [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard, and why |
-| [`project-analysis.md`](project-analysis.md) | Self-assessment: what is solid, what the gaps are, what to improve |
-| [`PROJECT-1-GUIDE.md`](PROJECT-1-GUIDE.md) | The original build plan, annotated — plus the model benchmarks |
+| [`ENGINEERING-GUIDE.md` §23](ENGINEERING-GUIDE.md#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | Honest self-assessment: what is solid, all thirteen gaps, the 24 defects found during the build, and what could not be verified |
+| [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: architecture, every rule, the database, the three controls, RBAC, the model benchmarks and the honest assessment |
 
 ---
 
@@ -116,9 +116,9 @@ are not copied from anywhere.
 | Guardrail — fabrication caught | **94.70%** | 528 narratives carrying an arbitrary invented figure |
 | Guardrail — plausible fake caught | **63.26%** | 528 narratives where the fake is derived from real evidence (`base × 1.37 + 13`) — the honest worst case |
 | LLM-call reduction | **99.63%** | 61 calls vs 16,702 for one-per-transaction |
-| Narrative models compared | **13 local models** | Guardrail, JSON, typology, Bengali, English and latency — [`PROJECT-1-GUIDE.md` §19](PROJECT-1-GUIDE.md#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) |
-| Access control | **4 ranked roles** | analyst / supervisor / compliance officer / admin, enforced at route, state machine and DB — [`PROJECT-1-GUIDE.md` §22](PROJECT-1-GUIDE.md#22-roles-and-permissions---rbac---কে-কী-করতে-পারবে) |
-| User administration | **9 endpoints** | Create, role change, deactivate, password reset and unlock, with a forced rotation of any credential an admin has seen — [§22.6](PROJECT-1-GUIDE.md#226-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) |
+| Narrative models compared | **13 local models** | Guardrail, JSON, typology, Bengali, English and latency — [`ENGINEERING-GUIDE.md` §19](ENGINEERING-GUIDE.md#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) |
+| Access control | **4 ranked roles** | analyst / supervisor / compliance officer / admin, enforced at route, state machine and DB — [`ENGINEERING-GUIDE.md` §22](ENGINEERING-GUIDE.md#22-roles-and-permissions---rbac---কে-কী-করতে-পারবে) |
+| User administration | **9 endpoints** | Create, role change, deactivate, password reset and unlock, with a forced rotation of any credential an admin has seen — [§22.6](ENGINEERING-GUIDE.md#226-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) |
 | Deterministic replay | **byte-identical** | `evidence_hash` equal across runs and input orderings |
 | Tests | **413 passing** | 395 backend (86.03% coverage, gate 80%) + 18 frontend |
 
@@ -533,7 +533,7 @@ MIT — see [LICENSE](LICENSE).
 |---|---|
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual (বাংলা + English) tour: every file, every calculation, in order |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 architecture decisions, each with the alternative rejected and the cost accepted |
-| [`PROJECT-1-GUIDE.md`](PROJECT-1-GUIDE.md) | The original build plan, annotated with what changed and why |
+| [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide, bilingual: how it is built, why each decision was made, and what is still missing |
 
 ---
 
@@ -557,4 +557,4 @@ MIT — see [LICENSE](LICENSE).
 | **MSW** | Mock Service Worker | ফ্রন্টএন্ড টেস্টে নকল API |
 | **DRY** | Don't Repeat Yourself | একই কোড দুইবার নয় |
 
-Full glossary with AML typology terms: [PROJECT-1-GUIDE.md](PROJECT-1-GUIDE.md#glossary---শব্দসংক্ষেপ-ও-পরিভাষা)
+Full glossary with AML typology terms: [ENGINEERING-GUIDE.md](ENGINEERING-GUIDE.md#glossary---শব্দসংক্ষেপ-ও-পরিভাষা)

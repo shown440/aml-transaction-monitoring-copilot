@@ -1,4 +1,4 @@
-# Project 1 - AML Transaction Monitoring Copilot
+# AML Transaction Monitoring Copilot - Engineering Guide
 
 ## Start here - এখান থেকে শুরু করুন
 
@@ -36,7 +36,7 @@ alerts a day and hand-writes a report for each. This project automates the
 |---|---|
 | **Completely new to this**<br>**একদম নতুন** | [Glossary](#glossary---শব্দসংক্ষেপ-ও-পরিভাষা) → then [§20 The whole project in one read](#20-the-whole-project-in-one-read---এক-পড়াতেই-পুরো-প্রজেক্ট)<br>**বাংলা:** আগে শব্দার্থ, তারপর §২০ — এই দুটোতেই পুরো ছবি পাবেন |
 | **In a hurry (10 minutes)**<br>**তাড়াহুড়োয়** | [§20.1 Summary in sixty seconds](#201-summary-in-sixty-seconds---ষাট-সেকেন্ডে-সারসংক্ষেপ) and [§20.3 The flow](#203-the-flow---প্রবাহ) |
-| **A reviewer or interviewer**<br>**রিভিউয়ার বা ইন্টারভিউয়ার** | [§2 The core insight](#2-the-core-engineering-insight---মূল-সিদ্ধান্ত) → [§21 The three controls](#21-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) → [`project-analysis.md`](project-analysis.md) |
+| **A reviewer or interviewer**<br>**রিভিউয়ার বা ইন্টারভিউয়ার** | [§2 The core insight](#2-the-core-engineering-insight---মূল-সিদ্ধান্ত) → [§21 The three controls](#21-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) → [§23 The honest assessment](#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 | **Building it yourself**<br>**নিজে বানাতে চান** | [§4 Step 0](#4-step-0-project-setup---প্রজেক্ট-সেটআপ) onward, in order |
 | **Only interested in the AI part**<br>**শুধু AI অংশে আগ্রহী** | [§9 Narrative layer](#9-step-5-llm-narrative-and-typology-layer---llm-ন্যারেটিভ-লেয়ার) → [§19 Model benchmarks](#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) → [§21.2 The guardrail](#212-guardrail---the-figure-check---সংখ্যা-যাচাই) |
 | **Asking who is allowed to do what**<br>**কার কী অনুমতি, জানতে** | [§22 Roles and permissions - RBAC](#22-roles-and-permissions---rbac---কে-কী-করতে-পারবে)<br>**বাংলা:** চারটা পদ, কে কী পারে, আর কীভাবে ঠেকানো হয় |
@@ -122,30 +122,30 @@ alerts a day and hand-writes a report for each. This project automates the
 |---|---------|-------|
 | 🚀 | [Start here - how to read this](#start-here---এখান-থেকে-শুরু-করুন) | এখান থেকে শুরু করুন |
 | 📖 | [Glossary — every abbreviation](#glossary---শব্দসংক্ষেপ-ও-পরিভাষা) | শব্দসংক্ষেপ ও পরিভাষা |
-| 1 | [Why This Project Wins Interviews](#1-why-this-project-wins-interviews---কেন-এই-প্রজেক্ট-কাজ-করে) | কেন এই প্রজেক্ট কাজ করে |
-| 2 | [The Core Engineering Insight](#2-the-core-engineering-insight---মূল-সিদ্ধান্ত) | মূল সিদ্ধান্ত |
+| 1 | [Why This Project Wins Interviews](#1-why-this-project-wins-interviews---কেন-এই-প্রজেক্ট-কাজ-করে) | কেন এই প্রজেক্ট কাজ করে<br>**বাংলা:** বাদ পড়া filing; আর audit hash মেশিনভেদে আলাদা হয়ে যেত |
+| 2 | [The Core Engineering Insight](#2-the-core-engineering-insight---মূল-সিদ্ধান্ত) | মূল সিদ্ধান্ত<br>**বাংলা:** চারটা সাধারণ নগদ জমা মিলে স্কোর CRITICAL হয়ে যেত |
 | 3 | [Architecture](#3-architecture---আর্কিটেকচার) | আর্কিটেকচার |
-| 4 | [Step 0: Project Setup](#4-step-0-project-setup---প্রজেক্ট-সেটআপ) | প্রজেক্ট সেটআপ |
+| 4 | [Step 0: Project Setup](#4-step-0-project-setup---প্রজেক্ট-সেটআপ) | প্রজেক্ট সেটআপ<br>**বাংলা:** ডকুমেন্টে লেখা সংখ্যাগুলো প্রতিদিন বদলে যেত |
 | 5 | [Step 1: Config & LLM Provider Layer](#5-step-1-config-and-llm-provider-layer---কনফিগ-ও-llm-লেয়ার) | কনফিগ ও LLM লেয়ার |
 | 6 | [Step 2: Data Models (Pydantic)](#6-step-2-data-models-pydantic---ডেটা-মডেল) | ডেটা মডেল |
-| 7 | [Step 3: Synthetic Data Generator](#7-step-3-synthetic-data-generator---সিনথেটিক-ডেটা-জেনারেটর) | সিনথেটিক ডেটা জেনারেটর |
-| 8 | [Step 4: Deterministic Rule Engine](#8-step-4-deterministic-rule-engine---রুল-ইঞ্জিন) | রুল ইঞ্জিন |
-| 9 | [Step 5: LLM Narrative & Typology Layer](#9-step-5-llm-narrative-and-typology-layer---llm-ন্যারেটিভ-লেয়ার) | LLM ন্যারেটিভ লেয়ার |
-| 10 | [Step 6: Orchestration Pipeline](#10-step-6-orchestration-pipeline---অর্কেস্ট্রেশন) | অর্কেস্ট্রেশন |
+| 7 | [Step 3: Synthetic Data Generator](#7-step-3-synthetic-data-generator---সিনথেটিক-ডেটা-জেনারেটর) | সিনথেটিক ডেটা জেনারেটর<br>**বাংলা:** চরম অঙ্কে frontend-এর হিসাব সরে যেত |
+| 8 | [Step 4: Deterministic Rule Engine](#8-step-4-deterministic-rule-engine---রুল-ইঞ্জিন) | রুল ইঞ্জিন<br>**বাংলা:** এমন একটা মোট অঙ্ক গ্রহণ করত যা আসলে কোনো লেনদেনের সাথেই মেলে না |
+| 9 | [Step 5: LLM Narrative & Typology Layer](#9-step-5-llm-narrative-and-typology-layer---llm-ন্যারেটিভ-লেয়ার) | LLM ন্যারেটিভ লেয়ার<br>**বাংলা:** প্রতিটা upsert নতুন হিসেবে গোনা হতো; rule hit দুইবার ঢুকত |
+| 10 | [Step 6: Orchestration Pipeline](#10-step-6-orchestration-pipeline---অর্কেস্ট্রেশন) | অর্কেস্ট্রেশন<br>**বাংলা:** LLM-এর সবচেয়ে বড় খরচ-নিয়ন্ত্রণটা নীরবে বন্ধ ছিল |
 | 11 | [Step 7: FastAPI Service](#11-step-7-fastapi-service---api-সার্ভিস) | API সার্ভিস |
-| 12 | [Step 8: Tests](#12-step-8-tests---টেস্ট) | টেস্ট |
-| 13 | [Step 9: Docker & docker-compose](#13-step-9-docker-and-docker-compose---ডকার) | ডকার |
-| 14 | [Step 10: GitHub Actions CI](#14-step-10-github-actions-ci---ci-পাইপলাইন) | CI পাইপলাইন |
-| 15 | [Step 11: Deploy Free to Cloud](#15-step-11-deploy-free-to-cloud---ফ্রি-ক্লাউড-ডিপ্লয়) | ফ্রি ক্লাউড ডিপ্লয় |
-| 16 | [Step 12: Benchmark & Measure](#16-step-12-benchmark-and-measure---বেঞ্চমার্ক) | বেঞ্চমার্ক |
-| 17 | [What to Say in Interviews](#17-what-to-say-in-interviews---ইন্টারভিউতে-কী-বলবেন) | ইন্টারভিউতে কী বলবেন |
-| 18 | [Troubleshooting](#18-troubleshooting---সমস্যা-সমাধান) | সমস্যা সমাধান |
+| 12 | [Step 8: Tests](#12-step-8-tests---টেস্ট) | টেস্ট<br>**বাংলা:** যে অনুরোধ কখনোই সফল হবে না, তাতে চার গুণ খরচ |
+| 13 | [Step 9: Docker & docker-compose](#13-step-9-docker-and-docker-compose---ডকার) | ডকার<br>**বাংলা:** **`make up` ব্যর্থ হতো** — এটাই মূল অভিযোগ ছিল |
+| 14 | [Step 10: GitHub Actions CI](#14-step-10-github-actions-ci---ci-পাইপলাইন) | CI পাইপলাইন<br>**বাংলা:** তারিখ লেখা আছে এমন প্রতিটা খসড়া বাতিল হতো — ঠিক এই ধরনের মিথ্যা প্রত্যাখ্যানের কারণেই নিয়ন্ত্রণ বন্ধ করে দেওয়া হয় |
+| 15 | [Step 11: Deploy Free to Cloud](#15-step-11-deploy-free-to-cloud---ফ্রি-ক্লাউড-ডিপ্লয়) | ফ্রি ক্লাউড ডিপ্লয়<br>**বাংলা:** কাজ করছিল, কিন্তু দুর্ঘটনাক্রমে। একটা regression হলেই নিয়ন্ত্রণটা দ্বিভাষিক filing-এর অর্ধেকের প্রতি নীরবে অন্ধ হয়ে যেত |
+| 16 | [Step 12: Benchmark & Measure](#16-step-12-benchmark-and-measure---বেঞ্চমার্ক) | বেঞ্চমার্ক<br>**বাংলা:** `.env` কখনো লোড হতো না; প্রতিটা সেটিং নীরবে ডিফল্টে নেমে যেত |
+| 17 | [What to Say in Interviews](#17-what-to-say-in-interviews---ইন্টারভিউতে-কী-বলবেন) | ইন্টারভিউতে কী বলবেন<br>**বাংলা:** SQLAlchemy 2.1 ওই কৌশলটা তুলে দেওয়ায় নিজের কোড না বদলেও একটা সাধারণ reinstall-এ ৪১টা টেস্ট ভেঙেছিল। তার চেয়েও খারাপ: `noload` অলোড সম্পর্কের উত্তরে `None`/`[]` দেয় — অর্থাৎ **নীরবে ভুল উত্তর**, যা audit-এর পথে exception-এর চেয়েও খারাপ |
+| 18 | [Troubleshooting](#18-troubleshooting---সমস্যা-সমাধান) | সমস্যা সমাধান<br>**বাংলা:** queue-র rule ছাঁকনি `'R002' = ANY(rule_ids)`-এ রূপ নিত, যার উত্তর PostgreSQL কেবল sequential scan দিয়েই দিতে পারে — তাই migration 0001-এ বানানো `ix_alerts_rule_ids_gin` index-টা অকেজো পড়ে ছিল। ২ লাখ সারিতে যাচাই: `= ANY` দিল Parallel Seq Scan, `@>` দিল Bitmap Index Scan। এখন `.contains()`, যা `@>`-তে রূপ নেয় — GIN সত্যিই যে operator-টা index করে |
 
 ### Added after the build - measured, not planned
 
 | # | Section | বাংলা |
 |---|---------|-------|
-| 19 | [Local Model Benchmarks](#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) | লোকাল মডেল বেঞ্চমার্ক |
+| 19 | [Local Model Benchmarks](#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) | লোকাল মডেল বেঞ্চমার্ক<br>**বাংলা:** **এটাই রিপোর্ট করা বাগ।** FastAPI annotation দেখেই ঠিক করে একটা প্যারামিটার **কী** — তাই `Any` লেখায় ওটা client-এর পাঠানো ফিল্ড হয়ে গেল: প্রতিটা সুরক্ষিত route শরীরে `response` নামে একটা ফিল্ড চাইত আর handler চলার আগেই 422 দিত। দুইটা মূল ফিচারই মরে গিয়েছিল |
 | 19.1 | [How to run it yourself](#191-how-to-run-it-yourself---নিজে-কীভাবে-চালাবেন) | নিজে কীভাবে চালাবেন |
 | 19.2 | [What is measured, and why](#192-what-is-measured-and-why---কী-মাপা-হয়-এবং-কেন) | কী মাপা হয় এবং কেন |
 | 19.3 | [Results](#193-results---ফলাফল) | ফলাফল |
@@ -153,7 +153,7 @@ alerts a day and hand-writes a report for each. This project automates the
 | 19.5 | [Changing the sweep from `.env`](#195-changing-the-sweep-from-env---env-থেকে-বদলানো) | `.env` থেকে বদলানো |
 | 19.6 | [Choosing a model](#196-choosing-a-model---কোন-মডেল-বাছবেন) | কোন মডেল বাছবেন |
 | 19.7 | [CPU vs GPU, selected from `.env`](#197-cpu-vs-gpu-selected-from-env---cpu-না-gpu---env-থেকে-নির্বাচন) | CPU না GPU — `.env` থেকে নির্বাচন |
-| 20 | [The Whole Project in One Read](#20-the-whole-project-in-one-read---এক-পড়াতেই-পুরো-প্রজেক্ট) | এক পড়াতেই পুরো প্রজেক্ট |
+| 20 | [The Whole Project in One Read](#20-the-whole-project-in-one-read---এক-পড়াতেই-পুরো-প্রজেক্ট) | এক পড়াতেই পুরো প্রজেক্ট<br>**বাংলা:** `scalars()` শুধু **প্রথম কলামটা** রাখে, তাই প্রতিটা সারি এল একটা খালি `str` হয়ে আর handler-এর `row._mapping` `AttributeError` দিল। যে alert-এ narrative আছে, তার প্রতিটার জন্য 500 — detail পাতাটা কখনোই খুলত না |
 | 20.1 | [Summary in sixty seconds](#201-summary-in-sixty-seconds---ষাট-সেকেন্ডে-সারসংক্ষেপ) | ষাট সেকেন্ডে সারসংক্ষেপ |
 | 20.2 | [Why rules decide and the model only writes](#202-why-rules-decide-and-the-model-only-writes---কেন-ai-সিদ্ধান্ত-নেয়-না) | কেন AI সিদ্ধান্ত নেয় না |
 | 20.3 | [The flow](#203-the-flow---প্রবাহ) | প্রবাহ |
@@ -165,20 +165,20 @@ alerts a day and hand-writes a report for each. This project automates the
 | 20.9 | [Run it yourself in four commands](#209-run-it-yourself-in-four-commands---চালিয়ে-দেখুন) | চালিয়ে দেখুন |
 | 20.10 | [What else could be built](#2010-what-else-could-be-built---আর-কী-কী-ফিচার-যোগ-করা-যেত) | আর কী কী ফিচার যোগ করা যেত |
 | 20.11 | [How it scales further](#2011-how-it-scales-further---আরও-স্কেল-কীভাবে-করা-যাবে) | আরও স্কেল কীভাবে করা যাবে |
-| 21 | [The Three Controls in Detail](#21-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) | তিনটি নিয়ন্ত্রণ — বিস্তারিত |
+| 21 | [The Three Controls in Detail](#21-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) | তিনটি নিয়ন্ত্রণ — বিস্তারিত<br>**বাংলা:** BusyBox-এর `wget` আগে `::1` ধরে, আর nginx শোনে শুধু `0.0.0.0`-তে — তাই সাইট ঠিকঠাক চললেও probe প্রতিবার প্রত্যাখ্যাত হতো। কন্টেইনার চিরকাল "unhealthy" |
 | 21.1 | [Validation — the input gate](#211-validation---the-input-gate---ইনপুট-যাচাই) | ইনপুট যাচাই |
 | 21.2 | [Guardrail — the figure check](#212-guardrail---the-figure-check---সংখ্যা-যাচাই) | সংখ্যা যাচাই |
 | 21.3 | [Maker-checker — the authority check](#213-maker-checker---the-authority-check---অনুমোদন-যাচাই) | অনুমোদন যাচাই |
 | 21.4 | [The three together](#214-the-three-together---তিনটা-একসাথে) | তিনটা একসাথে |
 | 21.5 | [Every benchmark column explained](#215-every-benchmark-column-explained---বেঞ্চমার্কের-প্রতিটা-কলাম) | বেঞ্চমার্কের প্রতিটা কলাম |
-| 22 | [Roles and Permissions](#22-roles-and-permissions---rbac---কে-কী-করতে-পারবে) | কে কী করতে পারবে |
+| 22 | [Roles and Permissions](#22-roles-and-permissions---rbac---কে-কী-করতে-পারবে) | কে কী করতে পারবে<br>**বাংলা:** worker `arq` চালায়, কোনো HTTP দেয় না — তাই `/health/ready`-তে probe কখনোই পাস করত না। কাজ ঠিকঠাক করেও চিরকাল "unhealthy" — আর যে অ্যালার্ম সবসময় বাজে, সেটা উপেক্ষা করতে শেখায় |
 | 22.1 | [The four roles](#221-the-four-roles---চারটি-ভূমিকা) | চারটি ভূমিকা |
 | 22.2 | [Who can do what](#222-who-can-do-what---কোন-পদ-কী-পারে) | কোন পদ কী পারে |
 | 22.3 | [How it is enforced](#223-how-it-is-enforced---কীভাবে-কার্যকর-হয়) | কীভাবে কার্যকর হয় |
 | 22.4 | [The case lifecycle, role by role](#224-the-case-lifecycle-role-by-role---কেস-কোন-পথে-এগোয়) | কেস কোন পথে এগোয় |
 | 22.5 | [What RBAC here does not do](#225-what-rbac-here-does-not-do---যা-এই-rbac-করে-না) | যা এই RBAC করে না |
 | 22.6 | [User administration](#226-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) | ব্যবহারকারী ব্যবস্থাপনা |
-| 23 | [Honest Assessment - gaps, defects, what comes next](#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | সৎ মূল্যায়ন |
+| 23 | [Honest Assessment - gaps, defects, what comes next](#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | সৎ মূল্যায়ন<br>**বাংলা:** `ACC-003149` থেকে `3149` বের হয়, যা ১,০০০ টাকার সীমা পেরোয়, প্রমাণে খোঁজা হয়, পাওয়া যায় না — আর **একটা সম্পূর্ণ সঠিক খসড়া বাতিল হয়ে যায়**। অ্যাকাউন্ট নম্বর `ACC-%06d` ছকে, তাই `001000` থেকে উপরের সব অ্যাকাউন্টই আক্রান্ত। ৫২৮টা alert-এ মাপা: **৭১.৪% মিথ্যা প্রত্যাখ্যান**। আগের ৩-কেসের বেঞ্চমার্কে ধরা পড়েনি শুধু এই কারণে যে ওই alert-গুলোর ক্রমিক নম্বর ছোট ছিল। এখন **০.০০%** |
 | 23.1 | [The verdict in one page](#231-the-verdict-in-one-page---এক-পাতায়-রায়) | এক পাতায় রায় |
 | 23.2 | [What was asked and what was delivered](#232-what-was-asked-and-what-was-delivered---যা-চাওয়া-হয়েছিল) | যা চাওয়া হয়েছিল |
 | 23.3 | [Verification evidence](#233-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড) | প্রতিটা সংখ্যার পেছনের কমান্ড |
@@ -189,7 +189,8 @@ alerts a day and hand-writes a report for each. This project automates the
 | 23.8 | [The 24 defects found during the build](#238-the-twenty-four-defects-found-during-the-build---যে-২৪টি-বাগ-ধরা-পড়েছে) | যে ২৪টি বাগ ধরা পড়েছে |
 | 23.9 | [What could not be verified](#239-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) | যা যাচাই করা যায়নি |
 | 23.10 | [Interview readiness](#2310-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
-| 23.11 | [Closing assessment](#2311-closing-assessment---শেষ-কথা) | শেষ কথা |
+| 23.11 | [Standards compliance](#2311-standards-compliance---দেওয়া-মান-কতটা-মানা-হয়েছে) | দেওয়া মান কতটা মানা হয়েছে |
+| 23.12 | [Closing assessment](#2312-closing-assessment---শেষ-কথা) | শেষ কথা |
 
 **Also read**
 
@@ -198,8 +199,7 @@ alerts a day and hand-writes a report for each. This project automates the
 | [`README.md`](README.md) | The project's README — what actually exists |
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual code tour, file by file |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 ADRs, each with the cost accepted |
-| [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard |
-| [`project-analysis.md`](project-analysis.md) | The standalone self-assessment, one section per gap. Summarised in full in [§23](#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
+| [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard<br>**বাংলা:** কোড কোথায় দেওয়া backend স্ট্যান্ডার্ড থেকে সরেছে, আর কেন |
 
 ---
 
@@ -278,6 +278,10 @@ You have seven years of fintech/AML experience but cannot show code due to NDA. 
 
 More importantly: most junior candidates build a "ChatGPT wrapper" — one prompt, one response. This project demonstrates that you understand **where an LLM belongs and where it does not** — which is the mark of a senior engineer.
 
+**বাংলা:** এটাই আসল কথা। বেশিরভাগ junior প্রার্থী বানান একটা "ChatGPT wrapper" —
+একটা prompt, একটা উত্তর। এই প্রজেক্ট দেখায় যে আপনি জানেন **LLM কোথায় বসে আর
+কোথায় বসে না** — আর এই বোধটাই senior ইঞ্জিনিয়ারের চিহ্ন।
+
 ### What a reviewer sees in 60 seconds
 
 **বাংলা:** একজন রিভিউয়ার এক মিনিটে কী কী দেখবেন, আর প্রজেক্টটা কীভাবে প্রতিটা
@@ -342,6 +346,11 @@ Transaction ───────▶│  DETERMINISTIC RULES    │──── 
 - Result: **regulator-safe, ~1000x cheaper, fully explainable**
 
 > **Interview line:** "I deliberately kept the LLM out of the decision path. In AML (Anti-Money Laundering), a non-deterministic classifier is a regulatory liability. The rules are the system of record; the LLM is a drafting assistant that reduces analyst writing time."
+>
+> **বাংলা — ইন্টারভিউতে এই লাইনটাই বলবেন:** "আমি ইচ্ছা করেই LLM-কে সিদ্ধান্তের
+> পথ থেকে সরিয়ে রেখেছি। AML-এ এমন একটা classifier যেটা প্রতিবার ভিন্ন উত্তর দিতে
+> পারে, সেটা নিয়ন্ত্রকের কাছে দায়। **নিয়মগুলোই নথি**; LLM শুধু খসড়া লেখার
+> সহকারী, যে বিশ্লেষকের লেখার সময় কমায়।"
 
 ---
 
@@ -3221,6 +3230,12 @@ control.** The control is the string comparison in
 `backend/src/guardrails/service.py`, which runs after the model and does not
 care what the model was told.
 
+**বাংলা:** টেবিলের সবচেয়ে গুরুত্বপূর্ণ সংখ্যা এটাই — আর নমুনা বাড়ানোয় সংখ্যাটা
+ভালো নয়, **খারাপ** হয়েছে। মডেলকে "শুধু এই অঙ্কগুলোই লিখবে" বললে বানানো কমে,
+**বন্ধ হয় না**। **prompt-এর নির্দেশ কোনো নিয়ন্ত্রণ নয়।** আসল নিয়ন্ত্রণ হলো
+`backend/src/guardrails/service.py`-এর সেই string তুলনা, যেটা মডেলের পরে চলে
+আর মডেলকে কী বলা হয়েছিল তাতে তার কিছুই যায়-আসে না।
+
 ### Finding 2 - parameter count predicts almost nothing
 
 **বাংলা:** 8B-এর `llama3.1:8b` guardrail-এ ৯০% — 27B-এর `gemma3:27b`-র সমান,
@@ -3277,6 +3292,11 @@ instruction is not forceful enough against an evidence block of this size,
 or a 120-word floor is unrealistic for an alert with two or three rule hits.
 Both are testable:
 
+**বাংলা:** এটা **এই সিস্টেমের** ত্রুটি, মডেলের নয় — আর ১৩টা মডেলের sweep সেটাকে
+উল্টে দেয়নি, নিশ্চিত করেছে। হয় এত বড় প্রমাণের পাশে নির্দেশটা যথেষ্ট জোরালো নয়,
+নয়তো দুই-তিনটা rule hit-ওয়ালা alert-এর জন্য ১২০ শব্দের সীমাটাই অবাস্তব। দুটোই
+পরীক্ষা করে দেখা সম্ভব:
+
 ### Finding 5 - Bengali numerals appear unprompted
 
 **বাংলা:** `mistral:7b` বাংলা সংখ্যায় (`৭,৫০,০০০`) লিখেছে, যদিও prompt-এ Western
@@ -3305,8 +3325,17 @@ Running this sweep found two real defects that the unit tests had not:
    control switched off. Dates are now stripped before extraction, and a
    bare four-digit year in 1900–2099 is excluded while `2026.50` is still
    checked.
+
+   **বাংলা:** একটা **সঠিক** খসড়ায় "on 2026-05-30" লেখা থাকলে guardrail `2026`
+   সংখ্যাটাকে টাকার অঙ্ক ভেবে প্রমাণে খুঁজত, না পেয়ে খসড়াটা বাতিল করত। তারিখ
+   লেখা আছে এমন **প্রতিটা** খসড়াই আটকে যেত — ঠিক এই ধরনের মিথ্যা প্রত্যাখ্যানের
+   কারণেই মানুষ নিয়ন্ত্রণ বন্ধ করে দেয়। এখন তারিখ আগেই সরিয়ে নেওয়া হয়।
+
 2. **Bengali numerals were unverified territory.** They turned out to
    work, but by accident rather than by design. Now asserted.
+
+   **বাংলা:** বাংলা সংখ্যা (`৭,৫০,০০০`) কাজ করছিল ঠিকই, কিন্তু **দুর্ঘটনাক্রমে** —
+   ডিজাইন করে নয়। এখন টেস্ট দিয়ে নিশ্চিত করা আছে।
 
 ## 19.5 Changing the sweep from .env - .env থেকে বদলানো
 
@@ -3429,6 +3458,10 @@ Blank means *"let the runtime decide"*, and that is deliberately not the
 same as zero. Emptying a value to restore the default must not break
 startup, so an empty string is normalised to "unset" rather than rejected.
 
+**বাংলা:** ফাঁকা রাখা মানে **"রানটাইম নিজে ঠিক করুক"** — আর সেটা শূন্য লেখার
+সমান নয়, ইচ্ছাকৃতভাবেই। ডিফল্টে ফেরার জন্য কেউ মান মুছে দিলে অ্যাপ চালু হতে
+ব্যর্থ হওয়া উচিত নয়, তাই ফাঁকা স্ট্রিংকে বাতিল না করে "সেট করা হয়নি" ধরা হয়।
+
 ### Verifying it, instead of trusting it
 
 **বাংলা:** `.env`-এর মান একটা **অনুরোধ**, নিশ্চয়তা নয়। তাই আসল অবস্থা দেখার
@@ -3457,6 +3490,9 @@ On the M4 Pro this project was measured on:
 Those are observed, not predicted — the same model loaded three times and
 read back from the server each time.
 
+**বাংলা:** এই সংখ্যাগুলো **পর্যবেক্ষণ করা, অনুমান নয়** — একই মডেল তিনবার লোড
+করে প্রতিবার সার্ভার থেকে পড়ে নেওয়া হয়েছে।
+
 ### The Docker caveat worth knowing before you debug it
 
 **বাংলা:** macOS-এ container-এর ভিতরে Ollama চালালে **GPU পাবেন না**, যত
@@ -3471,6 +3507,9 @@ catches people out because nothing errors — the narratives are simply slow.
 To use the Apple GPU, run the model server on the host and point the
 containers at it:
 
+**বাংলা:** Apple GPU ব্যবহার করতে হলে মডেল সার্ভারটা **হোস্টে** চালান, আর
+container-গুলোকে সেদিকে দেখিয়ে দিন:
+
 ```bash
 ollama serve                 # on the host, not in a container
 docker compose up -d         # without the llm profile
@@ -3481,6 +3520,11 @@ On a Linux host with an NVIDIA GPU the container *can* reach it: uncomment
 the `deploy.resources.reservations.devices` block on the `ollama` service
 in `docker-compose.yml` (it needs the NVIDIA Container Toolkit installed),
 after which `LLM_ACCELERATOR` and `LLM_GPU_LAYERS` apply normally.
+
+**বাংলা:** Linux হোস্টে NVIDIA GPU থাকলে container **পৌঁছাতে পারে** —
+`docker-compose.yml`-এ `ollama` সার্ভিসের `deploy.resources.reservations.devices`
+অংশটা খুলে দিন (NVIDIA Container Toolkit লাগবে)। এরপর `LLM_ACCELERATOR` আর
+`LLM_GPU_LAYERS` স্বাভাবিকভাবেই কাজ করবে।
 
 ### Why these are per-request, not startup flags
 
@@ -3537,12 +3581,12 @@ never the model's.
 
 | | |
 |---|---|
-| **Problem** | An analyst reads ~200 alerts/day and writes each STR (Suspicious Transaction Report) by hand |
-| **What it does** | Screens transactions, scores alerts, drafts a bilingual STR, routes it maker-checker |
-| **The one idea** | **Rules decide. The model only writes.** |
-| **Measured** | 454k txn/sec · recall 1.000 · precision 0.966 · 99.63% fewer LLM calls — **528-case sweep** |
-| **Stack** | FastAPI · PostgreSQL 16 · Redis · React 18 · Ollama (local, $0) |
-| **Scale proof** | 3,490 txns, 26 alerts, 45 audit rows live right now; 733 txns screened in **2.0 ms** |
+| **Problem**<br>**সমস্যা** | An analyst reads ~200 alerts/day and writes each STR (Suspicious Transaction Report) by hand<br>**বাংলা:** একজন বিশ্লেষককে দিনে ~২০০টা alert পড়তে হয়, আর প্রতিটা STR হাতে লিখতে হয় |
+| **What it does**<br>**এটা কী করে** | Screens transactions, scores alerts, drafts a bilingual STR, routes it maker-checker<br>**বাংলা:** লেনদেন যাচাই করে, alert-এ স্কোর বসায়, দুই ভাষায় STR-এর খসড়া লেখে, আর maker-checker পথে পাঠায় |
+| **The one idea**<br>**মূল কথা একটাই** | **Rules decide. The model only writes.**<br>**বাংলা:** **নিয়ম সিদ্ধান্ত নেয়। মডেল শুধু লেখে।** |
+| **Measured**<br>**মাপা ফলাফল** | 454k txn/sec · recall 1.000 · precision 0.966 · 99.63% fewer LLM calls — **528-case sweep**<br>**বাংলা:** সেকেন্ডে ৪.৫৪ লাখ লেনদেন · recall ১.০০০ · precision ০.৯৬৬ · LLM কল ৯৯.৬৩% কম — **৫২৮টা কেসে মাপা** |
+| **Stack**<br>**প্রযুক্তি** | FastAPI · PostgreSQL 16 · Redis · React 18 · Ollama (local, $0)<br>**বাংলা:** সবটাই লোকাল, খরচ শূন্য — কোনো cloud API লাগে না |
+| **Scale proof**<br>**স্কেলের প্রমাণ** | 3,490 txns, 26 alerts, 45 audit rows live right now; 733 txns screened in **2.0 ms**<br>**বাংলা:** এই মুহূর্তে ডেটাবেসে ৩,৪৯০টা লেনদেন, ২৬টা alert, ৪৫টা audit সারি; ৭৩৩টা লেনদেন যাচাই হয়েছে **২.০ মিলিসেকেন্ডে** |
 
 ## 20.2 Why rules decide and the model only writes - কেন AI সিদ্ধান্ত নেয় না
 
@@ -3595,23 +3639,23 @@ flowchart TD
     P --> Q["Filing: CTR / STR"]
 ```
 
-**বাংলা — উপরের ছবিটা ধাপে ধাপে:**
+**The same diagram, step by step / উপরের ছবিটা ধাপে ধাপে:**
 
-| ধাপ | কী হয় | কেন |
+| Step<br>**ধাপ** | What happens<br>**কী হয়** | Why<br>**কেন** |
 |---|---|---|
-| ১ | লেনদেন আসে (CSV / API / জেনারেটর) | ঢোকার একটাই দরজা |
-| ২ | Pydantic যাচাই — **float বাতিল** | ভুল ইনপুট ইঞ্জিন পর্যন্ত পৌঁছায়ই না |
-| ৩ | Rule engine R001–R007 চলে | বিশুদ্ধ ফাংশন, কোনো পার্শ্বপ্রতিক্রিয়া নেই |
-| ৪ | স্কোর — **প্রতি rule-এ একবার**, সর্বোচ্চ ১০০ | একই rule বারবার গুনলে স্কোর ফুলে যেত |
-| ৫ | ২৫-এর নিচে হলে alert হয় না | অধিকাংশ লেনদেন এখানেই থেমে যায় |
-| ৬ | Alert তৈরি, `alert_id = f(evidence_hash)` | একই প্রমাণ → একই id, সবসময় |
-| ৭ | সংরক্ষণ: alert + rule_hits + append-only audit_log | মুছে ফেলা বা বদলানো যায় না |
-| ৮ | ঝুঁকি HIGH না হলে **এখানেই শেষ** | ৯৯.৬৩% এখানে থামে — LLM ডাকাই হয় না |
-| ৯ | LLM ইংরেজি + বাংলা খসড়া লেখে | শুধু গদ্য, কোনো সিদ্ধান্ত নয় |
-| ১০ | Guardrail: প্রতিটা অঙ্ক প্রমাণে আছে কি? | না থাকলে খসড়া বাতিল, template বসে |
-| ১১ | বিশ্লেষক পড়েন | মানুষ শেষ কথা বলে |
-| ১২ | Maker-checker: অনুমোদনকারী ≠ খসড়াকারী | ডেটাবেস নিজেই আটকায় |
-| ১৩ | Filing: CTR / STR | দুটো স্বাধীন, একটা আরেকটার উপর নির্ভর করে না |
+| 1<br>**১** | Transactions arrive — CSV, API or the generator<br>**বাংলা:** লেনদেন আসে (CSV / API / জেনারেটর) | One entrance, so one place to validate<br>**বাংলা:** ঢোকার একটাই দরজা |
+| 2<br>**২** | Pydantic validation — **floats rejected**<br>**বাংলা:** Pydantic যাচাই — **float বাতিল** | Bad input never reaches the engine at all<br>**বাংলা:** ভুল ইনপুট ইঞ্জিন পর্যন্ত পৌঁছায়ই না |
+| 3<br>**৩** | The rule engine runs R001 to R007<br>**বাংলা:** Rule engine R001–R007 চলে | Pure functions, no side effects, no I/O<br>**বাংলা:** বিশুদ্ধ ফাংশন, কোনো পার্শ্বপ্রতিক্রিয়া নেই |
+| 4<br>**৪** | Score **once per rule**, capped at 100<br>**বাংলা:** স্কোর — **প্রতি rule-এ একবার**, সর্বোচ্চ ১০০ | Counting the same rule repeatedly inflates the score<br>**বাংলা:** একই rule বারবার গুনলে স্কোর ফুলে যেত |
+| 5<br>**৫** | Below 25, no alert is raised<br>**বাংলা:** ২৫-এর নিচে হলে alert হয় না | Most transactions stop right here<br>**বাংলা:** অধিকাংশ লেনদেন এখানেই থেমে যায় |
+| 6<br>**৬** | Alert created, `alert_id = f(evidence_hash)`<br>**বাংলা:** Alert তৈরি, `alert_id = f(evidence_hash)` | Same evidence gives the same id, always<br>**বাংলা:** একই প্রমাণ → একই id, সবসময় |
+| 7<br>**৭** | Persisted: alert, rule hits and an append-only audit row<br>**বাংলা:** সংরক্ষণ: alert + rule_hits + append-only audit_log | Nothing can be edited or deleted afterwards<br>**বাংলা:** মুছে ফেলা বা বদলানো যায় না |
+| 8<br>**৮** | If the risk is below HIGH, **it ends here**<br>**বাংলা:** ঝুঁকি HIGH না হলে **এখানেই শেষ** | 99.63% stop here — the model is never called<br>**বাংলা:** ৯৯.৬৩% এখানে থামে — LLM ডাকাই হয় না |
+| 9<br>**৯** | The LLM drafts the narrative in English and Bengali<br>**বাংলা:** LLM ইংরেজি + বাংলা খসড়া লেখে | Prose only, never a decision<br>**বাংলা:** শুধু গদ্য, কোনো সিদ্ধান্ত নয় |
+| 10<br>**১০** | Guardrail: is every figure present in the evidence?<br>**বাংলা:** Guardrail: প্রতিটা অঙ্ক প্রমাণে আছে কি? | If not, the draft is rejected and a template is filed<br>**বাংলা:** না থাকলে খসড়া বাতিল, template বসে |
+| 11<br>**১১** | An analyst reads it<br>**বাংলা:** বিশ্লেষক পড়েন | A human has the last word<br>**বাংলা:** মানুষ শেষ কথা বলে |
+| 12<br>**১২** | Maker-checker: the approver is not the drafter<br>**বাংলা:** Maker-checker: অনুমোদনকারী ≠ খসড়াকারী | The database itself refuses the violation<br>**বাংলা:** ডেটাবেস নিজেই আটকায় |
+| 13<br>**১৩** | Filing: CTR or STR<br>**বাংলা:** Filing: CTR / STR | The two are independent; neither depends on the other<br>**বাংলা:** দুটো স্বাধীন, একটা আরেকটার উপর নির্ভর করে না |
 
 **বাংলা:** লক্ষ্য করুন তিনটা জায়গায় "না" বলা হয় — validation-এ, guardrail-এ,
 আর maker-checker-এ। প্রতিটা আলাদা ধরনের ভুল আটকায়।
@@ -3628,18 +3672,22 @@ cover for another, which is why all three exist.
 **English:** One rule, one file, one pure function. Every threshold is an
 `.env` variable, so a regulatory change is a config edit, not a release.
 
-| Rule | Name | Fires when | Severity | Score | Code |
+| Rule | Name<br>**নাম** | Fires when<br>**কখন ধরা পড়ে** | Severity | Score | Code |
 |---|---|---|---|---|---|
-| **R001** | CTR (Cash Transaction Report) Threshold Breach | any single cash txn **≥ BDT (Bangladeshi Taka) 1,000,000** | medium | 25 | [r001_ctr_threshold.py](backend/src/screening/rules/r001_ctr_threshold.py) |
-| **R002** | Structuring / Smurfing | **3+** cash txns in **[800,000, 1,000,000)** within any **48h** | high | 45 | [r002_structuring.py](backend/src/screening/rules/r002_structuring.py) |
-| **R003** | High-Risk Jurisdiction | counterparty in **AF, IR, KP, MM, SY** | high | 40 | [r003_high_risk_jurisdiction.py](backend/src/screening/rules/r003_high_risk_jurisdiction.py) |
-| **R004** | Rapid Movement (Pass-Through) | **≥ 85%** of a credit **≥ 500,000** leaves within **24h** | high | 40 | [r004_rapid_movement.py](backend/src/screening/rules/r004_rapid_movement.py) |
-| **R005** | Velocity Spike | **> 15** txns on any UTC calendar day | medium | 25 | [r005_velocity_spike.py](backend/src/screening/rules/r005_velocity_spike.py) |
-| **R006** | Round Amounts | **4+** txns ≥ 100,000 that are exact multiples of **100,000** | low | 15 | [r006_round_amounts.py](backend/src/screening/rules/r006_round_amounts.py) |
-| **R007** | Income Mismatch | turnover **≥ 10×** (declared monthly income × observed months) | medium | 30 | [r007_income_mismatch.py](backend/src/screening/rules/r007_income_mismatch.py) |
+| **R001** | CTR (Cash Transaction Report) Threshold Breach<br>**নগদ লেনদেনের সীমা ছাড়ানো** | Any single cash transaction **≥ BDT (Bangladeshi Taka) 1,000,000**<br>**বাংলা:** একটি নগদ লেনদেনই **১০ লাখ টাকা বা তার বেশি** | medium | 25 | [r001_ctr_threshold.py](backend/src/screening/rules/r001_ctr_threshold.py) |
+| **R002** | Structuring, also called smurfing<br>**ভাগ করে জমা দেওয়া** | **3 or more** cash transactions inside **[800,000, 1,000,000)** within any **48h** window<br>**বাংলা:** যেকোনো **৪৮ ঘণ্টায় ৩টি বা বেশি** নগদ লেনদেন, প্রতিটি ৮ লাখ থেকে ১০ লাখের মধ্যে — সীমার ঠিক নিচে থেকে বাঁচার চেষ্টা | high | 45 | [r002_structuring.py](backend/src/screening/rules/r002_structuring.py) |
+| **R003** | High-risk jurisdiction<br>**উচ্চঝুঁকির দেশ** | The counterparty sits in **AF, IR, KP, MM or SY**<br>**বাংলা:** লেনদেনের অন্য প্রান্তটি উচ্চঝুঁকির তালিকাভুক্ত দেশে | high | 40 | [r003_high_risk_jurisdiction.py](backend/src/screening/rules/r003_high_risk_jurisdiction.py) |
+| **R004** | Rapid movement, or pass-through<br>**টাকা ঢুকেই বেরিয়ে যাওয়া** | **85% or more** of a credit of **≥ 500,000** leaves again within **24h**<br>**বাংলা:** ৫ লাখ বা বেশি টাকা ঢোকার **২৪ ঘণ্টার মধ্যেই ৮৫%+ বেরিয়ে যায়** — অ্যাকাউন্টটা আসলে কেবল একটা সেতু | high | 40 | [r004_rapid_movement.py](backend/src/screening/rules/r004_rapid_movement.py) |
+| **R005** | Velocity spike<br>**হঠাৎ লেনদেনের ঝড়** | **More than 15** transactions on any UTC calendar day<br>**বাংলা:** এক দিনে **১৫টির বেশি** লেনদেন | medium | 25 | [r005_velocity_spike.py](backend/src/screening/rules/r005_velocity_spike.py) |
+| **R006** | Round amounts<br>**ছকে বাঁধা গোল অঙ্ক** | **4 or more** transactions of ≥ 100,000 that are exact multiples of **100,000**<br>**বাংলা:** **৪টি বা বেশি** লেনদেন, প্রতিটিই ঠিক লাখের গুণিতক — স্বাভাবিক ব্যবসায় এত নিখুঁত গোল অঙ্ক বিরল | low | 15 | [r006_round_amounts.py](backend/src/screening/rules/r006_round_amounts.py) |
+| **R007** | Income mismatch<br>**আয়ের সাথে অমিল** | Turnover is **10 times or more** the declared monthly income multiplied by the months observed<br>**বাংলা:** ঘোষিত মাসিক আয়ের তুলনায় লেনদেনের পরিমাণ **১০ গুণ বা বেশি** | medium | 30 | [r007_income_mismatch.py](backend/src/screening/rules/r007_income_mismatch.py) |
 
 **Risk bands:** `< 25` low (no alert) · `≥ 25` medium · `≥ 50` high ·
-`≥ 80` critical · cap **100**. Narration starts at **high**.
+`≥ 80` critical · capped at **100**. Narration starts at **high**.
+
+**বাংলা:** ঝুঁকির স্তর — ২৫-এর নিচে low (কোনো alert নয়) · ২৫+ medium ·
+৫০+ high · ৮০+ critical · সর্বোচ্চ **১০০**। **high** থেকেই কেবল LLM
+খসড়া লেখা শুরু করে — তার নিচে template।
 
 ### The four calculations that are easy to get wrong
 
@@ -3649,6 +3697,9 @@ cover for another, which is why all three exist.
 are the places where "obviously correct" code is wrong.
 
 **1 — Score per rule, never per hit** · [scoring.py](backend/src/screening/scoring.py)
+
+**বাংলা:** একই rule যতবারই ধরুক, স্কোরে সে **একবারই** গোনা হবে — তার সর্বোচ্চ
+মানটা। তারপর সব rule-এর অবদান যোগ, শেষে সর্বোচ্চ ১০০-তে সীমা।
 
 ```python
 # WRONG: four routine deposits each hit R001 -> 4 x 25 = 100 = CRITICAL
@@ -3663,8 +3714,14 @@ total = min(sum(score_by_rule(hits).values()), settings.risk_score_cap)  # cap 1
 ```
 > Four ordinary salary deposits are not a crisis. Summing hits made the
 > system scream at its own normal traffic.
+>
+> **বাংলা:** চারটা সাধারণ বেতন জমা কোনো সংকট নয়। hit যোগ করলে সিস্টেমটা নিজের
+> স্বাভাবিক লেনদেন দেখেই চিৎকার করত।
 
 **2 — Ratios by cross-multiplication, never division** · [r004_rapid_movement.py](backend/src/screening/rules/r004_rapid_movement.py)
+
+**বাংলা:** ভাগ করে অনুপাত বের করলে গোল করতে হয়, আর গোল করলেই সীমার ঠিক নিচের
+অঙ্কটা সীমা পেরিয়ে যায়। তাই ভাগ নয় — **গুণ করে** তুলনা, হুবহু।
 
 ```python
 # WRONG: round(849_999.99 / 1_000_000, 4) == 0.8500 -> passes an 85% test it must fail
@@ -3675,16 +3732,29 @@ if moved < credit.amount * required:
                     # evidence payload afterwards, never for the decision
 ```
 > Rounding decided a filing. Cross-multiplying keeps it exact.
+>
+> **বাংলা:** গোল করার সিদ্ধান্তটাই filing-এর সিদ্ধান্ত হয়ে গিয়েছিল। গুণ করলে
+> হিসাবটা নিখুঁত থাকে।
 
 **3 — Money is `Decimal`, end to end, floats rejected** · [money.py](backend/src/common/money.py)
+
+**বাংলা:** টাকা শুরু থেকে শেষ পর্যন্ত `Decimal` — ডেটাবেস থেকে ব্রাউজার পর্যন্ত।
+কোথাও float এলে সেটা **রূপান্তর নয়, বাতিল**।
 
 ```
 NUMERIC(20,2) -> Decimal (ROUND_HALF_UP) -> exact string + integer paisa -> branded TS Paisa
 ```
 > `0.1 + 0.2 != 0.3`. A float anywhere in this chain makes the audit hash
 > platform-dependent, so a float is a **validation error**, not a cast.
+>
+> **বাংলা:** `0.1 + 0.2` আর `0.3` সমান নয়। এই শেকলের যেকোনো জায়গায় একটা float
+> ঢুকলে audit hash মেশিনভেদে বদলে যায় — তাই float এখানে **যাচাই-ত্রুটি**,
+> রূপান্তরের বিষয় নয়।
 
 **4 — Determinism: no wall clock, no random id** · [hashing.py](backend/src/common/hashing.py)
+
+**বাংলা:** সময় ঘড়ি থেকে পড়া হয় না, id এলোমেলোভাবে বানানো হয় না। `as_of`
+বাইরে থেকে দেওয়া হয়, আর `alert_id` প্রমাণের hash থেকেই তৈরি।
 
 ```python
 evidence_hash = sha256_hex(evidence)                        # canonical_json inside:
@@ -3693,6 +3763,10 @@ alert_id      = derive_alert_id(account_no, evidence_hash)  # NOT uuid4()
 ```
 > `as_of` is an *argument*, never `datetime.now()`. Same input + same
 > `as_of` = same `alert_id`, forever. That is what makes replay a proof.
+>
+> **বাংলা:** `as_of` একটা **argument**, কখনো `datetime.now()` নয়। একই ইনপুট
+> আর একই `as_of` মানেই চিরকাল একই `alert_id` — এই কারণেই পুনরায় চালানোটা
+> দাবি নয়, **প্রমাণ**।
 
 ## 20.5 The database - ডেটাবেস - ERD
 
@@ -3820,7 +3894,7 @@ erDiagram
 | **Schema & migrations**<br>**ডেটাবেস স্কিমা ও migration** | [backend/alembic/versions/](backend/alembic/versions/) |
 | **The UI**<br>**ইউজার ইন্টারফেস** | [frontend/src/features/](frontend/src/features/) |
 | **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 395 backend + 18 frontend |
-| **Honest self-assessment, 24 defects**<br>**সৎ আত্মসমালোচনা** | [project-analysis.md](project-analysis.md) |
+| **Honest self-assessment, 24 defects**<br>**সৎ আত্মসমালোচনা** | [§23 of this guide](#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 
 ## 20.7 How it scales - স্কেল কীভাবে করা হলো
 
@@ -3830,14 +3904,14 @@ erDiagram
 **English:** The interesting scaling work was not making anything faster.
 It was removing work that never needed doing.
 
-| Lever | Effect | How |
+| Lever<br>**কৌশল** | Effect<br>**ফল** | How<br>**কীভাবে** |
 |---|---|---|
-| **Narrate only ≥ HIGH** | **99.63% fewer LLM calls** | A low/medium alert gets a template. The expensive path runs only where a human will actually read prose |
-| **Cache keyed on `evidence_hash`** | Re-drafting identical evidence costs 0 | Same evidence ⇒ same hash ⇒ same narrative. Deterministic ids make the cache *correct*, not just fast |
-| **Rules are pure + in-process** | **422k–513k txn/sec** | No I/O inside a rule. Measured, not estimated |
-| **Monthly partitions + GIN (Generalized Inverted Index) indexes** | Queue filters stay flat as rows grow | `rule_ids @> ARRAY['R002']` hits the GIN index — verified on 200k rows: Bitmap Index Scan, not Seq Scan |
-| **arq worker off the request path** | API stays responsive | A 19-second narrative never blocks an HTTP response |
-| **Idempotency keys** | A retry cannot double-ingest | Protects the metrics, which is what makes the numbers above trustworthy |
+| **Narrate only at HIGH and above**<br>**শুধু HIGH থেকে খসড়া** | **99.63% fewer LLM calls**<br>**বাংলা:** LLM কল ৯৯.৬৩% কম | A low or medium alert gets a template. The expensive path runs only where a human will actually read prose<br>**বাংলা:** low বা medium alert-এ template বসে। দামি পথটা কেবল সেখানেই চলে যেখানে মানুষ সত্যিই গদ্যটা পড়বে |
+| **Cache keyed on `evidence_hash`**<br>**প্রমাণের hash দিয়ে cache** | Re-drafting identical evidence costs nothing<br>**বাংলা:** একই প্রমাণ আবার লিখতে খরচ শূন্য | Same evidence gives the same hash gives the same narrative. Deterministic ids make the cache *correct*, not merely fast<br>**বাংলা:** একই প্রমাণ → একই hash → একই খসড়া। deterministic id থাকার কারণেই cache-টা শুধু দ্রুত নয়, **নির্ভুল** |
+| **Rules are pure and in-process**<br>**rule বিশুদ্ধ, একই প্রসেসে** | **422k–513k txn/sec**<br>**বাংলা:** সেকেন্ডে ৪.২২–৫.১৩ লাখ লেনদেন | No I/O inside a rule. Measured, not estimated<br>**বাংলা:** কোনো rule-এর ভেতরে ডিস্ক বা নেটওয়ার্ক নেই। মাপা, অনুমান নয় |
+| **Monthly partitions and GIN (Generalized Inverted Index) indexes**<br>**মাসভিত্তিক পার্টিশন ও GIN ইনডেক্স** | Queue filters stay flat as rows grow<br>**বাংলা:** সারি বাড়লেও queue-র ছাঁকনি ধীর হয় না | `rule_ids @> ARRAY['R002']` hits the GIN index — verified on 200,000 rows: a Bitmap Index Scan, not a Seq Scan<br>**বাংলা:** ২ লাখ সারিতে query plan দেখে যাচাই করা হয়েছে — index সত্যিই ব্যবহার হচ্ছে |
+| **The arq worker sits off the request path**<br>**worker অনুরোধের পথের বাইরে** | The API stays responsive<br>**বাংলা:** API সাড়া দিতে থাকে | A 19-second narrative never blocks an HTTP response<br>**বাংলা:** ১৯ সেকেন্ডের খসড়া লেখা কোনো HTTP উত্তরকে আটকে রাখে না |
+| **Idempotency keys**<br>**পুনরাবৃত্তি ঠেকানোর চাবি** | A retry cannot double-ingest<br>**বাংলা:** আবার পাঠালেও দুইবার ঢোকে না | Protects the metrics, which is what makes every number above trustworthy<br>**বাংলা:** মাপগুলোকেই রক্ষা করে — এই কারণেই উপরের সংখ্যাগুলো বিশ্বাসযোগ্য |
 
 **বাংলা:** লক্ষ্য করুন — গতি বাড়ানো নয়, *কাজ বাদ দেওয়া*। এটাই আসল স্কেলিং।
 
@@ -3848,11 +3922,11 @@ It was removing work that never needed doing.
 
 | Metric / মাপকাঠি | Value / মান | Caveat / শর্ত |
 |---|---|---|
-| Rule throughput<br>**rule engine-এর গতি** | 454,125–513,492 txn/sec | In-process, Apple M4 Pro. The low end is the 60,334-txn sweep, the high end a smaller one |
+| Rule throughput<br>**rule engine-এর গতি** | 454,125–513,492 txn/sec | In-process, Apple M4 Pro. The low end is the 60,334-transaction sweep, the high end a smaller one<br>**বাংলা:** একই প্রসেসে, Apple M4 Pro-তে। নিচের সংখ্যাটা ৬০,৩৩৪ লেনদেনের বড় sweep থেকে, উপরেরটা ছোট sweep থেকে — বড় ডেটায় গতি একটু কমে |
 | Recall<br>**কতটা ধরতে পেরেছে** | **1.000** | 528 planted typologies, 0 missed. On synthetic data<br>**বাংলা:** ৫২৮টা পরিকল্পিত সন্দেহজনক ধরনের একটাও বাদ যায়নি। তবে এটা **কৃত্রিম ডেটা** |
 | Precision<br>**কতটা নির্ভুলভাবে ধরেছে** | **0.966** (18 false positives of 528 alerts) | Deliberately lowered from 1.000 — see below<br>**বাংলা:** ৫২৮টার মধ্যে ১৮টা মিথ্যা সংকেত। ১.০০০ থেকে **ইচ্ছা করে নামানো** — কারণ নিচে |
 | LLM call reduction<br>**LLM কল কতটা কমেছে** | **99.63%** | Versus narrating every alert<br>**বাংলা:** প্রতিটা alert-এ মডেল ডাকলে যা হতো, তার তুলনায় |
-| Narrative latency<br>**একটা খসড়া লিখতে সময়** | ~19 s p50 | `llama3.1:8b`, Metal GPU<br>**বাংলা:** অর্ধেক ক্ষেত্রে ১৯ সেকেন্ডের কমে |
+| Narrative latency<br>**একটা খসড়া লিখতে সময়** | ~19 s p50 | `llama3.1:8b` on the Metal GPU. A p50 is the middle value, not the worst — see [§19.3](#193-results---ফলাফল) for the p95 tail of every model<br>**বাংলা:** `llama3.1:8b`, Metal GPU-তে। অর্ধেক ক্ষেত্রে ১৯ সেকেন্ডের কমে — তবে p50 মাঝের মান, সবচেয়ে খারাপ নয় |
 
 **Why precision was deliberately lowered from 1.000 to 0.966:** the
 generator was too polite. Perfect precision measured *its* politeness, not
@@ -3898,6 +3972,9 @@ one of them.
 
 **English:** If you remember one diagram from this guide, make it that
 one. Everything else is implementation.
+
+**বাংলা:** এই গাইড থেকে যদি একটাই ছবি মনে রাখেন, ওটাই রাখুন। বাকি সবটুকু
+কেবল বাস্তবায়ন।
 
 ## 20.9 Run it yourself in four commands - চালিয়ে দেখুন
 
@@ -3949,10 +4026,10 @@ list at the end.
 
 | # | Feature / ফিচার | Why it is first / কেন আগে | Effort / পরিশ্রম |
 |---|---|---|---|
-| **1** | **PEP (Politically Exposed Person) rule (R008)**<br>**রাজনৈতিকভাবে প্রভাবশালী ব্যক্তির rule** | `customers.is_pep` is already stored, already populated, and there is even a composite index **`ix_customers_risk_pep`** built for it — but **no rule reads it**. An index exists for a query nobody runs. A PEP moving large sums is a textbook BFIU (Bangladesh Financial Intelligence Unit) indicator. The data, the index and the schema are done; only ~60 lines of rule are missing | **Hours** |
-| **2** | **Sanctions / watchlist name screening**<br>**নিষেধাজ্ঞা তালিকায় নাম মেলানো** | The largest *functional* gap. R003 screens the counterparty's **country**, not their **name**. No bank can operate without OFAC/UN/EU name screening, and fuzzy matching (Jaro-Winkler + phonetic) on transliterated Bengali names is a genuinely hard, genuinely impressive problem | Medium |
-| **3** | **Filing export — CTR/STR to file**<br>**CTR/STR ফাইল আকারে তৈরি করা** | There is a `filings` table, a maker-checker constraint, and no way to produce the document. A filing you cannot submit is not a filing. XML/CSV for the regulator, PDF for the case file | Medium |
-| **4** | **Prometheus metrics + one dashboard**<br>**পর্যবেক্ষণের মাপকাঠি ও ড্যাশবোর্ড** | The biggest *engineering* gap, already written up as [project-analysis.md §6.1](project-analysis.md). You cannot operate what you cannot see | Low |
+| **1** | **PEP (Politically Exposed Person) rule (R008)**<br>**রাজনৈতিকভাবে প্রভাবশালী ব্যক্তির rule** | `customers.is_pep` is already stored, already populated, and there is even a composite index **`ix_customers_risk_pep`** built for it — but **no rule reads it**. An index exists for a query nobody runs. A PEP moving large sums is a textbook BFIU (Bangladesh Financial Intelligence Unit) indicator. The data, the index and the schema are done; only ~60 lines of rule are missing<br>**বাংলা:** কলামটা আছে, ডেটাও ভরা আছে, এমনকি ওর জন্য একটা composite index পর্যন্ত বানানো — **কিন্তু কোনো rule ওটা পড়েই না**। যে query কেউ চালায় না, তার জন্য index বসে আছে। প্রভাবশালী ব্যক্তি বড় অঙ্ক সরালে সেটা BFIU-র পাঠ্যবইয়ের সংকেত। ডেটা, index, schema — সব তৈরি; শুধু ~৬০ লাইনের rule-টা নেই | **Hours** |
+| **2** | **Sanctions and watchlist name screening**<br>**নিষেধাজ্ঞা তালিকায় নাম মেলানো** | The largest *functional* gap. R003 screens the counterparty's **country**, not their **name**. No bank can operate without OFAC, UN and EU name screening, and fuzzy matching — Jaro-Winkler plus phonetic — on transliterated Bengali names is a genuinely hard and genuinely impressive problem<br>**বাংলা:** সবচেয়ে বড় **কার্যকরী** ফাঁক। R003 দেখে অন্য প্রান্তের **দেশ**, তার **নাম** নয়। নাম মিলিয়ে দেখা ছাড়া কোনো ব্যাংক চলতে পারে না — আর বাংলা নাম ইংরেজি বানানে লেখা হলে সেটা মেলানো সত্যিকারের কঠিন সমস্যা | Medium |
+| **3** | **Filing export, CTR and STR to a file**<br>**CTR/STR ফাইল আকারে তৈরি করা** | There is a `filings` table, a maker-checker constraint, and no way to produce the document. A filing you cannot submit is not a filing. XML or CSV for the regulator, PDF for the case file<br>**বাংলা:** `filings` টেবিল আছে, maker-checker শর্ত আছে — কিন্তু নথিটা বানানোর কোনো উপায় নেই। যে filing জমা দেওয়া যায় না, সেটা filing নয় | Medium |
+| **4** | **Prometheus metrics and one dashboard**<br>**পর্যবেক্ষণের মাপকাঠি ও ড্যাশবোর্ড** | The biggest *engineering* gap, already written up as [§23.6 item 1](#236-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে). You cannot operate what you cannot see<br>**বাংলা:** সবচেয়ে বড় **কারিগরি** ফাঁক। যা দেখা যায় না, তা চালানোও যায় না | Low |
 
 ### Tier 2 - strong, once Tier 1 is done - Tier 1 শেষ হলে এগুলো
 
@@ -3962,7 +4039,7 @@ list at the end.
 | # | Feature / ফিচার | What it buys you / কী লাভ |
 |---|---|---|
 | 5 | **Counterparty network / graph analysis**<br>**কে কার সাথে লেনদেন করছে — জালের বিশ্লেষণ** | Catches what per-account rules structurally **cannot**: layering spread across many accounts. A ring of accounts each staying under every threshold is invisible to R001–R007 by design. This is the one feature that adds a *new class* of detection<br>**বাংলা:** অ্যাকাউন্ট-ভিত্তিক rule যা **গঠনগতভাবেই ধরতে পারে না** — অনেক অ্যাকাউন্টে ছড়িয়ে দেওয়া layering। একদল অ্যাকাউন্ট যদি প্রত্যেকে সব সীমার নিচে থাকে, R001–R007 তাদের দেখতেই পাবে না |
-| 6 | **Disposition feedback → threshold tuning**<br>**বিশ্লেষকের সিদ্ধান্ত থেকে সীমা শেখা** | Analysts already record outcomes. Feeding "confirmed false positive" back into a recommended threshold closes the loop and makes precision improve with use ([§6.8](project-analysis.md))<br>**বাংলা:** বিশ্লেষকরা এমনিতেই ফলাফল লিখে রাখেন। "এটা মিথ্যা সংকেত ছিল" তথ্যটা ফিরিয়ে দিলে সীমা নিজে থেকেই উন্নত হয় |
+| 6 | **Disposition feedback → threshold tuning**<br>**বিশ্লেষকের সিদ্ধান্ত থেকে সীমা শেখা** | Analysts already record outcomes. Feeding "confirmed false positive" back into a recommended threshold closes the loop and makes precision improve with use ([§23.6 item 8](#236-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে))<br>**বাংলা:** বিশ্লেষকরা এমনিতেই ফলাফল লিখে রাখেন। "এটা মিথ্যা সংকেত ছিল" তথ্যটা ফিরিয়ে দিলে সীমা নিজে থেকেই উন্নত হয় |
 | 7 | **Alerting: email / webhook on CRITICAL**<br>**জরুরি alert-এ ইমেইল বা webhook** | Nothing currently pushes. A critical alert waits for someone to open a browser<br>**বাংলা:** এখন কিছুই নিজে থেকে জানায় না — কেউ ব্রাউজার না খোলা পর্যন্ত জরুরি alert বসে থাকে |
 | 8 | **Case notes, attachments, full case lifecycle**<br>**কেস নোট, সংযুক্তি, পুরো কেস জীবনচক্র** | Dispositions exist; the narrative *around* a decision does not<br>**বাংলা:** সিদ্ধান্ত রাখার ব্যবস্থা আছে, কিন্তু সিদ্ধান্তের **আশেপাশের** নথি রাখার নেই |
 | 9 | **Regulator acknowledgement tracking**<br>**নিয়ন্ত্রক পেয়েছে কি না, তার হিসাব** | `regulator_ack_ref` is a column with no workflow behind it<br>**বাংলা:** `regulator_ack_ref` কলামটা আছে, কিন্তু পেছনে কোনো কাজের প্রবাহ নেই |
@@ -3971,16 +4048,20 @@ list at the end.
 
 **বাংলা:** এই অংশটাই ইন্টারভিউতে সবচেয়ে কাজে দেবে — কী **বাদ** দিয়েছেন আর কেন।
 
-| Tempting feature | Why it is a trap here |
+| Tempting feature<br>**লোভনীয় ফিচার** | Why it is a trap here<br>**কেন এটা ফাঁদ** |
 |---|---|
-| **ML anomaly detection deciding alerts** | It breaks the one idea the whole system rests on. "The model flagged it" is not an answer to a regulator. If added at all it must be **advisory only** — a hint on the analyst's screen that never creates, scores or closes an alert. The moment it influences a decision, every claim in §20.2 is void |
-| **LLM reading transactions to "find" suspicion** | Same failure, worse: non-deterministic, unauditable, and unable to cite a threshold |
-| **Multi-tenancy** | Real cost, no portfolio value. A bank runs one instance |
-| **Microservice split** | The bottleneck is not the monolith (§20.11). Splitting now buys network calls and distributed tracing problems in exchange for nothing |
+| **ML anomaly detection deciding alerts**<br>**ML দিয়ে alert-এর সিদ্ধান্ত নেওয়া** | It breaks the one idea the whole system rests on. "The model flagged it" is not an answer to a regulator. If added at all it must be **advisory only** — a hint on the analyst's screen that never creates, scores or closes an alert. The moment it influences a decision, every claim in §20.2 is void<br>**বাংলা:** পুরো সিস্টেমটা যে একটামাত্র ভাবনার উপর দাঁড়ানো, এটা সেটাই ভেঙে দেয়। "মডেল চিহ্নিত করেছে" — নিয়ন্ত্রকের কাছে এটা কোনো উত্তর নয়। যোগ করতেই হলে **শুধু পরামর্শ হিসেবে** — বিশ্লেষকের পর্দায় একটা ইঙ্গিত, যা কোনো alert তৈরি করে না, স্কোর দেয় না, বন্ধও করে না |
+| **An LLM reading transactions to "find" suspicion**<br>**LLM দিয়ে সন্দেহ "খুঁজে বের করা"** | The same failure, worse: non-deterministic, unauditable, and unable to cite a threshold<br>**বাংলা:** একই ভুল, আরও খারাপ রূপে — প্রতিবার ভিন্ন উত্তর, নিরীক্ষার অযোগ্য, আর কোন সীমা মেনে বলল সেটা দেখাতেই পারে না |
+| **Multi-tenancy**<br>**একাধিক প্রতিষ্ঠান এক সিস্টেমে** | Real cost, no portfolio value. A bank runs one instance<br>**বাংলা:** খরচ সত্যিকারের, পোর্টফোলিওতে লাভ শূন্য। একটা ব্যাংক একটাই instance চালায় |
+| **Splitting into microservices**<br>**মাইক্রোসার্ভিসে ভাঙা** | The bottleneck is not the monolith ([§20.11](#2011-how-it-scales-further---আরও-স্কেল-কীভাবে-করা-যাবে)). Splitting now buys network calls and distributed-tracing problems in exchange for nothing<br>**বাংলা:** আটকে যাওয়ার জায়গাটা monolith নয়। এখন ভাঙলে পাবেন নেটওয়ার্ক কল আর distributed tracing-এর ঝামেলা — বিনিময়ে কিছুই না |
 
 **English:** The refusals are the point. A system that says *no* to an LLM
 making decisions, with reasons, is more credible than one that says yes to
 every feature on a slide.
+
+**বাংলা:** **না বলাটাই আসল কথা।** যে সিস্টেম কারণসহ LLM-কে সিদ্ধান্ত নিতে
+"না" বলে, সে স্লাইডের প্রতিটা ফিচারে "হ্যাঁ" বলা সিস্টেমের চেয়ে বেশি
+বিশ্বাসযোগ্য।
 
 ## 20.11 How it scales further - আরও স্কেল কীভাবে করা যাবে
 
@@ -4011,24 +4092,24 @@ pure waste. Everything below is about the layers around it.
 
 | # | Limit hit first / যা আগে ভাঙবে | Symptom / লক্ষণ | The fix / সমাধান |
 |---|---|---|---|
-| **1** | **Ingestion: HTTP + JSON + row-by-row insert** | Rules idle while inserts queue | `COPY`-based bulk ingest instead of `INSERT`; batch the upsert. The single biggest win available, because it attacks the actual bottleneck |
-| **2** | **Partition calendar runs out** | Rows silently land in the unindexed `transactions_default` partition; queries get slow, nothing errors | Migration `0001` pre-creates **−24 to +18 months** and ships a `create_transaction_partition(date)` helper — but **nothing calls it at runtime**. Add a scheduled job (or `pg_partman`). A fuse with an ~18-month delay and no alarm on it |
-| **3** | **Single Postgres for both writes and the dashboard** | Queue and stats queries compete with ingestion | Read replica for the queue/dashboard; `BRIN` on `occurred_at` alongside partition pruning |
-| **4** | **Stateful rules need the account's history** | R002/R004/R005 load a window per account; memory and query cost grow with history | Move from "load the account's transactions" to incremental state — Redis sorted sets per account, or Kafka + a streaming windower. The rules stay pure functions; only how their input is assembled changes |
-| **5** | **LLM throughput** | Narrative backlog under an alert spike | Already only ≥HIGH alerts (99.63% reduction). Beyond that: more worker replicas, more Ollama replicas, or a hosted provider. ~19 s each is irreducible per draft |
-| **6** | **The audit hash chain is a serialisation point** | One writer only, by construction | This is a real architectural tension, not an oversight: `row_hash(n)` depends on `row_hash(n-1)`, so the chain **cannot** be written in parallel. At volume, shard the chain (per day, or per entity type) and anchor each shard's head periodically. Parallelism costs you a single total order — that is the trade, and it should be made deliberately |
+| **1** | **Ingestion: HTTP, JSON and row-by-row inserts**<br>**ডেটা ঢোকানো — এক সারি করে** | Rules sit idle while inserts queue up<br>**বাংলা:** insert-এর সারি জমে, আর rule engine বসে থাকে | `COPY`-based bulk ingest instead of `INSERT`, and batch the upsert. The single biggest win available, because it attacks the actual bottleneck<br>**বাংলা:** `INSERT`-এর বদলে `COPY` দিয়ে একসাথে ঢোকানো। সবচেয়ে বড় লাভ এখানেই — কারণ এটাই আসল আটকে যাওয়ার জায়গা |
+| **2** | **The partition calendar runs out**<br>**পার্টিশনের পঞ্জিকা ফুরিয়ে যায়** | Rows silently land in the unindexed `transactions_default`; queries get slow and **nothing errors**<br>**বাংলা:** সারিগুলো নীরবে index-হীন `transactions_default`-এ পড়তে থাকে; query ধীর হয়, কিন্তু **কোনো ত্রুটি দেখায় না** | Migration `0001` pre-creates **−24 to +18 months** and ships a `create_transaction_partition(date)` helper — but **nothing calls it at runtime**. Add a scheduled job, or `pg_partman`. A fuse with an eighteen-month delay and no alarm on it<br>**বাংলা:** যন্ত্রটা আগেই বানানো আছে, শুধু কেউ চালায় না। প্রায় ১৮ মাসের একটা নীরব ফিউজ — বাজবে না, শুধু ধীরে ধীরে ধীর হবে |
+| **3** | **One Postgres serving both writes and the dashboard**<br>**লেখা আর ড্যাশবোর্ড একই ডেটাবেসে** | Queue and statistics queries compete with ingestion<br>**বাংলা:** queue আর পরিসংখ্যানের query ডেটা ঢোকানোর সাথে প্রতিযোগিতা করে | A read replica for the queue and dashboard, plus `BRIN` on `occurred_at` alongside partition pruning<br>**বাংলা:** পড়ার জন্য আলাদা replica, আর `occurred_at`-এ `BRIN` index |
+| **4** | **Stateful rules need the account's history**<br>**কিছু rule-এর অ্যাকাউন্টের ইতিহাস লাগে** | R002, R004 and R005 load a window per account; memory and query cost grow with history<br>**বাংলা:** প্রতি অ্যাকাউন্টে একটা সময়-জানালা পড়তে হয়; ইতিহাস বাড়লে মেমরি আর query-র খরচও বাড়ে | Move from "load the account's transactions" to incremental state — Redis sorted sets per account, or Kafka with a streaming windower. **The rules stay pure functions**; only how their input is assembled changes<br>**বাংলা:** পুরো ইতিহাস পড়ার বদলে চলমান অবস্থা রাখা। **rule-গুলো বিশুদ্ধ ফাংশনই থাকে** — শুধু তাদের ইনপুট জোগাড়ের পদ্ধতি বদলায় |
+| **5** | **LLM throughput**<br>**LLM-এর ক্ষমতা** | A narrative backlog builds up under an alert spike<br>**বাংলা:** alert-এর ঢল নামলে খসড়ার সারি জমে যায় | Already restricted to HIGH and above, a 99.63% reduction. Beyond that: more worker replicas, more Ollama replicas, or a hosted provider. The ~19 s per draft is irreducible<br>**বাংলা:** আগে থেকেই শুধু HIGH+ — ৯৯.৬৩% কম। এর পরে একটাই পথ: আরও worker, আরও Ollama, বা cloud provider। প্রতি খসড়ার ~১৯ সেকেন্ড কমানোর উপায় নেই |
+| **6** | **The audit hash chain is a serialisation point**<br>**audit শেকল একসাথে দুইজন লিখতে পারে না** | One writer only, by construction<br>**বাংলা:** গঠনগতভাবেই একজনই লিখতে পারে | A real architectural tension, not an oversight: `row_hash(n)` depends on `row_hash(n-1)`, so the chain **cannot** be written in parallel. At volume, shard the chain — per day, or per entity type — and anchor each shard's head periodically. Parallelism costs you a single total order; that is the trade, and it should be made deliberately<br>**বাংলা:** এটা ভুলে যাওয়া নয়, সত্যিকারের স্থাপত্য-দ্বন্দ্ব: প্রতিটা সারির hash আগেরটার উপর নির্ভর করে, তাই সমান্তরালে লেখা **অসম্ভব**। বেশি চাপে শেকলটা ভাগ করতে হবে (দিন বা ধরন অনুযায়ী)। সমান্তরালতার দাম হলো একটাই সর্বজনীন ক্রম হারানো — এটা জেনে-বুঝে নেওয়ার সিদ্ধান্ত |
 
 ### What already scales without any work
 
 **বাংলা:** কিছু জিনিস আগে থেকেই ঠিক করা আছে — নতুন করে কিছু করতে হবে না।
 
-| Component | Why it is already fine |
+| Component<br>**অংশ** | Why it is already fine<br>**কেন এখনই ঠিক আছে** |
 |---|---|
-| **API** | Stateless. No in-process session, cache or counter. Add replicas behind a load balancer; nothing to change |
-| **Worker** | arq + Redis. `docker compose up --scale worker=N` and jobs distribute themselves |
-| **Rate limiting** | Redis-backed, keyed on the principal — correct across replicas, not per-process |
-| **Idempotency** | Keyed, so a retry across *any* replica cannot double-ingest |
-| **Rules** | Pure functions, no I/O. They parallelise trivially because they share no state |
+| **API** | Stateless. No in-process session, cache or counter. Add replicas behind a load balancer; nothing to change<br>**বাংলা:** কোনো অবস্থা মনে রাখে না — session, cache বা counter কিছুই প্রসেসের ভেতরে নেই। load balancer-এর পেছনে replica যোগ করুন, কোড বদলাতে হবে না |
+| **Worker** | arq with Redis. `docker compose up --scale worker=N` and the jobs distribute themselves<br>**বাংলা:** arq আর Redis। একটা কমান্ডেই N সংখ্যক worker, আর কাজগুলো নিজেরাই ভাগ হয়ে যায় |
+| **Rate limiting**<br>**অনুরোধের সীমা** | Redis-backed and keyed on the principal, so it is correct across replicas rather than per-process<br>**বাংলা:** Redis-এ রাখা আর ব্যবহারকারী ধরে গোনা — তাই অনেকগুলো replica চললেও হিসাবটা ঠিক থাকে |
+| **Idempotency**<br>**পুনরাবৃত্তি ঠেকানো** | Keyed, so a retry landing on *any* replica cannot double-ingest<br>**বাংলা:** চাবি দিয়ে গোনা হয়, তাই আবার পাঠানো অনুরোধ যে replica-তেই পড়ুক, দুইবার ঢুকবে না |
+| **Rules**<br>**রুল** | Pure functions with no I/O. They parallelise trivially because they share no state<br>**বাংলা:** বিশুদ্ধ ফাংশন, কোনো I/O নেই। কিছুই ভাগাভাগি করে না বলে সমান্তরালে চালানো তুচ্ছ কাজ |
 
 ### The order to do it in
 
@@ -4043,6 +4124,10 @@ pure waste. Everything below is about the layers around it.
 **English:** Note that step 3 is instrumentation, not capacity. Every
 step after it is conditional on what the metrics say — because the fastest
 way to waste a month is to scale the part that was never slow.
+
+**বাংলা:** লক্ষ্য করুন ৩ নম্বর ধাপটা ক্ষমতা বাড়ানো নয়, **মাপার ব্যবস্থা করা**।
+তার পরের প্রতিটা ধাপ নির্ভর করে মাপ কী বলছে তার উপর — কারণ এক মাস নষ্ট করার
+সবচেয়ে দ্রুত উপায় হলো যে অংশটা কখনো ধীর ছিল না, সেটাকে স্কেল করা।
 
 **বাংলা:** আর সবচেয়ে বড় কথা — **রুল ইঞ্জিন কখনো অপ্টিমাইজ করতে যাবেন না**।
 ওটা ইতিমধ্যেই বাকি স্ট্যাকের চেয়ে ১০০ গুণ দ্রুত।
@@ -4063,8 +4148,8 @@ the part most documents skip — what it does **not** catch.
 
 | | Control / নিয়ন্ত্রণ | Layer / স্তর | Answers with / উত্তর | Catches / কী আটকায় |
 |---|---|---|---|---|
-| 1 | **Validation**<br>**ইনপুট যাচাই** | Schema (Pydantic)<br>**স্কিমা স্তরে** | `422` | Bad **input**<br>**ভুল ইনপুট** — float, ঋণাত্মক, অজানা ধরন |
-| 2 | **Guardrail**<br>**সংখ্যা যাচাই** | Service<br>**সার্ভিস স্তরে** | template fallback<br>**খসড়া বাতিল, template বসে** | Invented **figures**<br>**বানানো অঙ্ক** — প্রমাণে নেই এমন টাকা |
+| 1 | **Validation**<br>**ইনপুট যাচাই** | Schema (Pydantic)<br>**স্কিমা স্তরে** | `422` | Bad **input**<br>**ভুল ইনপুট** — float, ঋণাত্মক, অজানা ধরন<br>**বাংলা:** বাদ পড়া filing; আর audit hash মেশিনভেদে আলাদা হয়ে যেত |
+| 2 | **Guardrail**<br>**সংখ্যা যাচাই** | Service<br>**সার্ভিস স্তরে** | template fallback<br>**খসড়া বাতিল, template বসে** | Invented **figures**<br>**বানানো অঙ্ক** — প্রমাণে নেই এমন টাকা<br>**বাংলা:** চারটা সাধারণ নগদ জমা মিলে স্কোর CRITICAL হয়ে যেত |
 | 3 | **Maker-checker**<br>**অনুমোদন যাচাই** | Database `CHECK`<br>**ডেটাবেস স্তরে** | `409` | Unchecked **authority**<br>**নিজের খসড়া নিজে অনুমোদন** |
 
 Three different layers on purpose. A refactor, a bypassed service call or
@@ -4083,15 +4168,15 @@ a direct SQL write can defeat one — not all three.
 
 ### What it rejects, exactly
 
-| Input | Verdict | Why |
+| Input<br>**ইনপুট** | Verdict<br>**রায়** | Why<br>**কেন** |
 |---|---|---|
-| `2500000.55` (a JSON **float**) | **Rejected** | Binary floating point cannot hold `0.01`. `0.1 + 0.2 == 0.30000000000000004`. It is **not converted** — a conversion would hide that precision was already lost upstream |
-| `"-500.00"` | Rejected | A negative amount is a direction, not a value. Direction is `txn_type` |
-| `"abc"`, `NaN`, `Infinity` | Rejected | Not a finite decimal |
-| `"1000000000000.00"` | Rejected | Exceeds `MAX_MONEY_MAJOR` = `999999999999.99`, the `NUMERIC(20,2)` range **and** the JavaScript safe-integer limit in paisa |
-| `"crypto_swap"` as `txn_type` | Rejected | Not in the enum — an unknown instrument must not be screened by rules written for known ones |
-| `"BGD"` as a country | Rejected | Must be ISO-3166-1 **alpha-2** (`BD`). A 3-letter code silently never matches the high-risk list |
-| `"2500000.00"` (string) | **Accepted** → `Decimal("2500000.00")` | Exact |
+| `2500000.55` (a JSON **float**) | **Rejected**<br>**বাতিল** | Binary floating point cannot hold `0.01`. `0.1 + 0.2 == 0.30000000000000004`. It is **not converted** — a conversion would hide that precision was already lost upstream<br>**বাংলা:** বাইনারি float `0.01` ধরে রাখতে পারে না। এটা **রূপান্তর করা হয় না** — রূপান্তর করলে ঢেকে যেত যে নির্ভুলতা আগেই হারিয়ে গেছে |
+| `"-500.00"` | Rejected<br>**বাতিল** | A negative amount is a direction, not a value. Direction is `txn_type`<br>**বাংলা:** ঋণাত্মক অঙ্ক আসলে একটা দিক, পরিমাণ নয়। দিক বলার জন্য `txn_type` আছে |
+| `"abc"`, `NaN`, `Infinity` | Rejected<br>**বাতিল** | Not a finite decimal<br>**বাংলা:** এগুলো কোনো সসীম দশমিক সংখ্যাই নয় |
+| `"1000000000000.00"` | Rejected<br>**বাতিল** | Exceeds `MAX_MONEY_MAJOR` = `999999999999.99`, the `NUMERIC(20,2)` range **and** the JavaScript safe-integer limit in paisa<br>**বাংলা:** সর্বোচ্চ সীমা পেরিয়ে যায় — ডেটাবেসের `NUMERIC(20,2)` **এবং** পয়সায় হিসাব করলে JavaScript-এর নিরাপদ পূর্ণসংখ্যার সীমা, দুটোই |
+| `"crypto_swap"` as `txn_type` | Rejected<br>**বাতিল** | Not in the enum — an unknown instrument must not be screened by rules written for known ones<br>**বাংলা:** তালিকায় নেই। অজানা ধরনের লেনদেনকে জানা ধরনের জন্য লেখা rule দিয়ে যাচাই করা চলে না |
+| `"BGD"` as a country | Rejected<br>**বাতিল** | Must be ISO-3166-1 **alpha-2** (`BD`). A 3-letter code silently never matches the high-risk list<br>**বাংলা:** দুই অক্ষরের কোড লাগবে (`BD`)। তিন অক্ষরের কোড দিলে উচ্চঝুঁকির তালিকার সাথে **নীরবে** কখনোই মিলবে না |
+| `"2500000.00"` (string) | **Accepted** → `Decimal("2500000.00")`<br>**গৃহীত** | Exact<br>**বাংলা:** হুবহু, কোনো ক্ষয় নেই |
 
 ```python
 # The whole argument, in one function. From money.py:
@@ -4147,11 +4232,11 @@ otherwise.
 
 Run it yourself: `make bench-deterministic`
 
-| What was tested | Result | Reading |
+| What was tested<br>**কী পরীক্ষা করা হলো** | Result<br>**ফল** | Reading<br>**ব্যাখ্যা** |
 |---|---|---|
-| **Clean** drafts — every figure genuinely in the evidence | **0.00%** wrongly rejected | The control costs nothing in false alarms |
-| **Plausible** fake — a figure derived from a real amount (`base × 1.37`) | **63.26%** caught | The hard case. A mis-transcription stays close to a true value, so it can coincide with a legitimate sum of other evidence |
-| **Arbitrary** fake — an amount unrelated to any evidence | **94.70%** caught | Outright hallucination is caught almost always |
+| **Clean** drafts — every figure genuinely in the evidence<br>**নির্ভুল খসড়া — প্রতিটা অঙ্কই সত্যিই প্রমাণে আছে** | **0.00%** wrongly rejected<br>**ভুল করে বাতিল ০.০০%** | The control costs nothing in false alarms<br>**বাংলা:** নিয়ন্ত্রণটা মিথ্যা সংকেতের দিক থেকে সম্পূর্ণ বিনামূল্যে |
+| **Plausible** fake — a figure derived from a real amount (`base × 1.37`)<br>**বিশ্বাসযোগ্য মিথ্যা — আসল অঙ্ক থেকে বানানো** | **63.26%** caught<br>**৬৩.২৬% ধরা পড়ে** | The hard case. A mis-transcription stays close to a true value, so it can coincide with a legitimate sum of other evidence<br>**বাংলা:** এটাই কঠিন ক্ষেত্র। ভুল করে লেখা অঙ্ক আসল মানের কাছাকাছিই থাকে, তাই সেটা অন্য প্রমাণের বৈধ যোগফলের সাথে মিলে যেতে পারে |
+| **Arbitrary** fake — an amount unrelated to any evidence<br>**একদম অসংলগ্ন মিথ্যা** | **94.70%** caught<br>**৯৪.৭০% ধরা পড়ে** | Outright hallucination is caught almost always<br>**বাংলা:** পুরোপুরি বানানো অঙ্ক প্রায় সবসময়ই ধরা পড়ে |
 
 > **The honest limitation / সৎ স্বীকারোক্তি:** **বাংলা:** মডেল যদি একদম
 > উল্টাপাল্টা অঙ্ক লেখে, ৯৫% ধরা পড়ে। কিন্তু যদি সত্যিকারের অঙ্কের *কাছাকাছি*
@@ -4171,12 +4256,12 @@ Run it yourself: `make bench-deterministic`
 
 ### What the guardrail does not catch
 
-| Not caught | Why |
+| Not caught<br>**যা ধরা পড়ে না** | Why<br>**কেন** |
 |---|---|
-| A **wrong narrative with right numbers** | It checks figures, not reasoning. "Structuring" written over rapid-movement evidence passes |
-| A figure **below BDT 1,000** | Below the money floor; treated as a count |
-| **Omitted** evidence | It verifies what is present, never that everything material was mentioned |
-| **Typology** or risk-level claims | Those come from the rules, not the model — nothing to verify |
+| A **wrong narrative with right numbers**<br>**সঠিক অঙ্ক, ভুল ব্যাখ্যা** | It checks figures, not reasoning. "Structuring" written over rapid-movement evidence passes<br>**বাংলা:** এটা অঙ্ক মেলায়, যুক্তি নয়। rapid-movement-এর প্রমাণের উপর "structuring" লিখে দিলেও পাস করে যাবে |
+| A figure **below BDT 1,000**<br>**১,০০০ টাকার নিচের অঙ্ক** | Below the money floor; treated as a count rather than an amount<br>**বাংলা:** টাকার সর্বনিম্ন সীমার নিচে, তাই ওটাকে পরিমাণ নয় — গণনা ধরা হয় |
+| **Omitted** evidence<br>**বাদ পড়া প্রমাণ** | It verifies what is present, never that everything material was mentioned<br>**বাংলা:** যা লেখা আছে তা যাচাই করে; যা লেখা **উচিত ছিল** অথচ লেখা হয়নি, সেটা ধরতে পারে না |
+| **Typology** or risk-level claims<br>**ধরন বা ঝুঁকির স্তরের দাবি** | Those come from the rules, not the model — so there is nothing for the guardrail to verify<br>**বাংলা:** ওগুলো rule থেকে আসে, মডেল থেকে নয় — তাই guardrail-এর যাচাই করার কিছুই নেই |
 
 **বাংলা:** মনে রাখবেন — এটা **গদ্য** পাহারা দেয়, **সিদ্ধান্ত** নয়। সিদ্ধান্ত
 rule engine আগেই নিয়েছে।
@@ -4227,11 +4312,26 @@ and the reasoning generalises far beyond AML:
 - It is **provable to an auditor**. "We validate this in the service" is a
   claim requiring a code review. `\d+ filings` is evidence.
 
+**বাংলা — একই তিনটা কারণ:**
+
+- সার্ভিসের যাচাই **একটা পথ** পাহারা দেয়। constraint পাহারা দেয় **টেবিলটাকে** —
+  API, migration, রক্ষণাবেক্ষণের স্ক্রিপ্ট, ভবিষ্যতের refactor, আর `psql` খোলা
+  ডেভেলপার — সবার হাত থেকে।
+- এটা সরে যেতে পারে না। যে commit নিয়মটা ভাঙে, সেই একই commit সার্ভিসের কোড আর
+  তার টেস্ট দুটোই বদলে দিতে পারে; constraint লেখাটাকেই ব্যর্থ করে দেয়।
+- নিরীক্ষকের কাছে এটা **প্রমাণ করা যায়**। "আমরা সার্ভিসে যাচাই করি" — এটা একটা
+  দাবি, যা যাচাই করতে কোড পড়তে হয়। `\d+ filings` নিজেই প্রমাণ।
+
 > **Interview line:** "The maker-checker rule is a `CHECK` constraint, not
 > a service-layer check. Service code protects a code path; a constraint
 > protects the table. In compliance, the thing you must guarantee is that
 > *no* path can write a self-approved filing — and only the database can
 > promise that."
+>
+> **বাংলা:** "maker-checker নিয়মটা একটা `CHECK` constraint, সার্ভিসের যাচাই নয়।
+> সার্ভিসের কোড একটা পথ রক্ষা করে; constraint রক্ষা করে টেবিলটাকে। কমপ্লায়েন্সে
+> যা নিশ্চিত করতেই হয় তা হলো — **কোনো** পথ দিয়েই নিজে-অনুমোদিত filing লেখা যাবে
+> না। আর এই প্রতিশ্রুতি একমাত্র ডেটাবেসই দিতে পারে।"
 
 ### What maker-checker does not do
 
@@ -4254,13 +4354,13 @@ how compliance theatre starts.
 
 | | Validation | Guardrail | Maker-checker |
 |---|---|---|---|
-| **Lives in** | Pydantic schema | Service | PostgreSQL |
-| **Runs** | Every request | Every narrative | Every filing write |
-| **Failure** | `422` | Template fallback | `409` |
-| **Catches** | Malformed input | Invented figures | Self-approval |
-| **Measured** | 368 tests | 0% false reject · 94.7% / 63.3% detection | 3 constraints, test-verified |
-| **Bypassable by** | Nothing (framework) | Disabling the flag — logged, never silent | Nothing short of `ALTER TABLE` |
-| **Cannot catch** | A well-formed lie | Wrong reasoning, right numbers | Rubber-stamping |
+| **Lives in**<br>**কোথায় থাকে** | Pydantic schema | Service | PostgreSQL |
+| **Runs**<br>**কখন চলে** | Every request<br>**প্রতি অনুরোধে** | Every narrative<br>**প্রতি খসড়ায়** | Every filing write<br>**প্রতি filing লেখায়** |
+| **Failure**<br>**ব্যর্থ হলে** | `422` | Template fallback<br>**template বসে** | `409` |
+| **Catches**<br>**কী ধরে** | Malformed input<br>**ভুল গড়নের ইনপুট** | Invented figures<br>**বানানো অঙ্ক** | Self-approval<br>**নিজের কাজ নিজে অনুমোদন** |
+| **Measured**<br>**মাপা ফল** | 368 tests<br>**৩৬৮টি টেস্ট** | 0% false reject · 94.7% / 63.3% detection<br>**মিথ্যা প্রত্যাখ্যান ০%** | 3 constraints, test-verified<br>**৩টি constraint, টেস্টে যাচাই করা** |
+| **Bypassable by**<br>**এড়ানো যায় কীভাবে** | Nothing (framework-level)<br>**কোনোভাবেই নয়** | Disabling the flag — logged, never silent<br>**বাংলা:** সুইচটা বন্ধ করে — তবে সেটা লগে থেকে যায়, নীরবে হয় না | Nothing short of `ALTER TABLE`<br>**বাংলা:** `ALTER TABLE` ছাড়া কোনোভাবেই নয় |
+| **Cannot catch**<br>**যা ধরতে পারে না** | A well-formed lie<br>**সঠিক গড়নের মিথ্যা** | Wrong reasoning, right numbers<br>**ভুল যুক্তি, সঠিক অঙ্ক** | Rubber-stamping<br>**না পড়েই সই করে দেওয়া** |
 
 ### The order matters
 
@@ -4299,11 +4399,11 @@ design.
 
 | | `make bench-deterministic` | `make bench-models` |
 |---|---|---|
-| **Tests** | Rule engine + guardrail | The LLM narrative layer |
-| **Needs a model?** | **No** | Yes |
-| **Cost per case** | ~2 microseconds | ~20 **seconds** |
-| **Sample size** | **528 cases** | 10 per model |
-| **Why that size** | Free, so test exhaustively | 13 models × 10 ≈ 1 hour; 500 each would be ~50 hours |
+| **Tests**<br>**কী পরীক্ষা করে** | The rule engine and the guardrail<br>**rule engine আর guardrail** | The LLM narrative layer<br>**LLM-এর গদ্য লেখার স্তর** |
+| **Needs a model?**<br>**মডেল লাগে?** | **No**<br>**না** | Yes<br>**হ্যাঁ** |
+| **Cost per case**<br>**প্রতি কেসে খরচ** | ~2 microseconds<br>**~২ মাইক্রোসেকেন্ড** | ~20 **seconds**<br>**~২০ সেকেন্ড** |
+| **Sample size**<br>**নমুনার আকার** | **528 cases**<br>**৫২৮টি কেস** | 10 per model<br>**প্রতি মডেলে ১০টি** |
+| **Why that size**<br>**এই আকার কেন** | Free, so test exhaustively<br>**বাংলা:** খরচ নেই, তাই যতটা সম্ভব বেশি | 13 models × 10 ≈ 1 hour; 500 each would be ~50 hours<br>**বাংলা:** ১৩ মডেল × ১০ = প্রায় এক ঘণ্টা; প্রতিটায় ৫০০ করলে প্রায় ৫০ ঘণ্টা |
 
 > **এটাই আর্কিটেকচারের মূল যুক্তি / This asymmetry is the architecture's
 > whole argument:** the parts that **decide** are cheap enough to test on
@@ -4315,17 +4415,17 @@ design.
 
 | Column | Measures | Good | What a bad number means |
 |---|---|---|---|
-| **Transactions screened** | Sample size for throughput | 60,334 | — |
-| **Alerts raised** | Test cases produced | ≥ 500 | Below 500 the rates are not statistics |
-| **Throughput** | Transactions/second, best of 5 runs | ~458,000/s | A rule is doing I/O it should not |
-| **Recall** | Injected suspicious accounts caught ÷ all injected | **1.000** | < 1 means real laundering is **missed** — the worst failure |
-| **Precision** | Truly suspicious ÷ all flagged | **0.966** | Low = analysts drown in false alerts and stop trusting the queue |
-| **False positives** | Flagged but benign | 18 | Deliberately non-zero — see below |
-| **False negatives** | Suspicious but missed | **0** | Any value here is a regulatory failure |
-| **False rejection rate** | Correct drafts the guardrail wrongly blocked | **0.00%** | High = analysts switch the control off |
-| **Detection, plausible fake** | Evidence-derived wrong figure caught | 63.26% | The hard case; see §21.2 |
-| **Detection, arbitrary fake** | Unrelated invented figure caught | 94.70% | Low = the control does not work at all |
-| **Determinism** | Same input screened twice | **IDENTICAL** | Anything else voids the replay claim |
+| **Transactions screened**<br>**কতগুলো লেনদেন যাচাই হলো** | The sample size behind the throughput figure<br>**গতির সংখ্যাটা কত লেনদেনের উপর মাপা** | 60,334 | — |
+| **Alerts raised**<br>**কতগুলো alert উঠল** | Test cases produced<br>**কতগুলো পরীক্ষার কেস তৈরি হলো** | ≥ 500 | Below 500 the rates are not statistics<br>**বাংলা:** ৫০০-র কম হলে হারগুলো আর পরিসংখ্যান থাকে না |
+| **Throughput**<br>**গতি** | Transactions per second, best of 5 runs<br>**সেকেন্ডে কত লেনদেন, ৫ বারের সেরা** | ~458,000/s | A low value means a rule is doing I/O it should not<br>**বাংলা:** কম হলে বুঝতে হবে কোনো rule এমন I/O করছে যা তার করার কথা নয় |
+| **Recall**<br>**কতটা ধরতে পারল** | Injected suspicious accounts caught, divided by all injected<br>**বসানো সন্দেহজনক অ্যাকাউন্টের কতভাগ ধরা পড়ল** | **1.000** | Below 1 means real laundering is **missed** — the worst failure there is<br>**বাংলা:** ১-এর নিচে মানে সত্যিকারের অপরাধ **বাদ পড়েছে** — সবচেয়ে খারাপ ব্যর্থতা |
+| **Precision**<br>**কতটা নির্ভুলভাবে ধরল** | Truly suspicious, divided by all flagged<br>**চিহ্নিতদের কতভাগ সত্যিই সন্দেহজনক** | **0.966** | Low means analysts drown in false alerts and stop trusting the queue<br>**বাংলা:** কম হলে বিশ্লেষকরা মিথ্যা alert-এর স্রোতে ডুবে যান, আর সারিটাকেই অবিশ্বাস করতে শুরু করেন |
+| **False positives**<br>**মিথ্যা সংকেত** | Flagged but benign<br>**চিহ্নিত, অথচ নিরীহ** | 18 | Deliberately non-zero — see below<br>**বাংলা:** ইচ্ছাকৃতভাবেই শূন্য নয় — কারণ নিচে |
+| **False negatives**<br>**বাদ পড়া সন্দেহ** | Suspicious but missed<br>**সন্দেহজনক, অথচ ধরা পড়েনি** | **0** | Any value here is a regulatory failure<br>**বাংলা:** এখানে শূন্য ছাড়া যেকোনো সংখ্যাই নিয়ন্ত্রক-ব্যর্থতা |
+| **False rejection rate**<br>**ভুল করে বাতিলের হার** | Correct drafts the guardrail wrongly blocked<br>**সঠিক খসড়া যেগুলো guardrail অন্যায়ভাবে আটকেছে** | **0.00%** | High means analysts switch the control off<br>**বাংলা:** বেশি হলে বিশ্লেষকরা নিয়ন্ত্রণটাই বন্ধ করে দেন |
+| **Detection, plausible fake**<br>**বিশ্বাসযোগ্য মিথ্যা ধরা** | An evidence-derived wrong figure caught<br>**আসল অঙ্ক থেকে বানানো ভুল অঙ্ক ধরা পড়ল কি না** | 63.26% | The hard case; see [§21.2](#212-guardrail---the-figure-check---সংখ্যা-যাচাই)<br>**বাংলা:** এটাই কঠিন ক্ষেত্র |
+| **Detection, arbitrary fake**<br>**অসংলগ্ন মিথ্যা ধরা** | An unrelated invented figure caught<br>**সম্পর্কহীন বানানো অঙ্ক ধরা পড়ল কি না** | 94.70% | Low means the control does not work at all<br>**বাংলা:** কম হলে বুঝতে হবে নিয়ন্ত্রণটা আদৌ কাজ করছে না |
+| **Determinism**<br>**পুনরাবৃত্তি** | The same input screened twice<br>**একই ইনপুট দুইবার যাচাই করা** | **IDENTICAL** | Anything else voids the replay claim<br>**বাংলা:** অন্য কিছু হলে "আবার চালালে একই ফল" দাবিটাই বাতিল |
 
 > **কেন precision ইচ্ছে করে কমানো হলো / Why precision was deliberately
 > lowered:** **বাংলা:** জেনারেটর "ভদ্র" ছিল — তাই precision ১.০০০ আসত, কিন্তু
@@ -4341,16 +4441,16 @@ design.
 
 | Column | Measures | Good | What a bad number means |
 |---|---|---|---|
-| **p50 s** | Median seconds per narrative | < 25 s | Above ~30 s it is a batch job, not a button |
-| **p95 s** | Slowest 1-in-20 | Close to p50 | A big gap means unpredictable latency — worse for a queue than being uniformly slow |
-| **Guardrail** | Drafts where **every** figure traced to evidence | **100%** | **The most important column.** Below 100% the model invented money. **No model reached 100%**; the best were 90% and the average across 13 models was 56% |
-| **JSON 1st** | Valid JSON without the repair path | 100% | Low = fragile; depends on fence-stripping to work at all |
-| **Typology** | Agreement with the deterministic label | High | Low = the label cannot be trusted; the rule-derived value is used instead, so this is a *quality* signal, not a correctness risk |
-| **Bengali** | `summary_bn` really is Bengali (≥ 15% chars in U+0980–U+09FF) | 100% | The model answered in English or transliterated — unusable for a Bengali-reading officer |
-| **English** | `summary_en` really is Latin script (≥ 60% of letters) | 100% | The model answered in Bengali — or, seen with Qwen models, **Chinese** |
-| **Both** | **One draft correct in both languages** | 100% | A model can score well on each language separately and still rarely get both right in the same draft. This is the column that reflects the actual requirement |
-| **Words** | Median word count of the STR draft | 120–320 | Outside the band the filing is unusable either way |
-| **Fallback** | Model failed outright; template filed instead | **0** | Non-zero is survivable — the alert, score and evidence are unaffected. That is the architecture working |
+| **p50 s** | Median seconds per narrative<br>**প্রতি খসড়ায় মাঝারি সময়** | < 25 s | Above ~30 s it is a batch job, not a button<br>**বাংলা:** ~৩০ সেকেন্ড পেরোলে ওটা আর বোতাম নয়, রাতের batch |
+| **p95 s** | The slowest one in twenty<br>**বিশটার মধ্যে সবচেয়ে ধীরটা** | Close to p50<br>**p50-র কাছাকাছি** | A big gap means unpredictable latency — worse for a queue than being uniformly slow<br>**বাংলা:** ব্যবধান বড় হলে দেরিটা অনিশ্চিত — সারির জন্য সেটা সমানভাবে ধীর হওয়ার চেয়েও খারাপ |
+| **Guardrail** | Drafts where **every** figure traced back to the evidence<br>**যে খসড়াগুলোর প্রতিটা অঙ্ক প্রমাণে পাওয়া গেছে** | **100%** | **The most important column.** Below 100% the model invented money. **No model reached 100%**; the best were 90% and the average across 13 models was 56%<br>**বাংলা:** **সবচেয়ে গুরুত্বপূর্ণ কলাম।** ১০০%-এর নিচে মানেই মডেল টাকার অঙ্ক বানিয়েছে। **একটা মডেলও ১০০% ছোঁয়নি** — সেরা ৯০%, আর ১৩টার গড় ৫৬% |
+| **JSON 1st** | Valid JSON without the repair path<br>**মেরামতের কোড ছাড়াই সঠিক JSON** | 100% | Low means fragile: it only works because of the fence-stripping repair<br>**বাংলা:** কম মানে ভঙ্গুর — মেরামতের কোড না থাকলে চলতই না |
+| **Typology** | Agreement with the deterministic label<br>**rule থেকে পাওয়া লেবেলের সাথে মিল** | High<br>**বেশি** | Low means the label cannot be trusted; the rule-derived value is used instead, so this is a *quality* signal rather than a correctness risk<br>**বাংলা:** কম মানে মডেলের লেবেল বিশ্বাস করা যায় না — তখন rule থেকে পাওয়া মানটাই ব্যবহার হয়। তাই এটা **মানের** ইঙ্গিত, শুদ্ধতার ঝুঁকি নয় |
+| **Bengali** | `summary_bn` really is Bengali — at least 15% of characters in U+0980–U+09FF<br>**বাংলা সারাংশটা সত্যিই বাংলা কি না** | 100% | The model answered in English or transliterated — unusable for a Bengali-reading officer<br>**বাংলা:** কম মানে মডেল ইংরেজিতে বা বাংলিশে উত্তর দিয়েছে — বাংলা-পড়া কর্মকর্তার কোনো কাজে আসবে না |
+| **English** | `summary_en` really is Latin script — at least 60% of its letters<br>**ইংরেজি সারাংশটা সত্যিই ইংরেজি কি না** | 100% | The model answered in Bengali — or, as seen with Qwen models, in **Chinese**<br>**বাংলা:** কম মানে মডেল বাংলায় উত্তর দিয়েছে — কিংবা Qwen-এর ক্ষেত্রে দেখা গেছে, **চীনা ভাষায়** |
+| **Both** | **One draft correct in both languages at once**<br>**একই খসড়ায় দুই ভাষাই ঠিক** | 100% | A model can score well on each language separately and still rarely get both right in the same draft. This is the column that reflects the actual requirement<br>**বাংলা:** আলাদা আলাদা ভাষায় ভালো স্কোর করেও একই খসড়ায় দুটো একসাথে ঠিক না-ও হতে পারে। আসল শর্তটা এই কলামেই ধরা পড়ে |
+| **Words** | Median word count of the STR draft<br>**খসড়ার মাঝারি শব্দসংখ্যা** | 120–320 | Outside the band the filing is unusable in either direction — too thin to file, or too long to read<br>**বাংলা:** সীমার বাইরে গেলে দুইদিকেই অব্যবহার্য — হয় জমা দেওয়ার মতো পাতলা, নয় পড়ার মতো দীর্ঘ |
+| **Fallback** | The model failed outright and a template was filed instead<br>**মডেল পুরোপুরি ব্যর্থ, template বসেছে** | **0** | Non-zero is survivable — the alert, its score and its evidence are unaffected. That is the architecture working, not failing<br>**বাংলা:** শূন্য না হলেও বিপদ নেই — alert, স্কোর আর প্রমাণ অটুট থাকে। এটা আর্কিটেকচারের ব্যর্থতা নয়, **কাজ করার প্রমাণ** |
 
 > **একটা কলাম বাকিদের চেয়ে গুরুত্বপূর্ণ / One column outranks the rest:**
 > **Guardrail**. A slow model is an inconvenience. A model that invents a
@@ -4373,6 +4473,14 @@ percentage points and the 95% confidence interval is roughly ±30pp. So:
 - The deterministic numbers above (n=528) *can* carry a fine distinction.
   The model numbers cannot, and are labelled with their sample size for
   exactly that reason.
+
+**বাংলা — হার পড়ার তিনটা নিয়ম:**
+
+- **বড় পার্থক্য বিশ্বাস করুন** — guardrail-এ ০% আর ১০০% সত্যিকারের পার্থক্য।
+- **ছোট পার্থক্য বিশ্বাস করবেন না** — ৯০% আর ১০০% মানে একটা মাত্র খসড়ার তফাত,
+  কোনো ক্রম নয়।
+- উপরের deterministic সংখ্যাগুলো (n=৫২৮) সূক্ষ্ম পার্থক্য বইতে পারে। মডেলের
+  সংখ্যাগুলো পারে না — তাই প্রতিটার পাশে নমুনার আকার লেখা আছে।
 
 # 22. Roles and Permissions - RBAC - কে কী করতে পারবে
 
@@ -4700,19 +4808,18 @@ what could not be verified, and what should be done next and in what order.
 It is the chapter a senior reviewer reads first, because a document with no
 gaps in it is marketing rather than engineering.
 
-> **এই অধ্যায় আর `project-analysis.md`-এর সম্পর্ক / How this relates to
-> `project-analysis.md`**
+> **এটাই একমাত্র মূল্যায়ন নথি / This is the only assessment document**
 >
-> [`project-analysis.md`](project-analysis.md) হলো আলাদা, পূর্ণাঙ্গ
-> self-assessment — সেখানে প্রতিটা ফাঁকের নিজস্ব অনুচ্ছেদ আছে। এই অধ্যায়টা
-> **সেই পুরো বিশ্লেষণটাই গাইডের ভেতরে** নিয়ে এসেছে, যাতে গাইডটা একা পড়লেও
-> ছবিটা অসম্পূর্ণ না থাকে। দুইটা নথি একই সংখ্যা, একই সিদ্ধান্ত বলে; কোনোটা
-> বদলালে অন্যটাও বদলায়।
+> **বাংলা:** আগে এই বিশ্লেষণটা `project-analysis.md` নামে আলাদা ফাইলে ছিল।
+> দুই জায়গায় একই সংখ্যা রাখতে গেলে একদিন একটা পুরনো হয়ে যায়, আর পাঠক কোনটা
+> সত্যি তা বুঝতে পারেন না। তাই পুরোটা এখানে আনা হয়েছে আর ওই ফাইলটা সরিয়ে
+> দেওয়া হয়েছে — **একটাই সংখ্যা, একটাই জায়গা।**
 >
-> `project-analysis.md` is the standalone self-assessment, one paragraph per
-> gap. This chapter brings that whole assessment inside the guide so the
-> guide is complete on its own. Both carry the same numbers and the same
-> conclusions, and a change to one is mirrored into the other.
+> **English:** This assessment previously lived in a separate
+> `project-analysis.md`. Keeping the same figures in two files guarantees
+> that one of them eventually goes stale with no way for a reader to tell
+> which, so the whole analysis was moved here and that file was removed.
+> One number, one place.
 
 ## 23.1 The verdict in one page - এক পাতায় রায়
 
@@ -4744,21 +4851,21 @@ whose selling point is auditability, that is the most visible gap.
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Full stack: frontend, backend, database | Done | Separate `frontend/` and `backend/` trees |
-| Industry best practice | Done | Backend follows the supplied FastAPI standard; frontend follows the supplied React standard, adapted to TypeScript |
-| DRY | Done | A rule registry replaced three copies of the rule list; `RuleContext` computes shared views once; one money module |
-| Optimised database | Done | PostgreSQL 16, month-partitioned, partial indexes, GIN on JSONB, one-query dashboard aggregates |
-| Everything configurable in `.env` | Done | ~100 variables including every threshold, the branding and the benchmark model list |
-| Per-service `.env` with database credentials | Done | The credential is defined once; compose feeds it to both the app and PostgreSQL |
-| Financial care | Done | `Decimal` to `NUMERIC(20,2)` to integer paisa end to end; floats rejected at every boundary |
-| Branding instantly changeable from `.env` | Done | Name, colours, fonts, logo glyph, currency, organisation, regulator, jurisdiction |
-| No AI attribution or trace | Done | No co-author trailers, no generated-by markers, one authorial voice |
-| Thorough code comments | Done | Every module opens with why-not-what; roughly 30% comment density |
+| Full stack: frontend, backend, database | Done | Separate `frontend/` and `backend/` trees<br>**বাংলা:** আলাদা `frontend/` আর `backend/` ফোল্ডার |
+| Industry best practice | Done | Backend follows the supplied FastAPI standard; frontend follows the supplied React standard, adapted to TypeScript<br>**বাংলা:** backend মানছে দেওয়া FastAPI স্ট্যান্ডার্ড; frontend মানছে দেওয়া React স্ট্যান্ডার্ড, TypeScript-এ অভিযোজিত |
+| DRY | Done | A rule registry replaced three copies of the rule list; `RuleContext` computes shared views once; one money module<br>**বাংলা:** rule-এর তালিকা তিন জায়গায় ছিল — একটা registry সেটা এক জায়গায় এনেছে; `RuleContext` সাধারণ হিসাবগুলো একবারই করে; টাকার কোড একটাই মডিউলে |
+| Optimised database | Done | PostgreSQL 16, month-partitioned, partial indexes, GIN on JSONB, one-query dashboard aggregates<br>**বাংলা:** PostgreSQL 16, মাসভিত্তিক পার্টিশন, আংশিক index, JSONB-তে GIN, আর ড্যাশবোর্ডের পুরো হিসাব একটাই query-তে |
+| Everything configurable in `.env` | Done | ~100 variables including every threshold, the branding and the benchmark model list<br>**বাংলা:** প্রায় ১০০টা ভ্যারিয়েবল — প্রতিটা সীমা, ব্র্যান্ডিং আর বেঞ্চমার্কের মডেল-তালিকা সহ |
+| Per-service `.env` with database credentials | Done | The credential is defined once; compose feeds it to both the app and PostgreSQL<br>**বাংলা:** পাসওয়ার্ড একবারই লেখা; compose সেটা অ্যাপ আর PostgreSQL দুটোকেই দেয় |
+| Financial care | Done | `Decimal` to `NUMERIC(20,2)` to integer paisa end to end; floats rejected at every boundary<br>**বাংলা:** `Decimal` → `NUMERIC(20,2)` → পূর্ণসংখ্যা পয়সা, শুরু থেকে শেষ; প্রতিটা সীমানায় float বাতিল |
+| Branding instantly changeable from `.env` | Done | Name, colours, fonts, logo glyph, currency, organisation, regulator, jurisdiction<br>**বাংলা:** নাম, রং, ফন্ট, লোগো, মুদ্রা, প্রতিষ্ঠান, নিয়ন্ত্রক, এখতিয়ার |
+| No AI attribution or trace | Done | No co-author trailers, no generated-by markers, one authorial voice<br>**বাংলা:** কোনো co-author ট্রেলার নেই, কোনো generated-by চিহ্ন নেই, একটাই লেখকস্বর |
+| Thorough code comments | Done | Every module opens with why-not-what; roughly 30% comment density<br>**বাংলা:** প্রতিটা মডিউল শুরু হয় "কেন" দিয়ে, "কী" দিয়ে নয়; প্রায় ৩০% মন্তব্য |
 | Bilingual step-by-step explanation | Done | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) |
-| `make up` works | Done | Three blocking bugs fixed and verified |
+| `make up` works | Done | Three blocking bugs fixed and verified<br>**বাংলা:** তিনটা আটকে-দেওয়া বাগ সারানো ও যাচাই করা |
 | At least 5 local models benchmarked | Done | **13 models**, `.env`-driven, results in [§19.3](#193-results---ফলাফল) |
-| Benchmarking configurable from `.env` | Done | `BENCHMARK_MODELS` and five companion variables |
-| A written self-assessment | Done | [`project-analysis.md`](project-analysis.md), summarised in this chapter |
+| Benchmarking configurable from `.env` | Done | `BENCHMARK_MODELS` and five companion variables<br>**বাংলা:** `BENCHMARK_MODELS` আর তার পাঁচটা সঙ্গী ভ্যারিয়েবল |
+| A written self-assessment | Done | This chapter, §23.1 to §23.12 |
 
 Two things were **added** that nobody asked for, and they should be judged on
 their own merit rather than counted as requirements met: the hash-chained
@@ -4779,23 +4886,23 @@ is given so a reader can reproduce it rather than trust it.
 |---|---|---|
 | Backend tests | **395 passing**, 86.03% coverage (gate 80%) | `cd backend && pytest` |
 | Frontend tests | **18 passing** | `cd frontend && npm test -- --run` |
-| Backend lint | `ruff check` clean, 105 files formatted | `cd backend && ruff check .` |
-| Frontend lint | `eslint --max-warnings 0` clean | `cd frontend && npm run lint` |
-| Frontend types | `tsc -b` clean under `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` | `npm run typecheck` |
-| Frontend build | 3.1 s, route-level code splitting | `npm run build` |
-| Migrations | up, down, up clean on real PostgreSQL 16, both revisions | `alembic upgrade head` |
-| Partitioning | 43 monthly partitions plus a default, bounds at UTC midnight | `make psql` |
-| Seed idempotency | Second run reports `alerts_new=0` | `make seed` twice |
+| Backend lint | `ruff check` clean, 105 files formatted | `cd backend && ruff check .`<br>**বাংলা:** `ruff check` পরিষ্কার, ১০৫টা ফাইল ফরম্যাট করা |
+| Frontend lint | `eslint --max-warnings 0` clean | `cd frontend && npm run lint`<br>**বাংলা:** একটাও সতর্কবার্তা ছাড়া পরিষ্কার |
+| Frontend types | `tsc -b` clean under `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` | `npm run typecheck`<br>**বাংলা:** তিনটা কড়া flag চালু রেখেও টাইপ-পরীক্ষা পরিষ্কার |
+| Frontend build | 3.1 s, route-level code splitting | `npm run build`<br>**বাংলা:** ৩.১ সেকেন্ড, route ধরে ধরে কোড ভাগ করা |
+| Migrations | up, down, up clean on real PostgreSQL 16, both revisions | `alembic upgrade head`<br>**বাংলা:** আসল PostgreSQL 16-এ উপরে-নিচে-উপরে, দুইটা revision-ই |
+| Partitioning | 43 monthly partitions plus a default, bounds at UTC midnight | `make psql`<br>**বাংলা:** ৪৩টা মাসিক পার্টিশন আর একটা default, সীমানা UTC মধ্যরাতে |
+| Seed idempotency | Second run reports `alerts_new=0` | `make seed` twice<br>**বাংলা:** দ্বিতীয়বার চালালে নতুন alert শূন্য — অর্থাৎ দুইবার ঢোকে না |
 | Audit immutability | `UPDATE` and `DELETE` both rejected by trigger | integration tests |
-| Tamper detection | An edited row is pinpointed by sequence number | `make verify-audit` |
+| Tamper detection | An edited row is pinpointed by sequence number | `make verify-audit`<br>**বাংলা:** বদলে ফেলা সারিটা ক্রমিক নম্বর ধরে চিহ্নিত হয় |
 | Maker-checker | Self-approval rejected by a database `CHECK` | integration tests |
-| Rule throughput | **454,125 txn/sec** over 60,334 transactions, best of 5 | `make bench-deterministic` |
-| Detection quality | Recall **1.000**, precision **0.966** — 18 false positives in 528 alerts | `make bench-deterministic` |
-| LLM-call reduction | **99.63%** against one call per transaction | `make bench` |
-| Model sweep | **13 models**, quality, latency and guardrail, 130 inferences | `make bench-models` |
-| Guardrail | **0.00%** false reject; 94.70% and 63.26% of fakes caught, 528 cases each | `make bench-deterministic` |
-| Determinism | 528 alert ids and evidence hashes identical across runs | `make bench-deterministic` |
-| Wheel build | Succeeds, which is the Docker build step | `pip wheel .` |
+| Rule throughput | **454,125 txn/sec** over 60,334 transactions, best of 5 | `make bench-deterministic`<br>**বাংলা:** ৬০,৩৩৪টা লেনদেনে সেকেন্ডে ৪,৫৪,১২৫ — ৫ বারের সেরা |
+| Detection quality | Recall **1.000**, precision **0.966** — 18 false positives in 528 alerts | `make bench-deterministic`<br>**বাংলা:** ৫২৮টা alert-এ ১৮টা মিথ্যা সংকেত, একটাও বাদ পড়েনি |
+| LLM-call reduction | **99.63%** against one call per transaction | `make bench`<br>**বাংলা:** প্রতি লেনদেনে একবার ডাকলে যা হতো, তার তুলনায় ৯৯.৬৩% কম |
+| Model sweep | **13 models**, quality, latency and guardrail, 130 inferences | `make bench-models`<br>**বাংলা:** ১৩টা মডেল, ১৩০টা আসল inference |
+| Guardrail | **0.00%** false reject; 94.70% and 63.26% of fakes caught, 528 cases each | `make bench-deterministic`<br>**বাংলা:** প্রতিটা ক্ষেত্রে ৫২৮টা কেস; সঠিক খসড়া একটাও ভুল করে বাতিল হয়নি |
+| Determinism | 528 alert ids and evidence hashes identical across runs | `make bench-deterministic`<br>**বাংলা:** ৫২৮টা alert id আর প্রমাণের hash বারবার চালিয়েও হুবহু এক |
+| Wheel build | Succeeds, which is the Docker build step | `pip wheel .`<br>**বাংলা:** সফল — Docker build এই ধাপটাই চালায় |
 
 **What is NOT verified / যা যাচাই করা হয়নি:** `docker compose up` end to end.
 See [§23.9](#239-what-could-not-be-verified---যা-যাচাই-করা-যায়নি).
@@ -4897,28 +5004,28 @@ the part worth reading.
 
 | # | Defect | Would have caused |
 |---|---|---|
-| 1 | `float` used for money and in evidence payloads | Missed filings; platform-dependent audit hashes |
-| 2 | The score summed *hits*, not rules | Four routine cash deposits scored CRITICAL |
+| 1 | `float` used for money and in evidence payloads | Missed filings; platform-dependent audit hashes<br>**বাংলা:** বাদ পড়া filing; আর audit hash মেশিনভেদে আলাদা হয়ে যেত |
+| 2 | The score summed *hits*, not rules | Four routine cash deposits scored CRITICAL<br>**বাংলা:** চারটা সাধারণ নগদ জমা মিলে স্কোর CRITICAL হয়ে যেত |
 | 3 | `uuid4` alert ids | The "deterministic replay" claim falsifiable |
-| 4 | The generator was seeded but used `datetime.now()` | Documented figures changing daily |
+| 4 | The generator was seeded but used `datetime.now()` | Documented figures changing daily<br>**বাংলা:** ডকুমেন্টে লেখা সংখ্যাগুলো প্রতিদিন বদলে যেত |
 | 5 | R004 compared a *rounded* ratio | 849,999.99 of 1,000,000 passing an 85% test it must fail |
 | 6 | R004 excluded the window boundary | A debit at exactly +24h silently dropped |
-| 7 | `MAX_MONEY_MAJOR` exceeded JavaScript's safe integer range | Frontend arithmetic drift at the extreme |
-| 8 | Guardrail subset-sums included the threshold | Accepting a total matching no real activity |
-| 9 | `now()` is transaction-stable in PostgreSQL | Every upsert reported as new; rule hits inserted twice |
-| 10 | The narrative cache never hit | The biggest LLM cost control silently disabled |
+| 7 | `MAX_MONEY_MAJOR` exceeded JavaScript's safe integer range | Frontend arithmetic drift at the extreme<br>**বাংলা:** চরম অঙ্কে frontend-এর হিসাব সরে যেত |
+| 8 | Guardrail subset-sums included the threshold | Accepting a total matching no real activity<br>**বাংলা:** এমন একটা মোট অঙ্ক গ্রহণ করত যা আসলে কোনো লেনদেনের সাথেই মেলে না |
+| 9 | `now()` is transaction-stable in PostgreSQL | Every upsert reported as new; rule hits inserted twice<br>**বাংলা:** প্রতিটা upsert নতুন হিসেবে গোনা হতো; rule hit দুইবার ঢুকত |
+| 10 | The narrative cache never hit | The biggest LLM cost control silently disabled<br>**বাংলা:** LLM-এর সবচেয়ে বড় খরচ-নিয়ন্ত্রণটা নীরবে বন্ধ ছিল |
 | 11 | A `BeforeValidator` on a datetime | Receiving the raw ISO string |
-| 12 | Non-retryable 4xx responses retried four times | Four times the cost on a request that can never succeed |
-| 16 | `BACKEND_ROOT` resolved outside the project after the refactor | `.env` never loading; every setting silently falling back to its default |
-| 17 | `lazy="noload"` on seven relationships plus an unbounded `sqlalchemy>=2.0.30` | SQLAlchemy 2.1 removed the strategy, so a routine reinstall broke 41 tests on a machine whose own code had not changed. `noload` also answers `None` or `[]` for an unloaded relationship — a silent wrong answer about an alert's narratives, which on an audit path is worse than an exception. Now `raise_on_sql`, with an upper bound on the dependency |
+| 12 | Non-retryable 4xx responses retried four times | Four times the cost on a request that can never succeed<br>**বাংলা:** যে অনুরোধ কখনোই সফল হবে না, তাতে চার গুণ খরচ |
+| 16 | `BACKEND_ROOT` resolved outside the project after the refactor | `.env` never loading; every setting silently falling back to its default<br>**বাংলা:** `.env` কখনো লোড হতো না; প্রতিটা সেটিং নীরবে ডিফল্টে নেমে যেত |
+| 17 | `lazy="noload"` on seven relationships plus an unbounded `sqlalchemy>=2.0.30` | SQLAlchemy 2.1 removed the strategy, so a routine reinstall broke 41 tests on a machine whose own code had not changed. `noload` also answers `None` or `[]` for an unloaded relationship — a silent wrong answer about an alert's narratives, which on an audit path is worse than an exception. Now `raise_on_sql`, with an upper bound on the dependency<br>**বাংলা:** SQLAlchemy 2.1 ওই কৌশলটা তুলে দেওয়ায় নিজের কোড না বদলেও একটা সাধারণ reinstall-এ ৪১টা টেস্ট ভেঙেছিল। তার চেয়েও খারাপ: `noload` অলোড সম্পর্কের উত্তরে `None`/`[]` দেয় — অর্থাৎ **নীরবে ভুল উত্তর**, যা audit-এর পথে exception-এর চেয়েও খারাপ |
 
 ### Found by make up and the container logs - কন্টেইনার চালিয়ে ধরা
 
 | # | Defect | Would have caused |
 |---|---|---|
-| 13 | `psycopg2` undeclared but used by Alembic | **`make up` failed** — the originally reported error |
-| 21 | The `web` healthcheck probed `http://localhost:8080/` | BusyBox `wget` resolves `localhost` to `::1` first and nginx listens only on `0.0.0.0`, so the probe was refused on every interval while the site served correctly. The container sat permanently "unhealthy" |
-| 22 | The `worker` inherited the API image's `HEALTHCHECK` | The worker runs `arq` and serves no HTTP, so a probe curling `/health/ready` could never pass. Permanently "unhealthy" while processing jobs fine — and an alarm that always fires trains you to ignore it |
+| 13 | `psycopg2` undeclared but used by Alembic | **`make up` failed** — the originally reported error<br>**বাংলা:** **`make up` ব্যর্থ হতো** — এটাই মূল অভিযোগ ছিল |
+| 21 | The `web` healthcheck probed `http://localhost:8080/` | BusyBox `wget` resolves `localhost` to `::1` first and nginx listens only on `0.0.0.0`, so the probe was refused on every interval while the site served correctly. The container sat permanently "unhealthy"<br>**বাংলা:** BusyBox-এর `wget` আগে `::1` ধরে, আর nginx শোনে শুধু `0.0.0.0`-তে — তাই সাইট ঠিকঠাক চললেও probe প্রতিবার প্রত্যাখ্যাত হতো। কন্টেইনার চিরকাল "unhealthy" |
+| 22 | The `worker` inherited the API image's `HEALTHCHECK` | The worker runs `arq` and serves no HTTP, so a probe curling `/health/ready` could never pass. Permanently "unhealthy" while processing jobs fine — and an alarm that always fires trains you to ignore it<br>**বাংলা:** worker `arq` চালায়, কোনো HTTP দেয় না — তাই `/health/ready`-তে probe কখনোই পাস করত না। কাজ ঠিকঠাক করেও চিরকাল "unhealthy" — আর যে অ্যালার্ম সবসময় বাজে, সেটা উপেক্ষা করতে শেখায় |
 
 ### Found by sweeping every endpoint in the OpenAPI schema - প্রতিটা endpoint ঘেঁটে ধরা
 
@@ -4928,28 +5035,28 @@ OpenAPI schema-র প্রতিটা endpoint চালানো হয়�
 
 | # | Defect | Would have caused |
 |---|---|---|
-| 19 | The rate-limit dependency annotated its response parameter `Any` instead of `Response` | **The reported bug.** FastAPI decides what a parameter *is* from its annotation, so `Any` made it a client-supplied field: every guarded route demanded a body field named `response` and answered 422 before any handler ran. It killed both headline features — drafting a narrative and running a screen |
-| 20 | `get_alert` read rows with `session.scalars(Table.select())` | `scalars()` keeps only the **first column**, so each row arrived as a bare `str` and the handler's own `row._mapping` raised `AttributeError`. The case file answered 500 for every alert that had a narrative — the detail page could never load |
+| 19 | The rate-limit dependency annotated its response parameter `Any` instead of `Response` | **The reported bug.** FastAPI decides what a parameter *is* from its annotation, so `Any` made it a client-supplied field: every guarded route demanded a body field named `response` and answered 422 before any handler ran. It killed both headline features — drafting a narrative and running a screen<br>**বাংলা:** **এটাই রিপোর্ট করা বাগ।** FastAPI annotation দেখেই ঠিক করে একটা প্যারামিটার **কী** — তাই `Any` লেখায় ওটা client-এর পাঠানো ফিল্ড হয়ে গেল: প্রতিটা সুরক্ষিত route শরীরে `response` নামে একটা ফিল্ড চাইত আর handler চলার আগেই 422 দিত। দুইটা মূল ফিচারই মরে গিয়েছিল |
+| 20 | `get_alert` read rows with `session.scalars(Table.select())` | `scalars()` keeps only the **first column**, so each row arrived as a bare `str` and the handler's own `row._mapping` raised `AttributeError`. The case file answered 500 for every alert that had a narrative — the detail page could never load<br>**বাংলা:** `scalars()` শুধু **প্রথম কলামটা** রাখে, তাই প্রতিটা সারি এল একটা খালি `str` হয়ে আর handler-এর `row._mapping` `AttributeError` দিল। যে alert-এ narrative আছে, তার প্রতিটার জন্য 500 — detail পাতাটা কখনোই খুলত না |
 
 ### Found by the model benchmark, not by any test - বেঞ্চমার্ক দিয়ে ধরা
 
 | # | Defect | Would have caused |
 |---|---|---|
-| 14 | The guardrail rejected **dates** as monetary figures | Every narrative citing a date rejected — the exact false-rejection failure that gets a control switched off |
-| 15 | Bengali-script numerals were unverified by the guardrail | They worked, but by accident. A regression would have silently blinded the control to half of a bilingual filing |
-| 24 | A syntax error broke `make bench-models` entirely | The accelerator work moved an `await` call into `_render`, which is a **sync** function, so the module stopped importing. Undetected because `evaluation/` was not in the lint gate — a gap this very analysis had flagged and not closed. Fixed, and `make lint` now covers `evaluation/` with `ruff` plus `compileall` |
+| 14 | The guardrail rejected **dates** as monetary figures | Every narrative citing a date rejected — the exact false-rejection failure that gets a control switched off<br>**বাংলা:** তারিখ লেখা আছে এমন প্রতিটা খসড়া বাতিল হতো — ঠিক এই ধরনের মিথ্যা প্রত্যাখ্যানের কারণেই নিয়ন্ত্রণ বন্ধ করে দেওয়া হয় |
+| 15 | Bengali-script numerals were unverified by the guardrail | They worked, but by accident. A regression would have silently blinded the control to half of a bilingual filing<br>**বাংলা:** কাজ করছিল, কিন্তু দুর্ঘটনাক্রমে। একটা regression হলেই নিয়ন্ত্রণটা দ্বিভাষিক filing-এর অর্ধেকের প্রতি নীরবে অন্ধ হয়ে যেত |
+| 24 | A syntax error broke `make bench-models` entirely | The accelerator work moved an `await` call into `_render`, which is a **sync** function, so the module stopped importing. Undetected because `evaluation/` was not in the lint gate — a gap this very analysis had flagged and not closed. Fixed, and `make lint` now covers `evaluation/` with `ruff` plus `compileall`<br>**বাংলা:** accelerator-এর কাজ করতে গিয়ে একটা `await` কল **sync** ফাংশনের ভেতরে চলে গিয়েছিল, তাই মডিউলটা import-ই হতো না। ধরা পড়েনি কারণ `evaluation/` lint-এর আওতায় ছিল না — এই ফাঁকটা এই বিশ্লেষণ নিজেই আগে চিহ্নিত করেছিল, অথচ বন্ধ করেনি |
 
 ### Found by a 500-case sweep - ৫০০ কেসের sweep দিয়ে ধরা
 
 | # | Defect | Would have caused |
 |---|---|---|
-| 23 | **The guardrail read account numbers as monetary amounts** | `ACC-003149` yields `3149`, which clears the BDT 1,000 money floor, is checked against the evidence, is not found — and **rejects a perfectly accurate narrative**. Account numbers are `ACC-%06d`, so every account from `001000` up was affected. Measured on 528 alerts: a **71.4% false-rejection rate** on narratives whose every figure was genuinely correct. It passed the original 3-case benchmark purely because those alerts had low serial numbers (`ACC-000136` yields `136`, below the floor). Fixed by stripping any token containing both a letter and a digit before extraction; false rejection is now **0.00%** |
+| 23 | **The guardrail read account numbers as monetary amounts** | `ACC-003149` yields `3149`, which clears the BDT 1,000 money floor, is checked against the evidence, is not found — and **rejects a perfectly accurate narrative**. Account numbers are `ACC-%06d`, so every account from `001000` up was affected. Measured on 528 alerts: a **71.4% false-rejection rate** on narratives whose every figure was genuinely correct. It passed the original 3-case benchmark purely because those alerts had low serial numbers (`ACC-000136` yields `136`, below the floor). Fixed by stripping any token containing both a letter and a digit before extraction; false rejection is now **0.00%**<br>**বাংলা:** `ACC-003149` থেকে `3149` বের হয়, যা ১,০০০ টাকার সীমা পেরোয়, প্রমাণে খোঁজা হয়, পাওয়া যায় না — আর **একটা সম্পূর্ণ সঠিক খসড়া বাতিল হয়ে যায়**। অ্যাকাউন্ট নম্বর `ACC-%06d` ছকে, তাই `001000` থেকে উপরের সব অ্যাকাউন্টই আক্রান্ত। ৫২৮টা alert-এ মাপা: **৭১.৪% মিথ্যা প্রত্যাখ্যান**। আগের ৩-কেসের বেঞ্চমার্কে ধরা পড়েনি শুধু এই কারণে যে ওই alert-গুলোর ক্রমিক নম্বর ছোট ছিল। এখন **০.০০%** |
 
 ### Found by reading the SQL the ORM emitted - ORM-এর SQL পড়ে ধরা
 
 | # | Defect | Would have caused |
 |---|---|---|
-| 18 | `rule_ids.any()` could not use the GIN index built for it | The queue's rule filter compiled to `'R002' = ANY(rule_ids)`, which PostgreSQL can only answer with a sequential scan, so the `ix_alerts_rule_ids_gin` index created in migration 0001 was dead weight. Verified on 200,000 rows: `= ANY` planned a Parallel Seq Scan, `@>` a Bitmap Index Scan. Now `.contains()`, which compiles to `@>` — the operator GIN actually indexes |
+| 18 | `rule_ids.any()` could not use the GIN index built for it | The queue's rule filter compiled to `'R002' = ANY(rule_ids)`, which PostgreSQL can only answer with a sequential scan, so the `ix_alerts_rule_ids_gin` index created in migration 0001 was dead weight. Verified on 200,000 rows: `= ANY` planned a Parallel Seq Scan, `@>` a Bitmap Index Scan. Now `.contains()`, which compiles to `@>` — the operator GIN actually indexes<br>**বাংলা:** queue-র rule ছাঁকনি `'R002' = ANY(rule_ids)`-এ রূপ নিত, যার উত্তর PostgreSQL কেবল sequential scan দিয়েই দিতে পারে — তাই migration 0001-এ বানানো `ix_alerts_rule_ids_gin` index-টা অকেজো পড়ে ছিল। ২ লাখ সারিতে যাচাই: `= ANY` দিল Parallel Seq Scan, `@>` দিল Bitmap Index Scan। এখন `.contains()`, যা `@>`-তে রূপ নেয় — GIN সত্যিই যে operator-টা index করে |
 
 **#18 is the one no test could have caught**, and it is the most instructive
 of the twenty-four. The tests passed with the defect in place, because a
@@ -4975,15 +5082,18 @@ admitted gap, so each one is named with what was done instead.
 
 | Item | Why not | What was done instead |
 |---|---|---|
-| `docker compose up` end to end | Docker was unavailable in the build environment | Fixed the three bugs that broke it and verified every piece separately — migration on real PostgreSQL with asyncpg only, the wheel build, app boot, the uvicorn target, the worker target — and reproduced the container's exact dependency state by uninstalling `psycopg2` |
-| The frontend against a live API | No browser, and the stack was not running | Type-checked, linted, built and unit-tested; API contracts typed against the backend's actual response shapes |
-| Behaviour under real load | No load generator | Measured single-process throughput at four portfolio sizes to show the scaling is linear |
-| Cloud LLM providers | No API keys | Adapters tested against a mock transport exercising each provider's real request builder and response parser |
-| Multi-worker concurrency | Single process locally | The audit chain's `FOR UPDATE` serialisation is reasoned about and documented, not load-proven |
-| `mypy` type checking | `mypy` is not installed in the local virtual environment, so `make lint`'s type step has never run here | `ruff` and `ruff format` run clean over `src`, `tests`, `scripts` and `evaluation`; the frontend's `tsc -b` runs clean under three strictness flags |
+| `docker compose up` end to end | Docker was unavailable in the build environment | Fixed the three bugs that broke it and verified every piece separately — migration on real PostgreSQL with asyncpg only, the wheel build, app boot, the uvicorn target, the worker target — and reproduced the container's exact dependency state by uninstalling `psycopg2`<br>**বাংলা:** Docker ছিল না, তাই প্রতিটা অংশ আলাদাভাবে যাচাই করা হয়েছে — আসল PostgreSQL-এ migration, wheel তৈরি, অ্যাপ চালু হওয়া, uvicorn আর worker — আর `psycopg2` মুছে কন্টেইনারের হুবহু অবস্থা বানানো হয়েছে |
+| The frontend against a live API | No browser, and the stack was not running | Type-checked, linted, built and unit-tested; API contracts typed against the backend's actual response shapes<br>**বাংলা:** ব্রাউজার ছিল না। টাইপ-পরীক্ষা, lint, build আর unit টেস্ট করা হয়েছে; API-র গড়ন backend-এর আসল উত্তরের সাথে মিলিয়ে টাইপ করা |
+| Behaviour under real load | No load generator | Measured single-process throughput at four portfolio sizes to show the scaling is linear<br>**বাংলা:** load generator ছিল না। চারটা আকারের portfolio-তে গতি মেপে দেখানো হয়েছে যে স্কেলিং রৈখিক |
+| Cloud LLM providers | No API keys | Adapters tested against a mock transport exercising each provider's real request builder and response parser<br>**বাংলা:** API key ছিল না। প্রতিটা provider-এর আসল request আর response-এর কোড mock transport দিয়ে পরীক্ষা করা |
+| Multi-worker concurrency | Single process locally | The audit chain's `FOR UPDATE` serialisation is reasoned about and documented, not load-proven<br>**বাংলা:** লোকালি একটাই প্রসেস। audit শেকলের `FOR UPDATE` ক্রমায়ন যুক্তি দিয়ে ব্যাখ্যা করা, load দিয়ে প্রমাণ করা নয় |
+| `mypy` type checking | `mypy` is not installed in the local virtual environment, so `make lint`'s type step has never run here | `ruff` and `ruff format` run clean over `src`, `tests`, `scripts` and `evaluation`; the frontend's `tsc -b` runs clean under three strictness flags<br>**বাংলা:** venv-এ `mypy` নেই, তাই `make lint`-এর টাইপ-ধাপটা এখানে কখনো চলেনি। বদলে `ruff` সব জায়গায় পরিষ্কার, আর frontend-এ `tsc -b` তিনটা কড়া flag নিয়ে পরিষ্কার |
 
 **You should run `make up` yourself** and report what happens. The fix is
 verified at the component level; the assembled stack is not.
+
+**বাংলা:** **`make up` নিজে চালিয়ে দেখুন** আর কী হলো জানান। প্রতিটা অংশ আলাদাভাবে
+যাচাই করা আছে; পুরোটা একসাথে জোড়া অবস্থায় যাচাই করা হয়নি।
 
 ## 23.10 Interview readiness - ইন্টারভিউয়ের প্রস্তুতি
 
@@ -5003,16 +5113,84 @@ verified at the component level; the assembled stack is not.
 
 | Question | Honest answer |
 |---|---|
-| "How would you know in production that it was mis-screening?" | Gap 1. Structured logs today; metrics are the next piece of work. Say what you would instrument, in order |
-| "Show me a migration that changed a live partitioned table." | Gap 3. There are two revisions and neither does this. Say so |
-| "What is your frontend test coverage?" | Gap 4. Money utilities only. Name the three tests you would add |
-| "Is the audit log tamper-proof?" | **No. Tamper-evident.** A superuser can rewrite a row and recompute the tail; external anchoring is the fix. Getting this one wrong would undo the credibility the rest of the project earns |
+| "How would you know in production that it was mis-screening?" | Gap 1. Structured logs today; metrics are the next piece of work. Say what you would instrument, in order<br>**বাংলা:** ফাঁক ১। আজ শুধু structured log; metrics পরের কাজ। কী কী মাপবেন, সেটা ক্রম ধরে বলুন |
+| "Show me a migration that changed a live partitioned table." | Gap 3. There are two revisions and neither does this. Say so<br>**বাংলা:** ফাঁক ৩। দুইটা revision আছে, কোনোটাই এটা করে না। সোজা বলে দিন |
+| "What is your frontend test coverage?" | Gap 4. Money utilities only. Name the three tests you would add<br>**বাংলা:** ফাঁক ৪। শুধু টাকার ফাংশনগুলো। কোন তিনটা টেস্ট যোগ করতেন, নাম ধরে বলুন |
+| "Is the audit log tamper-proof?" | **No. Tamper-evident.** A superuser can rewrite a row and recompute the tail; external anchoring is the fix. Getting this one wrong would undo the credibility the rest of the project earns<br>**বাংলা:** **না। tamper-evident।** superuser একটা সারি বদলে শেকলটা আবার হিসাব করে ফেলতে পারে; সমাধান হলো বাইরে anchor করা। এই একটা প্রশ্নে ভুল উত্তর দিলে বাকি সবটুকু দিয়ে অর্জিত বিশ্বাস নষ্ট হয়ে যায় |
 
 **Never claim / কখনো দাবি করবেন না:** production deployment, real transaction
 volumes, use by a compliance team, or any accuracy figure that is not in
 `make bench` output.
 
-## 23.11 Closing assessment - শেষ কথা
+## 23.11 Standards compliance - দেওয়া মান কতটা মানা হয়েছে
+
+**বাংলা:** দুইটা ইন্ডাস্ট্রি স্ট্যান্ডার্ড অনুসরণ করা হয়েছে — একটা backend-এর
+জন্য, একটা frontend-এর জন্য। যেখানে মানা হয়নি, সেখানে **কেন মানা হয়নি** সেটা
+লেখা আছে; নীরবে বাদ দেওয়া হয়নি। একজন রিভিউয়ারের কাছে "মানিনি, এই কারণে" আর
+"মানিনি, বলিওনি" — এই দুইটা সম্পূর্ণ আলাদা কথা।
+
+**English:** Two supplied standards govern this code, one for the backend and
+one for the frontend. Where the code departs from either, the departure is
+written down with its reason rather than taken silently — the difference
+between "deviated, and here is why" and "deviated" being most of what a
+reviewer is actually assessing.
+
+### The backend standard - backend-এর মান
+
+**বাংলা:** নির্ধারিত ফোল্ডার কাঠামোয় পুরো refactor করা হয়েছে।
+
+The prescribed tree was adopted in full: `src/main.py`, `src/api/v1/router.py`,
+domain modules (`auth`, `screening`, `alerts`, `audit`), shared `src/llm/` and
+`src/guardrails/`, plus `src/execution/`, `src/common/`, `src/evaluation/` and
+a top-level `evaluation/`.
+
+Three material deviations, each recorded in
+[`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md):
+
+**বাংলা:** তিনটা উল্লেখযোগ্য বিচ্যুতি, প্রতিটাই কারণসহ ওই ফাইলে লেখা:
+
+| Deviation | Reason |
+|---|---|
+| One central settings class instead of per-area config<br>**এক জায়গায় সব সেটিং** | Renaming roughly 90 environment variables would break every `.env` and every documentation line quoting one. The cost of compliance exceeded its benefit<br>**বাংলা:** ৯০টা ভ্যারিয়েবলের নাম বদলালে প্রতিটা `.env` আর ডকুমেন্টের প্রতিটা লাইন ভাঙত — মান মানার খরচটা লাভের চেয়ে বেশি হতো |
+| A `repository.py` per domain<br>**প্রতি ডোমেইনে আলাদা repository** | Keeps the data-access layer beside the domain it serves, which is where a reader looks for it<br>**বাংলা:** ডেটা পড়ার কোডটা যে ডোমেইনের, তার পাশেই থাকে — পাঠক ওখানেই খোঁজেন |
+| `src/api/meta.py` for unversioned health endpoints<br>**health endpoint version ছাড়া** | A health probe must not be versioned; an orchestrator cannot negotiate an API version before deciding whether the container is alive<br>**বাংলা:** কন্টেইনার বেঁচে আছে কি না বোঝার আগে orchestrator কোনো API version নিয়ে দরকষাকষি করতে পারে না |
+
+**Important, and stated plainly / গুরুত্বপূর্ণ কথা:** the standard names seven
+companion documents — covering async execution, Pydantic conventions, API
+conventions, guardrails, AI evaluation, API security and agent security — and
+instructs that each be read before writing the corresponding code. **None of
+them was provided.** Only the unified standard document was available, so its
+summary sections were followed and the detailed conventions behind them could
+not be. If those documents can be supplied, the security and evaluation
+sections of this codebase deserve a re-check against them.
+
+**বাংলা:** মানটিতে সাতটা সহযোগী নথির কথা বলা আছে, যেগুলো সংশ্লিষ্ট কোড লেখার
+আগে পড়তে বলা হয়েছে। **সেই নথিগুলো দেওয়া হয়নি** — শুধু মূল নথিটা ছিল। তাই তার
+সারাংশ অংশগুলো মানা হয়েছে, বিস্তারিত নিয়মগুলো মানা যায়নি। নথিগুলো পাওয়া গেলে
+security আর evaluation অংশ দুটো আবার মিলিয়ে দেখা দরকার।
+
+### The frontend standard - frontend-এর মান
+
+**বাংলা:** একটাই অনুমোদিত পরিবর্তন — JavaScript + JSDoc-এর বদলে TypeScript,
+আন্তর্জাতিক showcase-এর কথা ভেবে।
+
+Followed with one approved substitution: TypeScript in place of
+JavaScript with JSDoc, for an international showcase. Everything else applies
+and is in place — feature modules, `@/` absolute imports, TanStack Query with
+hierarchical key factories, co-located validators, every loading, error and
+empty state rendered, lazy-loaded heavy routes, RBAC guards, no `localStorage`
+token reads, and no floating-point money anywhere.
+
+The standard's strangler-fig rules — the ones that freeze specific legacy
+directories and route new work around them — do not apply here: this is a
+greenfield repository with none of those files.
+
+**বাংলা:** বাকি সব শর্তই মানা হয়েছে — feature module, `@/` import, TanStack
+Query, loading/error/empty তিনটা অবস্থাই আঁকা, ভারী route lazy-load, RBAC
+guard, `localStorage` থেকে টোকেন না পড়া, আর কোথাও floating-point টাকা নয়।
+পুরনো কোড ঘিরে কাজ করার নিয়মগুলো এখানে খাটে না — এটা একদম নতুন repository।
+
+## 23.12 Closing assessment - শেষ কথা
 
 **বাংলা:** আর্কিটেকচার, টেস্টিং আর সততা — এই তিনটায় প্রজেক্টটা শক্ত। অপারেশনাল
 পরিপক্বতায় দুর্বল, আর সেটাই সবচেয়ে বড় ফাঁক।
@@ -5025,10 +5203,20 @@ is enforced by structure and verified by tests, and that the measurements
 supporting it are reproducible and deliberately unflattering wherever the
 honest number is the lower one.
 
+**বাংলা:** শক্তিটা ফিচারের সংখ্যায় নয়। শক্তিটা হলো — মূল দাবিটা (সিদ্ধান্ত
+deterministic, মডেল কেবল খসড়ায় সীমাবদ্ধ) **কাঠামো দিয়ে আটকানো** আর টেস্ট দিয়ে
+যাচাই করা; আর তার সমর্থনে যে মাপগুলো, সেগুলো পুনরাবৃত্তিযোগ্য এবং যেখানে সৎ
+সংখ্যাটা কম, সেখানে ইচ্ছাকৃতভাবেই কম লেখা।
+
 What holds it back is operational maturity. There is no way to observe the
 running system beyond reading logs, no migration has ever evolved a
 partitioned table, and the frontend is tested only where the arithmetic
 lives. None of that is hidden, but all of it is visible to a senior reviewer.
+
+**বাংলা:** আটকে রাখছে অপারেশনাল পরিপক্বতা। চলমান সিস্টেমটা লগ পড়া ছাড়া দেখার
+কোনো উপায় নেই, কোনো migration এখনো partitioned টেবিল বদলায়নি, আর frontend-এ
+টেস্ট আছে কেবল যেখানে অঙ্ক আছে। কোনোটাই লুকানো নয় — কিন্তু সবগুলোই একজন সিনিয়র
+রিভিউয়ারের চোখে পড়বে।
 
 Do items 1 and 2 of [§23.6](#236-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে)
 and the gap mostly closes, for roughly two days of work.
@@ -5057,4 +5245,12 @@ run.
 
 ---
 
-**Next project:** `PROJECT-2-GUIDE.md` — Banking Compliance RAG with a proper evaluation harness. Project 1 শেখায় LLM (Large Language Model) কোথায় ব্যবহার করবেন; Project 2 শেখায় RAG কীভাবে *মাপবেন* — যেটা অধিকাংশ candidate পারে না।
+**বাংলা:** এই গাইডের মূল শিক্ষাটা একটাই — **LLM কোথায় বসে, আর কোথায় বসে না**।
+সিদ্ধান্ত নেয় নিয়ম, মডেল শুধু লেখে। এই একটা সীমারেখাই পুরো সিস্টেমটাকে
+নিয়ন্ত্রকের কাছে ব্যাখ্যাযোগ্য রাখে।
+
+**English:** If this guide leaves one idea behind, let it be the boundary:
+**rules decide, the model only writes.** Everything else here — the
+partitioning, the hash chain, the maker-checker constraints, the thirteen-model
+benchmark — exists to make that boundary verifiable rather than merely
+claimed.
