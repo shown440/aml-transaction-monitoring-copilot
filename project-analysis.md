@@ -8,6 +8,18 @@ including an interviewer, and including you in six months.
 **বাংলা:** এই ডকুমেন্টে সৎভাবে লেখা আছে — কী ভালো হয়েছে, কোথায় ফাঁক আছে, আর
 কোথায় উন্নতির সুযোগ। প্রশংসা নয়, মূল্যায়ন।
 
+> **একই বিশ্লেষণ গাইডের ভেতরেও আছে / The same assessment is also inside the
+> guide:** [`PROJECT-1-GUIDE.md` §23](PROJECT-1-GUIDE.md#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন)
+> carries this whole analysis — the verdict, the thirteen gaps, the ranked
+> improvements, the 24 defects, and what could not be verified — so the guide
+> is complete on its own. This file stays the standalone version, with one
+> section per gap. Both carry the same numbers; a change to one is mirrored
+> into the other.
+>
+> **বাংলা:** গাইডের §23-এ এই পুরো বিশ্লেষণটাই আছে, যাতে গাইড একা পড়লেও ছবিটা
+> অসম্পূর্ণ না থাকে। এই ফাইলটা আলাদা, বিস্তারিত সংস্করণ। দুইটায় একই সংখ্যা —
+> একটা বদলালে অন্যটাও বদলায়।
+
 ---
 
 ## Contents
@@ -72,7 +84,7 @@ point is auditability, that is the most visible gap.
 | Thorough code comments | ✅ | Every module opens with why-not-what; ~30% comment density |
 | Bilingual step-by-step explanation | ✅ | `docs/WALKTHROUGH.md` |
 | `make up` works | ✅ | Three blocking bugs fixed; verified |
-| ≥5 local models benchmarked | ✅ | 6 models, `.env`-driven, results in `PROJECT-1-GUIDE.md` |
+| ≥5 local models benchmarked | ✅ | **13 models**, `.env`-driven, results in `PROJECT-1-GUIDE.md` §19.3 |
 | Benchmarking configurable from `.env` | ✅ | `BENCHMARK_MODELS` and five companion variables |
 | This analysis document | ✅ | You are reading it |
 
@@ -89,13 +101,13 @@ shown.
 
 | Check | Result | Command |
 |---|---|---|
-| Backend tests | **340 passing**, 85.5% coverage (gate 80%) | `cd backend && pytest` |
+| Backend tests | **395 passing**, 86.03% coverage (gate 80%) | `cd backend && pytest` |
 | Frontend tests | **18 passing** | `cd frontend && npm test -- --run` |
-| Backend lint | `ruff check` clean, 102 files formatted | `cd backend && ruff check .` |
+| Backend lint | `ruff check` clean, 105 files formatted | `cd backend && ruff check .` |
 | Frontend lint | `eslint --max-warnings 0` clean | `cd frontend && npm run lint` |
 | Frontend types | `tsc -b` clean under `strict` + `exactOptionalPropertyTypes` + `noUncheckedIndexedAccess` | `npm run typecheck` |
 | Frontend build | 3.1s, route-level code splitting | `npm run build` |
-| Migration | up → down → up clean on real PostgreSQL 16 | `alembic upgrade head` |
+| Migrations | up → down → up clean on real PostgreSQL 16, both revisions | `alembic upgrade head` |
 | Partitioning | 43 monthly partitions + default, bounds at UTC midnight | `make psql` |
 | Seed idempotency | Second run: `alerts_new=0` | `make seed` twice |
 | Audit immutability | `UPDATE` and `DELETE` both rejected by trigger | integration tests |
@@ -104,7 +116,7 @@ shown.
 | Rule throughput | 454,125 txn/sec over 60,334 txns, best of 5 | `make bench-deterministic` |
 | Detection | Recall 1.000, precision 0.966 (18 false positives of 528 alerts) | `make bench-deterministic` |
 | LLM-call reduction | 99.63% vs one-per-transaction | `make bench` |
-| Model sweep | 6 models, quality + latency + guardrail | `make bench-models` |
+| Model sweep | **13 models**, quality + latency + guardrail, 130 inferences | `make bench-models` |
 | Guardrail | 0.00% false reject · 94.70% / 63.26% caught, 528 cases each | `make bench-deterministic` |
 | Determinism | 528 alert ids + evidence hashes identical across runs | `make bench-deterministic` |
 | Wheel build | Succeeds — the Docker build step | `pip wheel .` |
@@ -204,15 +216,17 @@ a live model. The model benchmark is a manual, offline run.
 
 **Severity: medium.** Honest for a portfolio project, but a gap.
 
-### 5.3 Single Alembic migration
+### 5.3 Migration discipline is unproven
 
-Everything is in `0001_initial_schema.py`. There is no second migration,
-so the project has never demonstrated an *evolution* — adding a column to
-a partitioned table, backfilling, a zero-downtime rename. In a banking
-context, migration discipline on live data is much of the job.
+There are two revisions — `0001_initial_schema.py` and
+`0002_user_password_rotation.py` — but neither demonstrates the thing that
+matters: evolving a **partitioned** table, backfilling existing rows, or a
+zero-downtime rename. `0002` adds a nullable-with-default boolean and a
+partial index to a small, unpartitioned table, which is the easy case. In a
+banking context, migration discipline on live data is much of the job.
 
-**Severity: medium.** A reviewer may read one migration as "never had to
-change anything".
+**Severity: medium.** A reviewer will ask for the hard migration, not the
+easy one.
 
 ### 5.4 No frontend component or flow tests
 
@@ -457,7 +471,7 @@ the fuse is visible rather than silent. **Effort: 2 hours.**
 
 | Risk | Mitigation status |
 |---|---|
-| Employer-internal content leaking | ✅ `react-frontend-skills/` and `fastapi-backend-skills/` are gitignored. The frontend standard names internal module paths, file line counts and auth token names |
+| Employer-internal content leaking | ✅ Both supplied standards folders are gitignored and never published, because the frontend standard names internal module paths, file line counts and auth token names. This document and the guide refer to them only as "the supplied backend standard" and "the supplied frontend standard" |
 | Real `.env` committed | ✅ Both excluded; CI job fails the build if a tracked `.env` appears |
 | Secrets in `.env.example` | ✅ All credential keys empty; CI asserts it |
 | Over-claiming in docs | ✅ "Portfolio project, not production" stated; every number labelled as measured on one machine |
@@ -506,8 +520,8 @@ anywhere, so the frontend build was uploading 301 MB of `node_modules`,
 and a host-built `node_modules` would have been layered under a Linux
 `npm ci`.
 
-**Two of the eighteen (#14, #15) were found by `make bench-models`, not
-by the test suite.** That is the argument for having the benchmark at all:
+**Three of the twenty-four (#14, #15, #24) were found by
+`make bench-models`, not by the test suite.** That is the argument for having the benchmark at all:
 unit tests check the cases you thought of, and a real model exercises the
 ones you did not.
 
@@ -530,7 +544,7 @@ only real if a query plan says so.
 
 ## 9. Standards compliance
 
-### Backend - production-fast-api-template
+### Backend - the supplied FastAPI standard
 
 Full refactor to the prescribed tree was completed: `src/main.py`,
 `src/api/v1/router.py`, domain modules (`auth`, `screening`, `alerts`,
@@ -544,14 +558,15 @@ per-area config (renaming ~90 environment variables would break every
 `.env` and every doc line quoting one), a `repository.py` per domain, and
 `src/api/meta.py` for unversioned health endpoints.
 
-**Important:** the standard's seven companion documents
-(`ASYNC_EXECUTION.md`, `PYDANTIC_STANDARDS.md`, `API_CONVENTIONS.md`,
-`GUARDRAILS.md`, `AI_EVALUATION.md`, `API_SECURITY.md`,
-`AGENT_SECURITY.md`) were **not provided** — only the unified skill. Its
-§5–§10 summaries were followed; the detail could not be. If you can
-supply them, the security and evaluation sections deserve a re-check.
+**Important:** the standard names seven companion documents covering
+async execution, Pydantic conventions, API conventions, guardrails, AI
+evaluation, API security and agent security. **None of them was provided**
+— only the unified document, whose summary sections were followed. The
+detailed conventions behind those summaries could not be applied, because
+they were not available to read. If they can be supplied, the security and
+evaluation sections deserve a re-check.
 
-### Frontend - creditflow-frontend
+### Frontend - the supplied React standard
 
 Followed with one approved substitution: TypeScript instead of
 JavaScript + JSDoc, on your instruction, for an international showcase.
@@ -560,9 +575,9 @@ TanStack Query with hierarchical key factories, co-located validators,
 all loading/error/empty states rendered, lazy-loaded heavy routes, RBAC
 guards, no `localStorage` token reads, no floating-point money.
 
-The strangler-fig rules (frozen `src/pages/`, `src/services/api.js`,
-`pl_employee/`) do not apply: this is a greenfield repository with none
-of those files.
+The standard's strangler-fig rules — the ones that freeze specific legacy
+directories and route new work around them — do not apply here: this is a
+greenfield repository with none of those files.
 
 ---
 
@@ -578,6 +593,7 @@ worse than an admitted gap.
 | Behaviour under real load | No load generator | Measured single-process throughput at four portfolio sizes to show scaling is linear |
 | Cloud LLM providers | No API keys | Adapters tested against a mock transport exercising each provider's real request builder and response parser |
 | Multi-worker concurrency | Single process locally | The audit chain's `FOR UPDATE` serialisation is reasoned about and documented, not load-proven |
+| `mypy` type checking | `mypy` is not installed in the local virtual environment, so `make lint`'s type step has never run here | `ruff` and `ruff format` run clean over `src`, `tests`, `scripts` and `evaluation`; the frontend's `tsc -b` runs clean under three strictness flags |
 
 **You should run `make up` yourself** and tell me what happens. My fix is
 verified at the component level; the assembled stack is not.

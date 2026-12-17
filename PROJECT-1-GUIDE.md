@@ -178,6 +178,18 @@ alerts a day and hand-writes a report for each. This project automates the
 | 22.4 | [The case lifecycle, role by role](#224-the-case-lifecycle-role-by-role---কেস-কোন-পথে-এগোয়) | কেস কোন পথে এগোয় |
 | 22.5 | [What RBAC here does not do](#225-what-rbac-here-does-not-do---যা-এই-rbac-করে-না) | যা এই RBAC করে না |
 | 22.6 | [User administration](#226-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) | ব্যবহারকারী ব্যবস্থাপনা |
+| 23 | [Honest Assessment - gaps, defects, what comes next](#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | সৎ মূল্যায়ন |
+| 23.1 | [The verdict in one page](#231-the-verdict-in-one-page---এক-পাতায়-রায়) | এক পাতায় রায় |
+| 23.2 | [What was asked and what was delivered](#232-what-was-asked-and-what-was-delivered---যা-চাওয়া-হয়েছিল) | যা চাওয়া হয়েছিল |
+| 23.3 | [Verification evidence](#233-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড) | প্রতিটা সংখ্যার পেছনের কমান্ড |
+| 23.4 | [What is genuinely strong](#234-what-is-genuinely-strong---যেগুলো-সত্যিই-শক্ত) | যেগুলো সত্যিই শক্ত |
+| 23.5 | [The gaps — all thirteen](#235-the-gaps---তেরোটি-ফাঁক) | তেরোটি ফাঁক |
+| 23.6 | [Improvement opportunities, ranked](#236-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে) | উন্নতির সুযোগ ক্রম অনুসারে |
+| 23.7 | [Risks for a public showcase](#237-risks-for-a-public-showcase---পাবলিক-repo-র-ঝুঁকি) | পাবলিক repo-র ঝুঁকি |
+| 23.8 | [The 24 defects found during the build](#238-the-twenty-four-defects-found-during-the-build---যে-২৪টি-বাগ-ধরা-পড়েছে) | যে ২৪টি বাগ ধরা পড়েছে |
+| 23.9 | [What could not be verified](#239-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) | যা যাচাই করা যায়নি |
+| 23.10 | [Interview readiness](#2310-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
+| 23.11 | [Closing assessment](#2311-closing-assessment---শেষ-কথা) | শেষ কথা |
 
 **Also read**
 
@@ -187,7 +199,7 @@ alerts a day and hand-writes a report for each. This project automates the
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual code tour, file by file |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 ADRs, each with the cost accepted |
 | [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard |
-| [`project-analysis.md`](project-analysis.md) | Self-assessment: strengths, gaps, ranked improvements |
+| [`project-analysis.md`](project-analysis.md) | The standalone self-assessment, one section per gap. Summarised in full in [§23](#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 
 ---
 
@@ -4673,6 +4685,359 @@ at first use.
 | Password generation<br>**পাসওয়ার্ড তৈরি** | [auth/security.py](backend/src/auth/security.py) |
 | The `must_change_password` column<br>**নতুন কলাম** | [0002_user_password_rotation.py](backend/alembic/versions/0002_user_password_rotation.py) |
 | Tests<br>**টেস্ট** | [test_user_admin.py](backend/tests/integration/test_user_admin.py) — 18 cases |
+
+# 23. Honest Assessment - Gaps Defects and What Comes Next - সৎ মূল্যায়ন
+
+**বাংলা:** এই অধ্যায়টা প্রশংসার জন্য নয়। এখানে লেখা আছে প্রজেক্টটার **দুর্বলতা
+কোথায়**, বানানোর সময় **কতগুলো আসল বাগ** ধরা পড়েছে, **কোন দাবিগুলো যাচাই করা
+যায়নি**, আর পরের ধাপে **কী কী করা উচিত কোন ক্রমে**। একজন ইন্টারভিউয়ার এই
+অধ্যায়টাই সবচেয়ে মনোযোগ দিয়ে পড়বেন — কারণ যে ডকুমেন্টে কোনো ফাঁক নেই, সেটা
+ডকুমেন্ট নয়, বিজ্ঞাপন।
+
+**English:** Everything up to here describes what the system does. This
+chapter describes where it falls short, what broke while it was being built,
+what could not be verified, and what should be done next and in what order.
+It is the chapter a senior reviewer reads first, because a document with no
+gaps in it is marketing rather than engineering.
+
+> **এই অধ্যায় আর `project-analysis.md`-এর সম্পর্ক / How this relates to
+> `project-analysis.md`**
+>
+> [`project-analysis.md`](project-analysis.md) হলো আলাদা, পূর্ণাঙ্গ
+> self-assessment — সেখানে প্রতিটা ফাঁকের নিজস্ব অনুচ্ছেদ আছে। এই অধ্যায়টা
+> **সেই পুরো বিশ্লেষণটাই গাইডের ভেতরে** নিয়ে এসেছে, যাতে গাইডটা একা পড়লেও
+> ছবিটা অসম্পূর্ণ না থাকে। দুইটা নথি একই সংখ্যা, একই সিদ্ধান্ত বলে; কোনোটা
+> বদলালে অন্যটাও বদলায়।
+>
+> `project-analysis.md` is the standalone self-assessment, one paragraph per
+> gap. This chapter brings that whole assessment inside the guide so the
+> guide is complete on its own. Both carry the same numbers and the same
+> conclusions, and a change to one is mirrored into the other.
+
+## 23.1 The verdict in one page - এক পাতায় রায়
+
+**বাংলা:** প্রজেক্টটা চলে, মাপা যায়, আর যুক্তিটা সৎ। কিন্তু "production-ready"
+নয় — এবং সেটা দাবি করাও উচিত নয়।
+
+| Dimension<br>**দিক** | Assessment | Confidence |
+|---|---|---|
+| Does it run?<br>**চলে কি** | Yes — migrate, seed, screen, audit, API and UI all verified locally<br>**বাংলা:** হ্যাঁ — সবগুলোই লোকালি চালিয়ে দেখা | High — executed, not inspected |
+| Is the core argument sound?<br>**মূল যুক্তি কি ঠিক** | Yes. Decisions are deterministic, the model is confined to drafting, and the separation is enforced structurally rather than by convention<br>**বাংলা:** হ্যাঁ। সিদ্ধান্ত deterministic, মডেল শুধু গদ্য লেখে, আর ভাগটা কাঠামো দিয়ে আটকানো — ভদ্রতা দিয়ে নয় | High |
+| Is the code defensible line by line?<br>**প্রতিটা লাইন ব্যাখ্যা করা যায় কি** | Mostly. Every module states *why*; the rule engine and the money layer are the strongest parts<br>**বাংলা:** প্রায় পুরোটাই। rule engine আর money layer সবচেয়ে শক্ত | Medium-high |
+| Are the numbers real?<br>**সংখ্যাগুলো কি আসল** | Yes, all measured on this machine and reproducible with one command<br>**বাংলা:** হ্যাঁ, সব এই মেশিনে মাপা, একটা কমান্ডে আবার পাওয়া যায় | High |
+| Is it production-ready?<br>**production-ready কি** | **No**, and the README says so<br>**বাংলা:** **না**, আর README-তেই সেটা লেখা আছে | High |
+| Would it survive a senior review?<br>**সিনিয়র রিভিউ টিকবে কি** | Yes on architecture and testing. Expect challenge on operational maturity<br>**বাংলা:** আর্কিটেকচার আর টেস্টিংয়ে হ্যাঁ। অপারেশনাল পরিপক্বতা নিয়ে প্রশ্ন আসবে | Medium |
+
+**The single best thing about it / সবচেয়ে ভালো দিক:** the tests and
+benchmarks found **24 real defects** during the build, several of which would
+each have been a genuine production fault — one of them a control that
+silently rejected **71% of correct filings**. That is more persuasive than
+any feature list, and §23.8 names every one of them.
+
+**The single weakest thing / সবচেয়ে দুর্বল দিক:** there is no observability
+beyond structured logs. No metrics, no traces, no dashboards. For a system
+whose selling point is auditability, that is the most visible gap.
+
+## 23.2 What was asked and what was delivered - যা চাওয়া হয়েছিল
+
+**বাংলা:** কোনো দাবি বাদ দেওয়া হয়নি। নিচের টেবিলটা শর্ত ধরে ধরে মিলিয়ে দেখা।
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Full stack: frontend, backend, database | Done | Separate `frontend/` and `backend/` trees |
+| Industry best practice | Done | Backend follows the supplied FastAPI standard; frontend follows the supplied React standard, adapted to TypeScript |
+| DRY | Done | A rule registry replaced three copies of the rule list; `RuleContext` computes shared views once; one money module |
+| Optimised database | Done | PostgreSQL 16, month-partitioned, partial indexes, GIN on JSONB, one-query dashboard aggregates |
+| Everything configurable in `.env` | Done | ~100 variables including every threshold, the branding and the benchmark model list |
+| Per-service `.env` with database credentials | Done | The credential is defined once; compose feeds it to both the app and PostgreSQL |
+| Financial care | Done | `Decimal` to `NUMERIC(20,2)` to integer paisa end to end; floats rejected at every boundary |
+| Branding instantly changeable from `.env` | Done | Name, colours, fonts, logo glyph, currency, organisation, regulator, jurisdiction |
+| No AI attribution or trace | Done | No co-author trailers, no generated-by markers, one authorial voice |
+| Thorough code comments | Done | Every module opens with why-not-what; roughly 30% comment density |
+| Bilingual step-by-step explanation | Done | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) |
+| `make up` works | Done | Three blocking bugs fixed and verified |
+| At least 5 local models benchmarked | Done | **13 models**, `.env`-driven, results in [§19.3](#193-results---ফলাফল) |
+| Benchmarking configurable from `.env` | Done | `BENCHMARK_MODELS` and five companion variables |
+| A written self-assessment | Done | [`project-analysis.md`](project-analysis.md), summarised in this chapter |
+
+Two things were **added** that nobody asked for, and they should be judged on
+their own merit rather than counted as requirements met: the hash-chained
+audit log and the maker-checker filing control.
+
+**বাংলা:** দুইটা জিনিস চাওয়া হয়নি, তবু যোগ করা হয়েছে — hash-chained audit log
+আর maker-checker। এগুলো নিজের যোগ্যতায় বিচার্য, শর্তপূরণ হিসেবে নয়।
+
+## 23.3 Verification evidence - প্রতিটা সংখ্যার পেছনের কমান্ড
+
+**বাংলা:** নিচের প্রতিটা সারি **চালিয়ে** পাওয়া — পড়ে অনুমান করা নয়। কমান্ডটা
+সাথেই দেওয়া আছে, যাতে আপনি নিজে মিলিয়ে নিতে পারেন।
+
+**English:** Every row below was executed rather than reviewed. The command
+is given so a reader can reproduce it rather than trust it.
+
+| Check | Result | Command |
+|---|---|---|
+| Backend tests | **395 passing**, 86.03% coverage (gate 80%) | `cd backend && pytest` |
+| Frontend tests | **18 passing** | `cd frontend && npm test -- --run` |
+| Backend lint | `ruff check` clean, 105 files formatted | `cd backend && ruff check .` |
+| Frontend lint | `eslint --max-warnings 0` clean | `cd frontend && npm run lint` |
+| Frontend types | `tsc -b` clean under `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` | `npm run typecheck` |
+| Frontend build | 3.1 s, route-level code splitting | `npm run build` |
+| Migrations | up, down, up clean on real PostgreSQL 16, both revisions | `alembic upgrade head` |
+| Partitioning | 43 monthly partitions plus a default, bounds at UTC midnight | `make psql` |
+| Seed idempotency | Second run reports `alerts_new=0` | `make seed` twice |
+| Audit immutability | `UPDATE` and `DELETE` both rejected by trigger | integration tests |
+| Tamper detection | An edited row is pinpointed by sequence number | `make verify-audit` |
+| Maker-checker | Self-approval rejected by a database `CHECK` | integration tests |
+| Rule throughput | **454,125 txn/sec** over 60,334 transactions, best of 5 | `make bench-deterministic` |
+| Detection quality | Recall **1.000**, precision **0.966** — 18 false positives in 528 alerts | `make bench-deterministic` |
+| LLM-call reduction | **99.63%** against one call per transaction | `make bench` |
+| Model sweep | **13 models**, quality, latency and guardrail, 130 inferences | `make bench-models` |
+| Guardrail | **0.00%** false reject; 94.70% and 63.26% of fakes caught, 528 cases each | `make bench-deterministic` |
+| Determinism | 528 alert ids and evidence hashes identical across runs | `make bench-deterministic` |
+| Wheel build | Succeeds, which is the Docker build step | `pip wheel .` |
+
+**What is NOT verified / যা যাচাই করা হয়নি:** `docker compose up` end to end.
+See [§23.9](#239-what-could-not-be-verified---যা-যাচাই-করা-যায়নি).
+
+## 23.4 What is genuinely strong - যেগুলো সত্যিই শক্ত
+
+**বাংলা:** ছয়টা জায়গা আলাদা করে উল্লেখযোগ্য — প্রতিটার বিস্তারিত গাইডের ভেতরেই
+আছে, লিংক দেওয়া হলো।
+
+| Area | Why it holds up | Detail |
+|---|---|---|
+| **The money layer**<br>**টাকার স্তর** | `NUMERIC(20,2)` to `Decimal` to an exact decimal string to integer paisa to a branded TypeScript `Paisa`. A float is **rejected**, never converted, at every boundary — so a rounding error has nowhere to enter<br>**বাংলা:** কোথাও float গ্রহণ করা হয় না — রূপান্তর নয়, সরাসরি প্রত্যাখ্যান | [§20.4](#204-the-business-logic---all-seven-rules---সাতটি-রুল) |
+| **The rule engine**<br>**রুল ইঞ্জিন** | Seven rules in a registry, `as_of` passed as an argument instead of read from the clock, per-rule scoring that cannot be inflated by repetition, and an alert id derived from the evidence hash<br>**বাংলা:** ঘড়ি নয়, argument; আর alert id প্রমাণের hash থেকেই তৈরি | [§8](#8-step-4-deterministic-rule-engine---রুল-ইঞ্জিন) |
+| **Reproducibility made checkable**<br>**পুনরাবৃত্তি যাচাইযোগ্য** | Determinism is not asserted in prose — 528 alert ids and evidence hashes are compared across runs by a command anyone can run<br>**বাংলা:** কথায় নয়, কমান্ডে প্রমাণিত | [§23.3](#233-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড) |
+| **Controls that live in the database**<br>**ডেটাবেসে বসানো নিয়ন্ত্রণ** | Maker-checker is three `CHECK` constraints and the audit chain is a `BEFORE UPDATE` trigger plus a `REVOKE`. Neither can be bypassed by a new service, a script or a console<br>**বাংলা:** নতুন কোনো সার্ভিস বা স্ক্রিপ্ট এগুলো পাশ কাটাতে পারবে না | [§21.3](#213-maker-checker---the-authority-check---অনুমোদন-যাচাই) |
+| **Honest measurement**<br>**সৎ পরিমাপ** | The benchmarks report the unflattering numbers too: 56% average guardrail pass, a model that failed 10 out of 10, and ten of thirteen models missing the word band<br>**বাংলা:** যে সংখ্যাগুলো খারাপ, সেগুলোও ছাপা হয়েছে | [§19.4](#194-what-the-numbers-say---সংখ্যাগুলো-কী-বলছে) |
+| **Graceful degradation as a design property**<br>**ভেঙে পড়লেও কাজ চলে** | No model, a bad model, a wrong-format model or a rejected narrative — in every case the alert, its score and its evidence survive untouched and a template is filed<br>**বাংলা:** মডেল ব্যর্থ হলেও alert, স্কোর আর প্রমাণ অক্ষত থাকে | [§20.2](#202-why-rules-decide-and-the-model-only-writes---কেন-ai-সিদ্ধান্ত-নেয়-না) |
+
+## 23.5 The gaps - তেরোটি ফাঁক
+
+**বাংলা:** রিভিউতে কোনটা আগে উঠবে, সেই ক্রমে সাজানো। প্রতিটার পাশে **তীব্রতা**
+লেখা আছে — কারণ সব ফাঁক সমান নয়, আর সবগুলোকে সমান দেখানোটাই অসততা।
+
+**English:** Ordered by how likely each is to be raised in a review, with a
+severity on each, because presenting every gap as equally serious is its own
+form of dishonesty.
+
+| # | Gap | Severity | What it means, and what is already in place |
+|---|---|---|---|
+| 1 | **No observability beyond logs**<br>**লগ ছাড়া কিছু নেই** | **high** | Structured logs with request correlation exist; Prometheus metrics, OpenTelemetry traces, dashboards and health alerting do not. Asked "how would you know in production that it was mis-screening?", the honest answer today is "read the logs", which is not an answer. Cheapest big win: [§23.6](#236-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে) item 1<br>**বাংলা:** correlation সহ structured log আছে, এর বেশি কিছু নেই। এটাই সবচেয়ে দৃশ্যমান ফাঁক |
+| 2 | **The LLM layer is thinly tested**<br>**LLM স্তরে টেস্ট পাতলা** | medium | Adapters, retries and JSON extraction are well covered with a mock transport. The **prompt** is not: no test asserts that the evidence block renders correctly for each rule type, and no automated check runs against a live model. The model sweep is a manual, offline run<br>**বাংলা:** adapter আর retry ভালোভাবে টেস্ট করা; **prompt** করা নয় |
+| 3 | **Migration discipline is unproven**<br>**migration-এর অভিজ্ঞতা দেখানো হয়নি** | medium | There are two revisions now (`0001_initial_schema`, `0002_user_password_rotation`), but neither evolves a **partitioned** table, backfills data, or performs a zero-downtime rename. In a banking context that discipline on live data is much of the job<br>**বাংলা:** দুটো revision আছে, কিন্তু partitioned টেবিল বদলানো বা backfill — কোনোটাই দেখানো হয়নি |
+| 4 | **No frontend component or flow tests**<br>**frontend-এ flow টেস্ট নেই** | medium | 18 frontend tests, all on the money utilities. No React Testing Library tests, no MSW handlers, no test that the alert queue renders or that the disposition form submits. The logic that most needs testing *is* tested, but the ratio looks thin<br>**বাংলা:** যেখানে অঙ্ক, সেখানে টেস্ট আছে — বাকি সব জায়গায় নেই |
+| 5 | **The velocity rule uses an absolute limit**<br>**R005-এ ব্যক্তিগত বেসলাইন নেই** | medium | R005 fires above a configured transactions-per-day count with no per-customer baseline, so a corporate account legitimately transacting 40 times a day trips it daily. The code says this plainly and the roadmap names baselining. Deliberately accepted rather than half-built<br>**বাংলা:** ইচ্ছাকৃতভাবে অসম্পূর্ণ রাখা হয়েছে, আধাআধি বানানো হয়নি |
+| 6 | **No IP-level rate limit on login**<br>**login-এ IP-ভিত্তিক সীমা নেই** | medium-low | There is an identity-keyed login throttle (Redis plus a persisted counter), but no IP-level limit on `POST /auth/login`. A distributed attacker enumerating many identities is throttled per identity, not in aggregate<br>**বাংলা:** পরিচয়-ভিত্তিক throttle আছে, মোট হিসেবে নেই |
+| 7 | **The filing workflow is incomplete**<br>**filing-এর API নেই** | low-medium | `Filing` carries full schema-level maker-checker, but there is no API surface to draft, approve, reject or submit one. The constraints are tested directly against the database; the workflow has no routes. Visible as an asymmetry — the schema promises more than the API delivers<br>**বাংলা:** schema যা প্রতিশ্রুতি দেয়, API তা দেয় না |
+| 8 | **The audit chain is tamper-evident, not tamper-resistant**<br>**টেম্পার ধরা পড়ে, ঠেকানো যায় না** | low | A database superuser can rewrite a row and recompute the tail. Disclosed repeatedly and the roadmap names external anchoring. Restated here because it is the claim most likely to be over-read by someone skimming<br>**বাংলা:** কম তীব্র — কারণ লুকানো হয়নি, বলা হয়েছে |
+| 9 | **The narrative length band is not met**<br>**শব্দসীমা মানা হচ্ছে না** | medium-high | Ten of thirteen models missed the 120–320 word band, medians 62–130 words. This is a defect in **this system**, not in the models: the prompt says "be concise" and then, three constraints later, "write at least 120 words". Fix and evidence in [§19.4](#194-what-the-numbers-say---সংখ্যাগুলো-কী-বলছে)<br>**বাংলা:** মডেলের দোষ নয় — prompt-এর ভেতরেই দুইটা পরস্পরবিরোধী নির্দেশ |
+| 10 | **`src` as the importable package name**<br>**প্যাকেজের নাম `src`** | low | The backend standard prescribes `from src.auth import ...`, so the package is literally `src`. Unusual outside that standard, and the distribution cannot be published to PyPI as-is without a rename. Chosen for compliance; noted as a cost<br>**বাংলা:** মান মেনে নেওয়া হয়েছে, আর তার দামটাও লেখা আছে |
+| 11 | **The partition calendar has a silent expiry**<br>**পার্টিশনের নীরব মেয়াদ** | medium | Migration `0001` pre-creates monthly partitions for −24 to +18 months and ships a `create_transaction_partition(date)` helper that **nothing calls**. Roughly eighteen months after deployment new rows land in `transactions_default`, which is indexed only on its primary key. Nothing errors and no alert fires — queries simply stop pruning and get slower. The `DEFAULT` partition turns an outage into a silent regression, which is right for data quality and wrong to leave unmonitored<br>**বাংলা:** কিছু ভাঙবে না, কোনো alert আসবে না — শুধু query ধীরে ধীরে ধীর হতে থাকবে |
+| 12 | **The PEP flag is collected, indexed and never used**<br>**PEP কলাম আছে, রুল নেই** | medium | `customers.is_pep` is modelled, populated by the generator (~2% of customers) and covered by the composite index `ix_customers_risk_pep` — an index that exists for a query no code runs. A politically exposed person transacting at volume is a standard BFIU indicator, so this is a **detection gap**, not just dead schema. Also the cheapest feature in the repository: column, index and synthetic data all exist, so the work is one rule module<br>**বাংলা:** schema দেখে মনে হয় কাজ শেষ — আসলে কোনো রুল এই কলামটা পড়েই না |
+| 13 | **The `admin` role had no capability of its own — resolved**<br>**`admin` পদের কাজ ছিল না — সমাধান হয়েছে** | resolved | `RequireAdmin` existed and no endpoint declared it: a rank that guarded nothing. Now nine endpoints, three invariants and 18 integration tests, plus a password epoch and a temporary-credential gate the original note did not anticipate. Full write-up in [§22.6](#226-user-administration---ব্যবহারকারী-ব্যবস্থাপনা). **Still open:** role changes are not maker-checked — a deliberate decision, and a defensible place to push back<br>**বাংলা:** সমাধান হয়েছে, কিন্তু role বদলানোয় four-eyes নেই — এটা ইচ্ছাকৃত সিদ্ধান্ত |
+
+## 23.6 Improvement opportunities ranked - উন্নতির সুযোগ ক্রম অনুসারে
+
+**বাংলা:** ক্রমটা (রিভিউয়ারের চোখে মূল্য) ÷ (পরিশ্রম) দিয়ে ঠিক করা। এই ক্রমেই
+করুন।
+
+**English:** Ranked by reviewer impact divided by effort. Do them in this
+order.
+
+| # | Work | Effort | Why here |
+|---|---|---|---|
+| 1 | **Prometheus metrics and one Grafana dashboard**<br>**মেট্রিক ও একটা ড্যাশবোর্ড** | 1–2 days | Expose screening throughput, alerts by rule and risk level, narrative latency by model, guardrail rejection rate, queue depth by status, audit-verification result, request latency and error rate. Closes the biggest gap, is a well-trodden path, and turns the project's own measurements into something continuously visible instead of a benchmark run by hand<br>**বাংলা:** সবচেয়ে বড় ফাঁকটা বন্ধ করে, আর মাপগুলোকে একবারের বেঞ্চমার্ক থেকে চলমান দৃশ্যে বদলায় |
+| 2 | **A second migration that evolves the schema**<br>**schema বদলানোর migration** | half a day | Something real: add `alerts.sla_due_at`, backfill it from `created_at` plus a configured window, index it, and make the queue sort by it. Demonstrates partitioned-table evolution, backfill and a reversible downgrade<br>**বাংলা:** partitioned টেবিল বদলানো, backfill আর ফেরানো যায় এমন downgrade — তিনটাই একসাথে দেখায় |
+| 3 | **Frontend flow tests with MSW**<br>**MSW দিয়ে flow টেস্ট** | 1 day | Three tests change the ratio: the queue renders and filters; the disposition form blocks a short rationale and submits a valid one; a guardrail-rejected narrative shows its warning<br>**বাংলা:** তিনটা টেস্টেই অনুপাতটা বদলে যায় |
+| 4 | **Build the filing API**<br>**filing-এর API** | 1 day | Draft, approve, reject, submit — maker-checker enforced at the service layer with the constraint behind it, each step audited. Completes the compliance story the schema already tells<br>**বাংলা:** schema-র প্রতিশ্রুতিটা API দিয়ে পূরণ করা |
+| 5 | **Fix the narrative word band, then re-sweep**<br>**শব্দসীমা ঠিক করে আবার মাপা** | 2 hours plus a sweep | State the band as the first constraint, pass the rule-hit count so the model can scale, lower `NARRATIVE_MIN_WORDS` to a figure two rule hits can honestly fill, then re-run `make bench-models` and replace [§19.3](#193-results---ফলাফল). Demonstrates a benchmark closing a loop rather than just producing a table<br>**বাংলা:** বেঞ্চমার্ক শুধু টেবিল বানায় না, লুপটা বন্ধও করে — সেটা দেখানো |
+| 6 | **Prompt-rendering tests**<br>**prompt রেন্ডার টেস্ট** | 2 hours | Assert the evidence block for each of the seven rule types: every figure present, no float, CTR and STR flags stated. Cheap, and it protects the guardrail's input contract<br>**বাংলা:** সস্তা, আর guardrail-এর ইনপুট চুক্তিটা রক্ষা করে |
+| 7 | **OpenTelemetry traces across API, worker and database**<br>**প্রান্ত থেকে প্রান্ত trace** | 1–2 days | Shows a request crossing the async boundary into the queue. Strong signal, more setup than metrics<br>**বাংলা:** শক্তিশালী, তবে metrics-এর চেয়ে বেশি খাটুনি |
+| 8 | **A disposition-driven threshold recommendation**<br>**নিষ্পত্তি থেকে থ্রেশহোল্ড সুপারিশ** | 2–3 days | The dashboard already computes per-rule precision from dispositions. The next step is a report proposing a threshold change with its expected effect on alert volume. The project's most interesting unbuilt idea: a feedback loop where humans tune the deterministic rules<br>**বাংলা:** মানুষ deterministic রুল টিউন করছে — এটাই এখানকার সবচেয়ে আকর্ষণীয় অবাস্তবায়িত ভাবনা |
+| 9 | **A live demo deployment**<br>**চালু ডেমো** | half a day | A public URL does more for a recruiter than any README paragraph. Fly.io or Render free tier with `LLM_PROVIDER=gemini`, because a 4.7 GB local model will not fit a free-tier VM<br>**বাংলা:** ফ্রি VM-এ ৪.৭ GB মডেল ঢুকবে না, তাই cloud provider |
+| 10 | **Implement the PEP rule R008**<br>**R008 বানানো** | 2–3 hours | Closes gap 12. The column, the composite index and the synthetic data already exist, so this is one rule module and its tests — **the best value-to-effort ratio in this list**. It sits last only because it was found after the ranking was written, and silently reordering published findings would hide that<br>**বাংলা:** আসলে এটার অনুপাত সবচেয়ে ভালো; শেষে আছে শুধু এই কারণে যে ক্রমটা লেখার পরে এটা ধরা পড়েছে |
+| 11 | **Schedule the partition helper**<br>**পার্টিশন helper-কে সময়মতো চালানো** | 2 hours | Closes gap 11. A cron or arq job calling the existing `create_transaction_partition(date)`, plus one metric for "months of partition runway remaining" so the fuse is visible rather than silent<br>**বাংলা:** যন্ত্রটা আগেই বানানো — শুধু চালানোর ব্যবস্থা নেই |
+
+Items 1 and 2 together, roughly two days of work, close most of what a senior
+reviewer would push on.
+
+**বাংলা:** ১ আর ২ — মোটামুটি দুই দিনের কাজ — একসাথে করলেই সিনিয়র রিভিউয়ারের
+বেশিরভাগ আপত্তি মিটে যায়।
+
+## 23.7 Risks for a public showcase - পাবলিক repo-র ঝুঁকি
+
+**বাংলা:** এটা একটা পাবলিক repo — তাই ঝুঁকিগুলো কোডের নয়, প্রকাশের।
+
+| Risk | Status |
+|---|---|
+| Employer-internal content leaking<br>**প্রতিষ্ঠানের ভেতরের তথ্য বেরিয়ে যাওয়া** | Handled. The two supplied standards folders are gitignored, because the frontend standard names internal module paths, file line counts and auth token names<br>**বাংলা:** দুইটা standards ফোল্ডারই gitignore করা |
+| A real `.env` committed<br>**আসল `.env` commit হওয়া** | Handled. Both excluded, and a CI job fails the build if a tracked `.env` appears<br>**বাংলা:** CI-ই build ফেল করিয়ে দেবে |
+| Secrets in `.env.example`<br>**উদাহরণ ফাইলে গোপন তথ্য** | Handled. Every credential key is a placeholder, and CI asserts it<br>**বাংলা:** সব জায়গায় placeholder, আর CI সেটা যাচাই করে |
+| Over-claiming in the documentation<br>**ডকুমেন্টে বাড়িয়ে বলা** | Handled. "Portfolio project, not production" is stated, and every number is labelled as measured on one machine<br>**বাংলা:** প্রতিটা সংখ্যার পাশে "এই মেশিনে মাপা" লেখা |
+| GitHub shows no landing page<br>**GitHub-এ landing page নেই** | Resolved. The README was renamed to `README.md`, the only name GitHub renders as a landing page, and every cross-reference was updated with it<br>**বাংলা:** GitHub শুধু `README.md` নামটাই দেখায় |
+| Numbers a reader cannot reproduce<br>**পাঠক মিলিয়ে দেখতে পারবেন না** | Handled. Every figure has a command next to it — see [§23.3](#233-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড)<br>**বাংলা:** প্রতিটা সংখ্যার পাশে কমান্ড |
+| Stale benchmark figures after a code change<br>**কোড বদলালে পুরনো সংখ্যা রয়ে যাওয়া** | **Partial.** `make bench` runs in CI but is not asserted against a threshold, because CI runners vary too much for a performance gate to mean anything<br>**বাংলা:** আংশিক। CI-তে চলে, কিন্তু কোনো সীমার বিরুদ্ধে যাচাই হয় না — CI মেশিন বড্ড অস্থির |
+
+## 23.8 The twenty four defects found during the build - যে ২৪টি বাগ ধরা পড়েছে
+
+**বাংলা:** এই তালিকাটাই এই repo-র সবচেয়ে বিশ্বাসযোগ্য অংশ। প্রতিটা বাগ ধরা
+পড়েছে **টেস্ট, বেঞ্চমার্ক, query plan বা endpoint sweep** দিয়ে — চোখ বুলিয়ে নয়।
+একটা ফিচার-তালিকা যা বলতে পারে না, এই তালিকাটা সেটাই বলে: সিস্টেমটা সত্যিই
+চালানো হয়েছে।
+
+**English:** Twenty-four real defects, found by the tests, the model
+benchmark, a query plan, a full endpoint sweep and a 500-case deterministic
+sweep rather than by inspection. Grouped here by what found them, which is
+the part worth reading.
+
+### Found by the test suite - টেস্ট দিয়ে ধরা
+
+| # | Defect | Would have caused |
+|---|---|---|
+| 1 | `float` used for money and in evidence payloads | Missed filings; platform-dependent audit hashes |
+| 2 | The score summed *hits*, not rules | Four routine cash deposits scored CRITICAL |
+| 3 | `uuid4` alert ids | The "deterministic replay" claim falsifiable |
+| 4 | The generator was seeded but used `datetime.now()` | Documented figures changing daily |
+| 5 | R004 compared a *rounded* ratio | 849,999.99 of 1,000,000 passing an 85% test it must fail |
+| 6 | R004 excluded the window boundary | A debit at exactly +24h silently dropped |
+| 7 | `MAX_MONEY_MAJOR` exceeded JavaScript's safe integer range | Frontend arithmetic drift at the extreme |
+| 8 | Guardrail subset-sums included the threshold | Accepting a total matching no real activity |
+| 9 | `now()` is transaction-stable in PostgreSQL | Every upsert reported as new; rule hits inserted twice |
+| 10 | The narrative cache never hit | The biggest LLM cost control silently disabled |
+| 11 | A `BeforeValidator` on a datetime | Receiving the raw ISO string |
+| 12 | Non-retryable 4xx responses retried four times | Four times the cost on a request that can never succeed |
+| 16 | `BACKEND_ROOT` resolved outside the project after the refactor | `.env` never loading; every setting silently falling back to its default |
+| 17 | `lazy="noload"` on seven relationships plus an unbounded `sqlalchemy>=2.0.30` | SQLAlchemy 2.1 removed the strategy, so a routine reinstall broke 41 tests on a machine whose own code had not changed. `noload` also answers `None` or `[]` for an unloaded relationship — a silent wrong answer about an alert's narratives, which on an audit path is worse than an exception. Now `raise_on_sql`, with an upper bound on the dependency |
+
+### Found by make up and the container logs - কন্টেইনার চালিয়ে ধরা
+
+| # | Defect | Would have caused |
+|---|---|---|
+| 13 | `psycopg2` undeclared but used by Alembic | **`make up` failed** — the originally reported error |
+| 21 | The `web` healthcheck probed `http://localhost:8080/` | BusyBox `wget` resolves `localhost` to `::1` first and nginx listens only on `0.0.0.0`, so the probe was refused on every interval while the site served correctly. The container sat permanently "unhealthy" |
+| 22 | The `worker` inherited the API image's `HEALTHCHECK` | The worker runs `arq` and serves no HTTP, so a probe curling `/health/ready` could never pass. Permanently "unhealthy" while processing jobs fine — and an alarm that always fires trains you to ignore it |
+
+### Found by sweeping every endpoint in the OpenAPI schema - প্রতিটা endpoint ঘেঁটে ধরা
+
+**বাংলা:** Draft বোতামটা কাজ করছে না — এই একটা অভিযোগ থেকে শুরু করে পুরো
+OpenAPI schema-র প্রতিটা endpoint চালানো হয়েছিল। #19 ছিল অভিযোগটা; বাকিগুলো
+পথে পাওয়া, আর প্রত্যেকটাই UI থেকে অদৃশ্য ছিল।
+
+| # | Defect | Would have caused |
+|---|---|---|
+| 19 | The rate-limit dependency annotated its response parameter `Any` instead of `Response` | **The reported bug.** FastAPI decides what a parameter *is* from its annotation, so `Any` made it a client-supplied field: every guarded route demanded a body field named `response` and answered 422 before any handler ran. It killed both headline features — drafting a narrative and running a screen |
+| 20 | `get_alert` read rows with `session.scalars(Table.select())` | `scalars()` keeps only the **first column**, so each row arrived as a bare `str` and the handler's own `row._mapping` raised `AttributeError`. The case file answered 500 for every alert that had a narrative — the detail page could never load |
+
+### Found by the model benchmark, not by any test - বেঞ্চমার্ক দিয়ে ধরা
+
+| # | Defect | Would have caused |
+|---|---|---|
+| 14 | The guardrail rejected **dates** as monetary figures | Every narrative citing a date rejected — the exact false-rejection failure that gets a control switched off |
+| 15 | Bengali-script numerals were unverified by the guardrail | They worked, but by accident. A regression would have silently blinded the control to half of a bilingual filing |
+| 24 | A syntax error broke `make bench-models` entirely | The accelerator work moved an `await` call into `_render`, which is a **sync** function, so the module stopped importing. Undetected because `evaluation/` was not in the lint gate — a gap this very analysis had flagged and not closed. Fixed, and `make lint` now covers `evaluation/` with `ruff` plus `compileall` |
+
+### Found by a 500-case sweep - ৫০০ কেসের sweep দিয়ে ধরা
+
+| # | Defect | Would have caused |
+|---|---|---|
+| 23 | **The guardrail read account numbers as monetary amounts** | `ACC-003149` yields `3149`, which clears the BDT 1,000 money floor, is checked against the evidence, is not found — and **rejects a perfectly accurate narrative**. Account numbers are `ACC-%06d`, so every account from `001000` up was affected. Measured on 528 alerts: a **71.4% false-rejection rate** on narratives whose every figure was genuinely correct. It passed the original 3-case benchmark purely because those alerts had low serial numbers (`ACC-000136` yields `136`, below the floor). Fixed by stripping any token containing both a letter and a digit before extraction; false rejection is now **0.00%** |
+
+### Found by reading the SQL the ORM emitted - ORM-এর SQL পড়ে ধরা
+
+| # | Defect | Would have caused |
+|---|---|---|
+| 18 | `rule_ids.any()` could not use the GIN index built for it | The queue's rule filter compiled to `'R002' = ANY(rule_ids)`, which PostgreSQL can only answer with a sequential scan, so the `ix_alerts_rule_ids_gin` index created in migration 0001 was dead weight. Verified on 200,000 rows: `= ANY` planned a Parallel Seq Scan, `@>` a Bitmap Index Scan. Now `.contains()`, which compiles to `@>` — the operator GIN actually indexes |
+
+**#18 is the one no test could have caught**, and it is the most instructive
+of the twenty-four. The tests passed with the defect in place, because a
+sequential scan returns exactly the right rows — just slowly. Correctness and
+performance had to be checked separately. **An index is only real if a query
+plan says so.**
+
+**বাংলা:** #18 কোনো টেস্টেই ধরা পড়ত না — sequential scan ঠিক উত্তরই দেয়, শুধু
+ধীরে। শুদ্ধতা আর গতি আলাদা করে যাচাই করতে হয়। **index আছে কি না, সেটা query
+plan বলে — migration ফাইল নয়।**
+
+One more, found while fixing the above: there was no `.dockerignore` anywhere,
+so the frontend build was uploading 301 MB of `node_modules` — and a
+host-built `node_modules` would have been layered under a Linux `npm ci`.
+
+## 23.9 What could not be verified - যা যাচাই করা যায়নি
+
+**বাংলা:** যাচাই না করা দাবিকে যাচাই করা বলে চালানোর চেয়ে ফাঁক স্বীকার করা ভালো।
+তাই এই টেবিলটা।
+
+**English:** An unverified claim presented as verified is worse than an
+admitted gap, so each one is named with what was done instead.
+
+| Item | Why not | What was done instead |
+|---|---|---|
+| `docker compose up` end to end | Docker was unavailable in the build environment | Fixed the three bugs that broke it and verified every piece separately — migration on real PostgreSQL with asyncpg only, the wheel build, app boot, the uvicorn target, the worker target — and reproduced the container's exact dependency state by uninstalling `psycopg2` |
+| The frontend against a live API | No browser, and the stack was not running | Type-checked, linted, built and unit-tested; API contracts typed against the backend's actual response shapes |
+| Behaviour under real load | No load generator | Measured single-process throughput at four portfolio sizes to show the scaling is linear |
+| Cloud LLM providers | No API keys | Adapters tested against a mock transport exercising each provider's real request builder and response parser |
+| Multi-worker concurrency | Single process locally | The audit chain's `FOR UPDATE` serialisation is reasoned about and documented, not load-proven |
+| `mypy` type checking | `mypy` is not installed in the local virtual environment, so `make lint`'s type step has never run here | `ruff` and `ruff format` run clean over `src`, `tests`, `scripts` and `evaluation`; the frontend's `tsc -b` runs clean under three strictness flags |
+
+**You should run `make up` yourself** and report what happens. The fix is
+verified at the component level; the assembled stack is not.
+
+## 23.10 Interview readiness - ইন্টারভিউয়ের প্রস্তুতি
+
+**বাংলা:** কোন প্রশ্নগুলো নিজেই ডেকে আনবেন, আর কোনগুলোর জন্য আগে থেকে উত্তর
+তৈরি রাখবেন।
+
+**Strong ground, invite these questions / যে প্রশ্নগুলো নিজেই তুলবেন:**
+
+- Why the LLM is excluded from decisions — ADR-001
+- The money chain, end to end
+- How determinism is made checkable rather than asserted
+- Why precision is 0.966 and not 1.000
+- The 24 defects the tests and benchmarks caught
+- Why maker-checker is a database constraint and not a service check
+
+**Prepare for these, they are the real gaps / যেগুলোর উত্তর তৈরি রাখবেন:**
+
+| Question | Honest answer |
+|---|---|
+| "How would you know in production that it was mis-screening?" | Gap 1. Structured logs today; metrics are the next piece of work. Say what you would instrument, in order |
+| "Show me a migration that changed a live partitioned table." | Gap 3. There are two revisions and neither does this. Say so |
+| "What is your frontend test coverage?" | Gap 4. Money utilities only. Name the three tests you would add |
+| "Is the audit log tamper-proof?" | **No. Tamper-evident.** A superuser can rewrite a row and recompute the tail; external anchoring is the fix. Getting this one wrong would undo the credibility the rest of the project earns |
+
+**Never claim / কখনো দাবি করবেন না:** production deployment, real transaction
+volumes, use by a compliance team, or any accuracy figure that is not in
+`make bench` output.
+
+## 23.11 Closing assessment - শেষ কথা
+
+**বাংলা:** আর্কিটেকচার, টেস্টিং আর সততা — এই তিনটায় প্রজেক্টটা শক্ত। অপারেশনাল
+পরিপক্বতায় দুর্বল, আর সেটাই সবচেয়ে বড় ফাঁক।
+
+This is a strong portfolio project with one clear weakness.
+
+What makes it strong is not the feature count. It is that the central
+engineering claim — deterministic decisions, the model confined to drafting —
+is enforced by structure and verified by tests, and that the measurements
+supporting it are reproducible and deliberately unflattering wherever the
+honest number is the lower one.
+
+What holds it back is operational maturity. There is no way to observe the
+running system beyond reading logs, no migration has ever evolved a
+partitioned table, and the frontend is tested only where the arithmetic
+lives. None of that is hidden, but all of it is visible to a senior reviewer.
+
+Do items 1 and 2 of [§23.6](#236-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে)
+and the gap mostly closes, for roughly two days of work.
+
+**Confidence in this assessment:** high on anything executed, medium on the
+compose stack, and deliberately conservative on anything that could not be
+run.
+
+---
 
 # Completion Checklist
 
