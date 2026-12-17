@@ -9,11 +9,11 @@
 > decision** and an **LLM only drafts the narrative** — because in a regulated
 > context, a non-deterministic classifier is a liability, not a feature.
 
-[![CI](https://github.com/shown440/aml-transaction-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/shown440/aml-transaction-copilot/actions/workflows/ci.yml)
+[![CI](https://github.com/shown440/aml-transaction-monitoring-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/shown440/aml-transaction-monitoring-copilot/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![TypeScript](https://img.shields.io/badge/typescript-5.6-3178c6.svg)](https://www.typescriptlang.org/)
 [![PostgreSQL 16](https://img.shields.io/badge/postgresql-16-336791.svg)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-348%20passing-success.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-413%20passing-success.svg)](#testing)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **All data in this project is synthetic.** No real customer, account or
@@ -32,20 +32,20 @@ transaction data is used anywhere.
 | 5 | [Quick start](#quick-start) | Running it, at zero cost |
 | 6 | [The seven rules](#the-seven-rules) | Each rule, its severity, score and trigger |
 | 7 | [Engineering decisions worth reading](#engineering-decisions-worth-reading) | Ten decisions, each with its cost |
-| 8 | [Testing](#testing) | 413 tests, and the bugs they caught |
+| 8 | [Testing](#testing) | 395 backend and 18 frontend tests, and the bugs they caught |
 | 9 | [Stack](#stack) | Every technology, and why |
 | 10 | [Everything configurable is configuration](#everything-configurable-is-configuration) | What lives in `.env`, and why nothing is hardcoded |
 | 11 | [Scope and honesty](#scope-and-honesty) | What this is not, and what is deliberately unbuilt |
 | 12 | [Roadmap](#roadmap) | What comes next |
-| 📖 | [Abbreviations](#abbreviations---শব্দসংক্ষেপ) | STR, CTR, BFIU — every short form |
+| 📖 | [Abbreviations](#abbreviations) | STR, CTR, BFIU — every short form |
 
 **Further reading**
 
 | Document | What it is |
 |---|---|
-| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual (বাংলা + English) tour: every file, every calculation, in order |
+| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 architecture decisions, each with the alternative rejected and the cost accepted |
-| [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard, and why |
+| [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the supplied backend standard, and why |
 | [`ENGINEERING-GUIDE.md` §23](ENGINEERING-GUIDE.md#23-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | Honest self-assessment: what is solid, all thirteen gaps, the 24 defects found during the build, and what could not be verified |
 | [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: architecture, every rule, the database, the three controls, RBAC, the model benchmarks and the honest assessment |
 
@@ -149,7 +149,7 @@ boundary correctness — not real-world performance on a bank's book.
 ## What is here
 
 ```
-aml-transaction-copilot/
+aml-transaction-monitoring-copilot/
 ├── backend/                 Python 3.11+ · FastAPI · PostgreSQL 16 · Redis
 │   ├── src/aml_copilot/
 │   │   ├── core/            config, money, enums, hashing, security, clock
@@ -167,7 +167,7 @@ aml-transaction-copilot/
 │       ├── shared/          api client, money utils, types, components
 │       ├── app/             providers, router, shell
 │       └── features/        auth · dashboard · alerts · rules · audit · demo
-├── docs/                    architecture, ADRs, bilingual walkthrough
+├── docs/                    architecture, ADRs, code walkthrough
 └── docker-compose.yml       postgres · redis · api · worker · web (+ ollama)
 ```
 
@@ -176,8 +176,8 @@ aml-transaction-copilot/
 ## Quick start
 
 ```bash
-git clone https://github.com/shown440/aml-transaction-copilot.git
-cd aml-transaction-copilot
+git clone https://github.com/shown440/aml-transaction-monitoring-copilot.git
+cd aml-transaction-monitoring-copilot
 
 make env          # copy every .env.example → .env
 make secret       # print a JWT_SECRET_KEY to paste into backend/.env
@@ -531,30 +531,30 @@ MIT — see [LICENSE](LICENSE).
 
 | Document | What it is |
 |---|---|
-| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual (বাংলা + English) tour: every file, every calculation, in order |
+| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 architecture decisions, each with the alternative rejected and the cost accepted |
-| [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide, bilingual: how it is built, why each decision was made, and what is still missing |
+| [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: how it is built, why each decision was made, and what is still missing |
 
 ---
 
-## Abbreviations - শব্দসংক্ষেপ
+## Abbreviations
 
-| Term | Full form | অর্থ |
+| Term | Full form | What it means here |
 |---|---|---|
-| **AML** | Anti-Money Laundering | মানি লন্ডারিং প্রতিরোধ |
-| **STR** | Suspicious Transaction Report | সন্দেহজনক লেনদেন রিপোর্ট — **বিচারভিত্তিক** |
-| **CTR** | Cash Transaction Report | নগদ লেনদেন রিপোর্ট — থ্রেশহোল্ড ছাড়ালেই **বাধ্যতামূলক** |
-| **BFIU** | Bangladesh Financial Intelligence Unit | বাংলাদেশের নিয়ন্ত্রক সংস্থা |
-| **KYC** | Know Your Customer | গ্রাহক পরিচিতি যাচাই |
-| **PEP** | Politically Exposed Person | রাজনৈতিকভাবে প্রভাবশালী ব্যক্তি |
-| **BDT** | Bangladeshi Taka (৳) | বাংলাদেশি টাকা |
-| **LLM** | Large Language Model | বড় ভাষা মডেল — এখানে শুধু গদ্য লেখে |
-| **RBAC** | Role-Based Access Control | ভূমিকাভিত্তিক অনুমতি |
-| **GIN** | Generalized Inverted Index | PostgreSQL অ্যারে/JSONB ইনডেক্স |
-| **ORM** | Object-Relational Mapping | অবজেক্ট ↔ টেবিল |
-| **JWT** | JSON Web Token | সাইন করা লগইন টোকেন |
-| **ADR** | Architecture Decision Record | স্থাপত্য সিদ্ধান্তের নথি |
-| **MSW** | Mock Service Worker | ফ্রন্টএন্ড টেস্টে নকল API |
-| **DRY** | Don't Repeat Yourself | একই কোড দুইবার নয় |
+| **AML** | Anti-Money Laundering | The whole discipline this system serves |
+| **STR** | Suspicious Transaction Report | Filed on **judgement**, when activity looks like laundering |
+| **CTR** | Cash Transaction Report | **Mandatory** the moment a cash transaction crosses the threshold, suspicious or not |
+| **BFIU** | Bangladesh Financial Intelligence Unit | The regulator whose thresholds ship as the defaults |
+| **KYC** | Know Your Customer | The declared customer profile the rules check activity against |
+| **PEP** | Politically Exposed Person | Flagged in the schema; no rule reads it yet |
+| **BDT** | Bangladeshi Taka (৳) | The default currency, changeable from `.env` |
+| **LLM** | Large Language Model | Here it only drafts prose; it never decides |
+| **RBAC** | Role-Based Access Control | Four ranked roles, enforced at route, state machine and database |
+| **GIN** | Generalized Inverted Index | The PostgreSQL index type used for arrays and JSONB |
+| **ORM** | Object-Relational Mapping | SQLAlchemy 2, async |
+| **JWT** | JSON Web Token | The signed session token |
+| **ADR** | Architecture Decision Record | One per decision, in `docs/DECISIONS.md` |
+| **MSW** | Mock Service Worker | Would fake the API in frontend tests; not yet added |
+| **DRY** | Don't Repeat Yourself | One rule registry, one money module, one settings class |
 
 Full glossary with AML typology terms: [ENGINEERING-GUIDE.md](ENGINEERING-GUIDE.md#glossary---শব্দসংক্ষেপ-ও-পরিভাষা)

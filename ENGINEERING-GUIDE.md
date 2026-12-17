@@ -53,8 +53,8 @@ alerts a day and hand-writes a report for each. This project automates the
 >
 > The project described here has been **built and extended**. Read
 > [`README.md`](README.md) for what actually exists, and
-> [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) for a bilingual
-> (বাংলা + English) tour of the code.
+> [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) for a tour of the code,
+> file by file.
 >
 > This document is kept because the reasoning in it is still correct — and
 > because the differences are worth knowing.
@@ -197,7 +197,7 @@ alerts a day and hand-writes a report for each. This project automates the
 | Document | What it is |
 |---|---|
 | [`README.md`](README.md) | The project's README — what actually exists |
-| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual code tour, file by file |
+| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Code tour in English, file by file |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 ADRs, each with the cost accepted |
 | [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard<br>**বাংলা:** কোড কোথায় দেওয়া backend স্ট্যান্ডার্ড থেকে সরেছে, আর কেন |
 
@@ -4861,7 +4861,7 @@ whose selling point is auditability, that is the most visible gap.
 | Branding instantly changeable from `.env` | Done | Name, colours, fonts, logo glyph, currency, organisation, regulator, jurisdiction<br>**বাংলা:** নাম, রং, ফন্ট, লোগো, মুদ্রা, প্রতিষ্ঠান, নিয়ন্ত্রক, এখতিয়ার |
 | No AI attribution or trace | Done | No co-author trailers, no generated-by markers, one authorial voice<br>**বাংলা:** কোনো co-author ট্রেলার নেই, কোনো generated-by চিহ্ন নেই, একটাই লেখকস্বর |
 | Thorough code comments | Done | Every module opens with why-not-what; roughly 30% comment density<br>**বাংলা:** প্রতিটা মডিউল শুরু হয় "কেন" দিয়ে, "কী" দিয়ে নয়; প্রায় ৩০% মন্তব্য |
-| Bilingual step-by-step explanation | Done | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) |
+| Bilingual step-by-step explanation | Done | This guide. [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) carries the same code tour in English only<br>**বাংলা:** এই গাইডটাই — দুই ভাষায়। `docs/WALKTHROUGH.md`-এ একই কোড-ভ্রমণ আছে, তবে শুধু ইংরেজিতে |
 | `make up` works | Done | Three blocking bugs fixed and verified<br>**বাংলা:** তিনটা আটকে-দেওয়া বাগ সারানো ও যাচাই করা |
 | At least 5 local models benchmarked | Done | **13 models**, `.env`-driven, results in [§19.3](#193-results---ফলাফল) |
 | Benchmarking configurable from `.env` | Done | `BENCHMARK_MODELS` and five companion variables<br>**বাংলা:** `BENCHMARK_MODELS` আর তার পাঁচটা সঙ্গী ভ্যারিয়েবল |
