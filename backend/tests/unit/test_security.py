@@ -8,12 +8,13 @@ every endpoint, and the short access lifetime would buy nothing.
 from __future__ import annotations
 
 import time
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
 
 from src.auth.constants import UserRole
+from src.auth.dependencies import token_predates_password
 from src.auth.security import (
     generate_opaque_token,
     generate_temporary_password,
@@ -282,3 +283,82 @@ class TestGeneratedTemporaryPassword:
         """Fail loudly rather than return something unusable."""
         with pytest.raises(ValueError):
             generate_temporary_password(length=4)
+
+
+class TestPasswordEpochComparison:
+    """The rule that ends every session a rotated password could open.
+
+    Written after a live check caught the sub-second form of this bug: an
+    account created and signed into within the same second received a
+    token that every following request refused with ``password_rotated``.
+    The login returned 200, so from the client's side a brand-new account
+    simply did not work.
+    """
+
+    def test_a_token_from_an_earlier_second_is_refused(self):
+        """The property the whole mechanism exists for."""
+        changed = datetime(2026, 6, 1, 12, 0, 0, 400_000, tzinfo=UTC)
+        issued = datetime(2026, 6, 1, 11, 59, 59, tzinfo=UTC)
+
+        assert token_predates_password(issued, changed) is True
+
+    def test_a_token_minted_in_the_same_second_is_accepted(self):
+        """The regression.
+
+        A JWT's ``iat`` is whole seconds, so a token issued at 12:00:00.4
+        carries 12:00:00 and would compare as older than a password change
+        recorded at 12:00:00.4 — refusing the session it just created.
+        """
+        changed = datetime(2026, 6, 1, 12, 0, 0, 400_000, tzinfo=UTC)
+        issued = datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)
+
+        assert token_predates_password(issued, changed) is False
+
+    def test_a_later_token_is_accepted(self):
+        changed = datetime(2026, 6, 1, 12, 0, 0, 400_000, tzinfo=UTC)
+        issued = datetime(2026, 6, 1, 12, 0, 1, tzinfo=UTC)
+
+        assert token_predates_password(issued, changed) is False
+
+    def test_a_password_never_rotated_refuses_nothing(self):
+        issued = datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)
+
+        assert token_predates_password(issued, None) is False
+
+    def test_the_leniency_is_bounded_by_one_second(self):
+        """Not a blanket exemption: 12:00:00 is admitted, 11:59:59 is not.
+
+        That bound is what keeps the fix from weakening the control — the
+        window is exactly the precision ``iat`` cannot express.
+        """
+        changed = datetime(2026, 6, 1, 12, 0, 0, 999_999, tzinfo=UTC)
+
+        assert token_predates_password(datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC), changed) is False
+        assert (
+            token_predates_password(datetime(2026, 6, 1, 11, 59, 59, tzinfo=UTC), changed) is True
+        )
+
+    def test_the_carried_epoch_decides_when_the_token_has_one(self):
+        """The precise path: equal epochs mean the token is current."""
+        changed = datetime(2026, 6, 1, 12, 0, 0, 400_000, tzinfo=UTC)
+
+        assert (
+            token_predates_password(
+                datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC), changed, token_password_epoch=changed
+            )
+            is False
+        )
+
+    def test_a_token_carrying_an_older_epoch_is_refused_within_the_same_second(self):
+        """What the second-granularity fallback cannot do.
+
+        Both tokens here carry ``iat`` 12:00:00. The claim is what tells
+        them apart: one was minted under the previous password and one
+        under the current, microseconds apart.
+        """
+        previous = datetime(2026, 6, 1, 12, 0, 0, 100_000, tzinfo=UTC)
+        current = datetime(2026, 6, 1, 12, 0, 0, 400_000, tzinfo=UTC)
+        iat = datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)
+
+        assert token_predates_password(iat, current, token_password_epoch=previous) is True
+        assert token_predates_password(iat, current, token_password_epoch=current) is False

@@ -57,6 +57,12 @@ class TokenClaims:
     issued_at: datetime
     expires_at: datetime
     session_id: str
+    #: The user's ``password_changed_at`` at the moment this token was
+    #: minted, to microsecond precision. ``None`` on a token issued before
+    #: this claim existed, and on an account whose password has never been
+    #: rotated. See ``token_predates_password`` for why ``iat`` alone
+    #: cannot do this job.
+    password_epoch: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +80,7 @@ def _mint(
     session_id: str,
     ttl: timedelta,
     settings: Settings,
+    password_epoch: datetime | None = None,
 ) -> IssuedToken:
     now = utc_now()
     expires_at = now + ttl
@@ -90,12 +97,24 @@ def _mint(
         "iss": settings.jwt_issuer,
         "aud": settings.jwt_audience,
     }
+    # Carried with sub-second precision, unlike ``iat``, which RFC 7519
+    # defines as whole seconds. A rotation is detected by comparing this
+    # against the stored value exactly, so a token minted microseconds
+    # before a password change is refused and one minted microseconds
+    # after is not — a distinction ``iat`` cannot express.
+    if password_epoch is not None:
+        payload["pwd"] = password_epoch.timestamp()
     token = jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
     return IssuedToken(token=token, jti=jti, expires_at=expires_at)
 
 
 def issue_access_token(
-    *, subject: str, role: UserRole, session_id: str, settings: Settings
+    *,
+    subject: str,
+    role: UserRole,
+    session_id: str,
+    settings: Settings,
+    password_epoch: datetime | None = None,
 ) -> IssuedToken:
     """Short-lived bearer token. Authorises requests with no DB lookup."""
     return _mint(
@@ -105,11 +124,17 @@ def issue_access_token(
         session_id=session_id,
         ttl=timedelta(minutes=settings.access_token_ttl_minutes),
         settings=settings,
+        password_epoch=password_epoch,
     )
 
 
 def issue_refresh_token(
-    *, subject: str, role: UserRole, session_id: str, settings: Settings
+    *,
+    subject: str,
+    role: UserRole,
+    session_id: str,
+    settings: Settings,
+    password_epoch: datetime | None = None,
 ) -> IssuedToken:
     """Long-lived token, delivered as an httpOnly cookie.
 
@@ -123,6 +148,7 @@ def issue_refresh_token(
         session_id=session_id,
         ttl=timedelta(days=settings.refresh_token_ttl_days),
         settings=settings,
+        password_epoch=password_epoch,
     )
 
 
@@ -164,6 +190,11 @@ def decode_token(token: str, *, expect: TokenKind, settings: Settings) -> TokenC
         kind=expect,
         jti=str(payload["jti"]),
         issued_at=datetime.fromtimestamp(payload["iat"], tz=utc_now().tzinfo),
+        password_epoch=(
+            datetime.fromtimestamp(payload["pwd"], tz=utc_now().tzinfo)
+            if payload.get("pwd") is not None
+            else None
+        ),
         expires_at=datetime.fromtimestamp(payload["exp"], tz=utc_now().tzinfo),
         session_id=str(payload.get("sid", "")),
     )

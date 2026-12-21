@@ -22,6 +22,7 @@ from src.auth.constants import UserRole
 from src.auth.dependencies import current_user
 from src.config import Settings
 from src.main import create_app
+from src.screening.rules.registry import rule_ids
 
 AS_OF = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
 
@@ -94,7 +95,7 @@ class TestHealth:
         """A reviewer should see how the engine is configured without code."""
         body = anonymous_client.get("/health").json()
         assert body["status"] == "ok"
-        assert body["rules"]["count"] == 7
+        assert body["rules"]["count"] == len(rule_ids())
         assert body["thresholds"]["ctr_threshold"] == "1000000.00"
 
     def test_health_never_leaks_a_credential(self, anonymous_client):
@@ -117,11 +118,14 @@ class TestHealth:
 
 
 class TestRuleCatalogue:
-    def test_documents_all_seven_rules(self, anonymous_client):
+    def test_documents_every_rule(self, anonymous_client):
         body = anonymous_client.get("/api/v1/rules").json()
-        assert body["rule_count"] == 7
+        # Read from the registry: a hard-coded list makes adding a rule
+        # fail here for the wrong reason — the defect would be a rule the
+        # catalogue omits, not a number nobody updated.
+        assert body["rule_count"] == len(rule_ids())
         ids = {rule["rule_id"] for rule in body["rules"]}
-        assert ids == {"R001", "R002", "R003", "R004", "R005", "R006", "R007"}
+        assert ids == set(rule_ids())
 
     def test_published_threshold_matches_the_enforced_one(self, anonymous_client, settings):
         """Generated from the live settings, so it cannot drift.
@@ -202,6 +206,193 @@ class TestRulesOnlyScreening:
         assert isinstance(evidence["amount"], str)
         # Integer paisa accompanies it, for exact arithmetic in the browser.
         assert evidence["amount_minor"] == 250_000_055
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  Network detection over HTTP
+# ══════════════════════════════════════════════════════════════════════
+
+
+def transfer(
+    txn_id: str,
+    account_no: str,
+    counterparty_account: str,
+    txn_type: str,
+    amount: str,
+    occurred_at: str,
+) -> dict:
+    """One directed transfer, as a client would post it.
+
+    The account numbers used by these tests are deliberately unlike the
+    seeded portfolio's (``ACC-000123``). The service builds its graph from
+    the stored window as well as the batch, so a test account sharing a
+    number with a real one would be screened against somebody else's
+    edges — and would pass or fail depending on what had been seeded.
+    """
+    return {
+        "txn_id": txn_id,
+        "account_no": account_no,
+        "customer_id": "CUST-NETTEST",
+        "occurred_at": occurred_at,
+        "amount": amount,
+        "txn_type": txn_type,
+        "counterparty_country": "BD",
+        "counterparty_account_no": counterparty_account,
+    }
+
+
+class TestNetworkScreening:
+    """R010 and R011 through the API, including what they refuse to claim."""
+
+    def test_a_funnel_is_reported_with_both_counterparty_sets(self, client):
+        transactions = [
+            transfer(
+                f"NET-IN-{index}",
+                "ACC-NETTEST-FUNNEL",
+                f"ACC-NETTEST-PAYER{index}",
+                "transfer_in",
+                "150000.00",
+                f"2026-05-31T0{index}:00:00Z",
+            )
+            for index in range(6)
+        ]
+        transactions.append(
+            transfer(
+                "NET-OUT-1",
+                "ACC-NETTEST-FUNNEL",
+                "ACC-NETTEST-DEST0",
+                "transfer_out",
+                "860000.00",
+                "2026-05-31T09:00:00Z",
+            )
+        )
+
+        response = client.post(
+            "/api/v1/screen/rules-only",
+            json={
+                "transactions": transactions,
+                "customers": [],
+                "as_of": AS_OF.isoformat(),
+            },
+        )
+        assert response.status_code == 200
+        alerts = response.json()
+        hits = [
+            hit
+            for alert in alerts
+            if alert["account_no"] == "ACC-NETTEST-FUNNEL"
+            for hit in alert["rule_hits"]
+            if hit["rule_id"] == "R010"
+        ]
+        assert len(hits) == 1
+        evidence = hits[0]["evidence"]
+        assert evidence["distinct_payers"] == 6
+        assert evidence["distinct_destinations"] == 1
+        assert evidence["inbound_total"] == "900000.00"
+        # The *limit* travels with the finding; the size of the graph
+        # behind it travels on the run, because it grows as transactions
+        # arrive and hashed evidence must not.
+        assert "absent rather than ruled out" in evidence["graph_scope"]
+
+    def test_a_cycle_is_reported_with_its_route(self, client):
+        legs = [
+            ("CYC-1", "ACC-NETTEST-A", "ACC-NETTEST-B", "900000.00", "2026-05-29T09:00:00Z"),
+            ("CYC-2", "ACC-NETTEST-B", "ACC-NETTEST-C", "880000.00", "2026-05-30T09:00:00Z"),
+            ("CYC-3", "ACC-NETTEST-C", "ACC-NETTEST-A", "870000.00", "2026-05-31T09:00:00Z"),
+        ]
+        transactions = [
+            transfer(txn_id, source, target, "transfer_out", amount, when)
+            for txn_id, source, target, amount, when in legs
+        ]
+
+        response = client.post(
+            "/api/v1/screen/rules-only",
+            json={
+                "transactions": transactions,
+                "customers": [],
+                "as_of": AS_OF.isoformat(),
+            },
+        )
+        assert response.status_code == 200
+        hits = [
+            hit
+            for alert in response.json()
+            if alert["account_no"] == "ACC-NETTEST-A"
+            for hit in alert["rule_hits"]
+            if hit["rule_id"] == "R011"
+        ]
+        assert len(hits) == 1
+        evidence = hits[0]["evidence"]
+        assert evidence["path"] == [
+            "ACC-NETTEST-A",
+            "ACC-NETTEST-B",
+            "ACC-NETTEST-C",
+            "ACC-NETTEST-A",
+        ]
+        # Each leg carries its own transaction id, so an analyst can open
+        # the movement rather than take the diagram on trust.
+        assert [leg["txn_id"] for leg in evidence["legs"]] == ["CYC-1", "CYC-2", "CYC-3"]
+        assert evidence["search_truncated"] is False
+
+    def test_a_transfer_with_no_counterparty_account_raises_no_network_hit(self, client):
+        """And the omission is counted rather than passed over in silence."""
+        transactions = [
+            {
+                "txn_id": f"NET-NOCP-{index}",
+                "account_no": "ACC-NETTEST-NOCP",
+                "customer_id": "CUST-NETTEST",
+                "occurred_at": f"2026-05-31T0{index}:00:00Z",
+                "amount": "300000.00",
+                "txn_type": "transfer_in",
+                "counterparty_country": "BD",
+            }
+            for index in range(6)
+        ]
+
+        response = client.post(
+            "/api/v1/screen/rules-only",
+            json={
+                "transactions": transactions,
+                "customers": [],
+                "as_of": AS_OF.isoformat(),
+            },
+        )
+        assert response.status_code == 200
+        hits = [
+            hit
+            for alert in response.json()
+            for hit in alert["rule_hits"]
+            if hit["rule_id"] in {"R010", "R011"}
+        ]
+        assert hits == []
+
+    def test_a_directionless_transfer_forms_no_edge(self, client):
+        """``transfer`` states no direction, so no arrow can be drawn."""
+        transactions = [
+            transfer(
+                f"NET-DIRLESS-{index}",
+                "ACC-NETTEST-DIRLESS",
+                f"ACC-NETTEST-OTHER{index}",
+                "transfer",
+                # Untidy on purpose: a round 300,000 six times over is a
+                # round-amount pattern, and R006 would fire for a reason
+                # that has nothing to do with the graph.
+                f"3001{index}7.00",
+                f"2026-05-31T0{index}:00:00Z",
+            )
+            for index in range(6)
+        ]
+
+        response = client.post(
+            "/api/v1/screen/rules-only",
+            json={
+                "transactions": transactions,
+                "customers": [],
+                "as_of": AS_OF.isoformat(),
+            },
+        )
+        assert response.status_code == 200
+        assert response.json() == []
 
 
 # ══════════════════════════════════════════════════════════════════════

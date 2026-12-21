@@ -37,6 +37,14 @@ const MONEY_KEYS = new Set([
   "outbound_amount",
   "multiple_of",
   "min_amount",
+  // Network evidence (R010 / R011).
+  "inbound_total",
+  "outbound_total",
+  "min_flow",
+  "amount_sent",
+  "amount_returned",
+  "difference",
+  "min_hop_amount",
 ]);
 
 /** Keys holding an ISO timestamp. */
@@ -71,10 +79,29 @@ const HIDDEN_KEYS = new Set([
   "declared_monthly_income_minor",
   "transactions",
   "outflow_transactions",
+  "inbound_total_minor",
+  "outbound_total_minor",
+  "amount_sent_minor",
+  "amount_returned_minor",
 ]);
 
 /** Keys whose value is prose explaining a limitation, not a datum. */
-const NOTE_KEYS = new Set(["attribution_note", "limitation"]);
+const NOTE_KEYS = new Set(["attribution_note", "limitation", "basis"]);
+
+/**
+ * A primitive rendered as text, anything else as a stated fallback.
+ *
+ * Evidence is typed `unknown` by design — the renderer is generic so a new
+ * rule needs no frontend change — and `String(someObject)` yields
+ * "[object Object]", which is how a nested payload reads as a defect
+ * rather than as data. Narrowing here keeps that impossible.
+ */
+function asText(value: unknown, fallback = "?"): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value === null || value === undefined) return fallback;
+  return JSON.stringify(value);
+}
 
 function renderValue(key: string, value: unknown): ReactNode {
   if (value === null || value === undefined) return <span className="text-slate">—</span>;
@@ -124,12 +151,62 @@ function renderValue(key: string, value: unknown): ReactNode {
       );
     }
 
+    // The route a cycle took, as accounts in the order the money moved.
+    // Rendered as a path rather than a list because the sequence *is* the
+    // finding: A → B → C → A reads as a round trip, and three tags in a
+    // row read as three unrelated accounts.
+    if (key === "path") {
+      return (
+        <span className="flex flex-wrap items-center gap-1">
+          {value.map((item, index) => (
+            <span key={index} className="flex items-center gap-1">
+              {index > 0 ? <span className="text-slate">→</span> : null}
+              <Tag className="font-mono text-xs" style={{ margin: 0 }}>
+                {asText(item)}
+              </Tag>
+            </span>
+          ))}
+        </span>
+      );
+    }
+
+    // The legs of a cycle: one row each, from, to, amount and when. Each
+    // leg is an object, and the generic branch below would render it as
+    // "[object Object]" — which is how this renderer was found to drop
+    // every nested row it was handed.
+    if (key === "legs") {
+      return (
+        <span className="flex flex-col gap-1">
+          {value.map((item, index) => {
+            const leg = item as Record<string, unknown>;
+            return (
+              <span key={index} className="flex flex-wrap items-center gap-2 text-xs">
+                <Tag className="font-mono" style={{ margin: 0 }}>
+                  {asText(leg.from_account)}
+                </Tag>
+                <span className="text-slate">→</span>
+                <Tag className="font-mono" style={{ margin: 0 }}>
+                  {asText(leg.to_account)}
+                </Tag>
+                <span className="numeric-cell font-medium">
+                  {formatDecimalString(asText(leg.amount, "0"))}
+                </span>
+                {typeof leg.occurred_at === "string" ? (
+                  <span className="text-slate">{formatDateTime(leg.occurred_at)}</span>
+                ) : null}
+              </span>
+            );
+          })}
+        </span>
+      );
+    }
+
     const shown = value.slice(0, 12);
     return (
       <span className="flex flex-wrap items-center gap-1">
         {shown.map((item, index) => (
           <Tag key={index} className="font-mono text-xs" style={{ margin: 0 }}>
-            {String(item)}
+            {asText(item)}
           </Tag>
         ))}
         {value.length > shown.length ? (

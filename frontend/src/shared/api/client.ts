@@ -107,7 +107,7 @@ function announceSessionExpired(): void {
 // ── Request ──────────────────────────────────────────────────────────
 
 export interface RequestOptions {
-  readonly method?: "GET" | "POST" | "PATCH" | "DELETE";
+  readonly method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly body?: unknown;
   readonly query?: Record<string, string | number | boolean | readonly string[] | undefined>;
   /** From TanStack Query's `queryFn`, so a cancelled query aborts its request. */
@@ -120,9 +120,7 @@ export interface RequestOptions {
   readonly root?: boolean;
 }
 
-function buildQueryString(
-  query: RequestOptions["query"],
-): string {
+function buildQueryString(query: RequestOptions["query"]): string {
   if (!query) return "";
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -191,20 +189,26 @@ async function refreshOnce(): Promise<boolean> {
   return refreshInFlight;
 }
 
-async function execute<T>(path: string, options: RequestOptions): Promise<T> {
-  const {
-    method = "GET",
-    body,
-    query,
-    signal,
-    idempotencyKey,
-    root = false,
-  } = options;
+/**
+ * The one request path. Returns the successful `Response` unparsed.
+ *
+ * Unparsed, because the two callers want different things from it: JSON
+ * for every data call, raw bytes plus headers for a document. Everything
+ * that must happen to *every* request — the token, the single refresh and
+ * replay on a 401, the timeout, the error envelope — happens here, once.
+ */
+async function request(path: string, options: RequestOptions): Promise<Response> {
+  const { method = "GET", body, query, signal, idempotencyKey, root = false } = options;
 
   const url = `${root ? api.rootUrl(path) : api.url(path)}${buildQueryString(query)}`;
 
+  // A file upload goes as multipart, and the browser must be left to set
+  // `Content-Type` itself: the header carries a generated boundary, and
+  // one written by hand makes the server read the parts as a single blob.
+  const isMultipart = typeof FormData !== "undefined" && body instanceof FormData;
+
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined && !isMultipart) headers["Content-Type"] = "application/json";
   if (accessToken !== null) headers.Authorization = `Bearer ${accessToken}`;
   if (idempotencyKey !== undefined) headers["Idempotency-Key"] = idempotencyKey;
 
@@ -226,12 +230,10 @@ async function execute<T>(path: string, options: RequestOptions): Promise<T> {
       headers,
       credentials: "include",
       signal: timeoutController.signal,
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(body !== undefined ? { body: isMultipart ? body : JSON.stringify(body) } : {}),
     });
 
-    if (response.status === 204) return undefined as T;
-
-    if (response.ok) return (await response.json()) as T;
+    if (response.ok) return response;
 
     if (response.status === 401 && options.skipAuthRetry !== true) {
       // The access token expired mid-session. Refresh and replay once.
@@ -239,7 +241,7 @@ async function execute<T>(path: string, options: RequestOptions): Promise<T> {
       // genuinely dead session cannot spin.
       const refreshed = await refreshOnce();
       if (refreshed) {
-        return await execute<T>(path, { ...options, skipAuthRetry: true });
+        return await request(path, { ...options, skipAuthRetry: true });
       }
       announceSessionExpired();
     }
@@ -269,19 +271,105 @@ async function execute<T>(path: string, options: RequestOptions): Promise<T> {
   }
 }
 
+async function execute<T>(path: string, options: RequestOptions): Promise<T> {
+  const response = await request(path, options);
+  // 204 has no body at all; asking for JSON would throw on the empty string.
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+/** A document and the headers that describe it. */
+export interface DocumentResponse {
+  readonly blob: Blob;
+  readonly mediaType: string;
+  /** From `Content-Disposition`, or empty when the route sets none. */
+  readonly filename: string;
+  /** Every response header, for the ones only one route cares about. */
+  readonly headers: Headers;
+}
+
+/** `attachment; filename="STR-2026-000001.xml"` → `STR-2026-000001.xml`. */
+function filenameFrom(disposition: string | null): string {
+  if (disposition === null) return "";
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  return match?.[1] ?? "";
+}
+
+async function executeBinary(path: string, options: RequestOptions): Promise<DocumentResponse> {
+  const response = await request(path, options);
+  const blob = await response.blob();
+  return {
+    blob,
+    mediaType: response.headers.get("Content-Type") ?? "application/octet-stream",
+    filename: filenameFrom(response.headers.get("Content-Disposition")),
+    headers: response.headers,
+  };
+}
+
 /** The client. Feature services call these; components never do. */
 export const apiClient = {
   get: <T>(path: string, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<T> =>
     execute<T>(path, { ...options, method: "GET" }),
 
-  post: <T>(path: string, body?: unknown, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<T> =>
-    execute<T>(path, { ...options, method: "POST", body }),
+  post: <T>(
+    path: string,
+    body?: unknown,
+    options: Omit<RequestOptions, "method" | "body"> = {},
+  ): Promise<T> => execute<T>(path, { ...options, method: "POST", body }),
 
-  patch: <T>(path: string, body?: unknown, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<T> =>
-    execute<T>(path, { ...options, method: "PATCH", body }),
+  patch: <T>(
+    path: string,
+    body?: unknown,
+    options: Omit<RequestOptions, "method" | "body"> = {},
+  ): Promise<T> => execute<T>(path, { ...options, method: "PATCH", body }),
+
+  /**
+   * Replace a resource wholesale.
+   *
+   * Distinct from `patch` because the difference is semantic, not
+   * stylistic: a notification channel's configuration is submitted
+   * complete, and a partial update of it would leave the caller guessing
+   * whether an omitted key means "unchanged" or "removed". The one place
+   * where omission *does* mean "unchanged" — a secret the console cannot
+   * display — is documented on the endpoint that accepts it.
+   */
+  put: <T>(
+    path: string,
+    body?: unknown,
+    options: Omit<RequestOptions, "method" | "body"> = {},
+  ): Promise<T> => execute<T>(path, { ...options, method: "PUT", body }),
 
   delete: <T>(path: string, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<T> =>
     execute<T>(path, { ...options, method: "DELETE" }),
+
+  /**
+   * POST a file as `multipart/form-data`.
+   *
+   * Separate from `post` so a caller cannot send a `FormData` by accident
+   * and separate from a bespoke `fetch` so an upload still gets the
+   * token, the refresh-and-replay on a 401, the timeout and the typed
+   * error envelope — the four things a hand-rolled upload always lacks.
+   */
+  upload: <T>(
+    path: string,
+    form: FormData,
+    options: Omit<RequestOptions, "method" | "body"> = {},
+  ): Promise<T> => execute<T>(path, { ...options, method: "POST", body: form }),
+
+  /**
+   * Fetch a document as bytes rather than JSON.
+   *
+   * Everything else here parses the body as JSON, which a PDF is not.
+   * This goes through the same `execute` path so a download still gets
+   * the token, the refresh-and-replay on a 401, the timeout and the typed
+   * error envelope — and it returns the response's own headers, because
+   * for these routes the headers *are* part of the payload: the filename
+   * the compliance team files the document under, the checksum to check
+   * the bytes against, and whether a preview was built from the fictional
+   * sample.
+   */
+  fetchDocument: (path: string, options: RequestOptions = {}): Promise<DocumentResponse> =>
+    executeBinary(path, options),
 
   /** Explicit refresh, for restoring a session on page load. */
   refreshSession: refreshOnce,

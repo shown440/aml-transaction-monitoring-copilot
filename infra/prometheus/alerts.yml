@@ -1,0 +1,302 @@
+# ═══════════════════════════════════════════════════════════════════
+#  Alert rules.
+#
+#  Every rule here answers a question an AML operation is accountable
+#  for: is the engine still screening, is anything stuck awaiting a
+#  human, and is the system telling the truth about itself. Nothing
+#  fires on a single sample — `for:` is set on all of them, because a
+#  pager that fires on one bad scrape gets silenced and then the real
+#  outage is silent too.
+#
+#  No Alertmanager is shipped. These rules are the statement of what is
+#  worth waking somebody for; routing is a deployment's own decision.
+# ═══════════════════════════════════════════════════════════════════
+
+groups:
+  - name: availability
+    rules:
+      - alert: ApiDown
+        expr: up{job="aml-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The AML API is not answering scrapes"
+          description: >-
+            No successful scrape of {{ $labels.instance }} for two minutes.
+            While this is firing, nothing is screening transactions and no
+            filing can be approved.
+
+      - alert: MetricsGaugesStale
+        expr: >-
+          increase(aml_gauge_refresh_total{outcome="failure"}[10m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Queue gauges are being served from a stale snapshot"
+          description: >-
+            The database-backed collection has failed repeatedly, so every
+            queue depth on the dashboard is the last value that succeeded.
+            Treat the queue panels as unreliable until this clears — a
+            dashboard that is quietly frozen reads exactly like a quiet day.
+
+  - name: errors
+    rules:
+      - alert: HighServerErrorRate
+        expr: >-
+          sum(rate(aml_http_requests_total{status="5xx"}[5m]))
+            / clamp_min(sum(rate(aml_http_requests_total[5m])), 0.001)
+            > 0.05
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Over 5% of requests are failing with a server error"
+          description: >-
+            Sustained 5xx rate across all routes. An analyst's dispositions
+            and an officer's approvals are both failing silently from the
+            browser's point of view.
+
+      - alert: SlowRequests
+        expr: >-
+          histogram_quantile(
+            0.95,
+            sum by (le, route) (rate(aml_http_request_duration_seconds_bucket[5m]))
+          ) > 2
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency above two seconds on {{ $labels.route }}"
+          description: >-
+            Screening a portfolio is legitimately slow; a case list is not.
+            Check which route this is before treating it as a problem.
+
+      - alert: LoginFailureSpike
+        expr: sum(rate(aml_login_failures_total[5m])) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sustained authentication failures"
+          description: >-
+            More than one failed login per second for ten minutes. Accounts
+            lock themselves, so this is a signal about who is knocking, not
+            about whether they are getting in.
+
+  - name: aml_operations
+    rules:
+      - alert: ScreeningStopped
+        expr: >-
+          time() - max(aml_last_screening_run_timestamp_seconds) > 86400
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No screening run completed in the last 24 hours"
+          description: >-
+            Monitoring that has quietly stopped is the failure a regulator
+            asks about. The API can be perfectly healthy while this fires.
+
+      - alert: ApprovedFilingNotSent
+        expr: aml_oldest_approved_unsent_filing_age_seconds > 172800
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "An approved filing has been waiting to be sent for over 48 hours"
+          description: >-
+            This system never transmits to a regulator; a human exports the
+            document and files it. An approved filing sitting unsent is a
+            reporting deadline being consumed by nobody noticing.
+
+      - alert: ScreeningWithoutWatchlist
+        expr: aml_watchlists_screening == 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No watchlist is in force"
+          description: >-
+            R009 cannot match a name against a list it was never given, and
+            it does not fail loudly when there is none — screening simply
+            returns no sanctions hits. Every result produced while this is
+            firing was produced without sanctions screening.
+
+      - alert: RuleChangesAwaitingApproval
+        expr: aml_rule_change_requests_pending > 0
+        for: 24h
+        labels:
+          severity: info
+        annotations:
+          summary: "A threshold change has been waiting a day for a second pair of eyes"
+          description: >-
+            Maker-checker is working as designed; nobody has checked. Until
+            it is approved the engine is still running the old thresholds.
+
+      - alert: TuningRecommendationsUndecided
+        expr: aml_tuning_recommendations_open > 0
+        for: 168h
+        labels:
+          severity: info
+        annotations:
+          summary: "A threshold recommendation has gone a week without a decision"
+          description: >-
+            The system proposed a change from the analysts' own verdicts and
+            nobody has accepted or refused it. Neither outcome is wrong;
+            leaving it undecided means the evidence is going stale while the
+            rule keeps producing the alerts that prompted it.
+
+      - alert: ExemptionsAwaitingApproval
+        expr: aml_watchlist_exemptions_pending > 0
+        for: 24h
+        labels:
+          severity: info
+        annotations:
+          summary: "A watchlist exemption request is unreviewed"
+          description: >-
+            Each pending request is a name an analyst believes is a false
+            positive and that is still raising CRITICAL alerts.
+
+      - alert: LockedUserAccounts
+        expr: aml_locked_users > 0
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $value }} user account(s) locked out"
+          description: >-
+            Either somebody needs their password reset, or somebody is
+            guessing passwords. Both are worth knowing about.
+
+  # ═════════════════════════════════════════════════════════════════
+  #  Notification delivery. The failure that matters here is not a
+  #  failed POST — the outbox retries those — it is a notification
+  #  that nobody will ever receive, and a system with no destination
+  #  configured at all. Neither writes an error line anywhere.
+  # ═════════════════════════════════════════════════════════════════
+  - name: notifications
+    rules:
+      - alert: NothingIsEscalated
+        expr: aml_notification_channels_enabled == 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No notification channel is enabled"
+          description: >-
+            A CRITICAL alert, an approved filing and a staged rule change
+            all currently reach nobody except whoever opens the console.
+            This is the same shape of failure as screening without a
+            watchlist: the API is healthy and a control is absent.
+
+      - alert: NotificationsUndelivered
+        expr: aml_notification_deliveries_dead > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} notification(s) exhausted every delivery attempt"
+          description: >-
+            Somebody was meant to be told about a compliance event and was
+            not. The outbox keeps the row and the reason; fix the
+            destination, then retry it from the console.
+
+      - alert: NotificationOutboxBacklog
+        expr: aml_notification_outbox_pending > 20
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The notification outbox is not draining"
+          description: >-
+            Queued notifications are accumulating faster than the worker
+            is sending them. Either the worker is not running, delivery is
+            switched off, or every receiver is refusing.
+
+  # ── Case file storage ───────────────────────────────────────────────
+  #
+  # Documents are stored in PostgreSQL as bytea, which is the right trade
+  # at this scale and the wrong one at every scale. These two rules are
+  # where "the right trade" stops being true, stated as numbers rather
+  # than left for somebody to notice when a backup starts timing out.
+  - name: casework
+    rules:
+      - alert: CaseDocumentStorageHigh
+        expr: aml_case_attachment_bytes_stored > 2147483648
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Case documents hold {{ $value | humanize1024 }}B in the database"
+          description: >-
+            Attachments are stored in PostgreSQL alongside the cases they
+            belong to, so this is table size, backup size and restore time
+            at once. Past a couple of gigabytes the trade that made bytea
+            the right choice — one consistency boundary, one backup — no
+            longer pays for itself, and the documents belong in an object
+            store with the row pointing at them.
+
+      - alert: CaseDocumentsNeverRead
+        expr: >-
+          increase(aml_case_documents_total{action="added"}[7d]) > 20
+          and increase(aml_case_documents_total{action="downloaded"}[7d]) == 0
+        for: 1h
+        labels:
+          severity: info
+        annotations:
+          summary: "Case documents are being filed and never read"
+          description: >-
+            Twenty documents were attached this week and none was opened.
+            Either the evidence is being collected for its own sake, or
+            the download path is broken for the people who need it — and
+            the second is invisible from everywhere else.
+
+  # ── Regulator correspondence ────────────────────────────────────────
+  #
+  # The failure these cover is the one a submission-only workflow cannot
+  # see: a report that was sent and ignored looks exactly like a report
+  # that was sent and accepted.
+  - name: acknowledgement
+    rules:
+      - alert: FilingAcknowledgementOverdue
+        # 5 days, matching the default FILING_ACK_SLA_DAYS. The deadline
+        # is also stored per filing, so this rule is the operator's view
+        # of the same fact rather than a second definition of it.
+        expr: aml_oldest_unacknowledged_filing_age_seconds > 432000
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "A filing has been unacknowledged for {{ $value | humanizeDuration }}"
+          description: >-
+            A report was transmitted and the regulator has not confirmed
+            receipt. Until they do, the institution has no evidence the
+            obligation was met — and an unanswered filing produces no
+            traffic, no error and no log line of its own.
+
+      - alert: FilingRejectedByRegulator
+        expr: aml_filings_by_acknowledgement_state{state="rejected"} > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} filing(s) refused by the regulator"
+          description: >-
+            The report was transmitted and refused, so the obligation is
+            open while the record says it was reported. A refused filing
+            is re-filed as a new report; this fires until the refused one
+            is dealt with.
+
+      - alert: FilingQueryUnanswered
+        expr: aml_filings_by_acknowledgement_state{state="queried"} > 0
+        for: 24h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} regulator quer(ies) outstanding for over a day"
+          description: >-
+            The regulator asked for more information about a filing. A
+            query is ordinary correspondence, but it is an open
+            obligation, and it must not sit behind "acknowledged, done".

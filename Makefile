@@ -36,6 +36,12 @@ env: ## Copy every .env.example → .env (never overwrites an existing file)
 secret: ## Print a fresh 64-char JWT_SECRET_KEY to paste into backend/.env
 	@python3 -c "import secrets; print('JWT_SECRET_KEY=' + secrets.token_urlsafe(48))"
 
+.PHONY: notify-key
+notify-key: ## Print a fresh NOTIFICATIONS_SECRET_KEY for backend/.env
+	@cd $(BE) && PY=$$([ -x .venv/bin/python ] && echo .venv/bin/python || echo python3) \
+	  && $$PY -c "from cryptography.fernet import Fernet; print('NOTIFICATIONS_SECRET_KEY=' + Fernet.generate_key().decode())" \
+	  || echo "cryptography is not installed here. Run 'make install', or generate the key in the api container: docker compose exec api make notify-key"
+
 .PHONY: install
 install: env ## Install backend + frontend dependencies for bare-metal dev
 	cd $(BE) && python3 -m venv .venv \
@@ -44,10 +50,13 @@ install: env ## Install backend + frontend dependencies for bare-metal dev
 
 # ── Run (Docker) ──────────────────────────────────────────────────
 .PHONY: up
-up: env ## Start the stack (postgres, redis, api, worker, web) + migrate
+up: env ## Start the stack (postgres, redis, api, worker, web, prometheus, grafana, mailhog)
 	$(COMPOSE) up -d --build
-	@echo "API  → http://localhost:$${API_HOST_PORT:-8000}/docs"
-	@echo "Web  → http://localhost:$${WEB_HOST_PORT:-5173}"
+	@echo "API      → http://localhost:$${API_HOST_PORT:-8000}/docs"
+	@echo "Web      → http://localhost:$${WEB_HOST_PORT:-5173}"
+	@echo "Grafana  → http://localhost:$${GRAFANA_HOST_PORT:-3001}  (read-only without a login)"
+	@echo "Targets  → http://localhost:$${PROMETHEUS_HOST_PORT:-9090}/targets"
+	@echo "Mail     → http://localhost:$${MAILHOG_UI_PORT:-8025}  (every test email lands here)"
 
 .PHONY: up-llm
 up-llm: env ## Start the stack plus a local Ollama model server ($0 LLM)
@@ -64,6 +73,16 @@ reset: ## Stop the stack and DROP all volumes — destroys the database
 .PHONY: logs
 logs: ## Tail api + worker logs
 	$(COMPOSE) logs -f api worker
+
+.PHONY: metrics
+metrics: ## Print the raw exposition the scraper sees (needs the api container up)
+	@curl -sf $${METRICS_TOKEN:+-H "Authorization: Bearer $$METRICS_TOKEN"} \
+		http://localhost:$${API_HOST_PORT:-8000}/metrics \
+		|| echo "No exposition. Is the api container up, and is METRICS_ENABLED=true?"
+
+.PHONY: alert-rules
+alert-rules: ## Check the Prometheus alert rules parse (uses the running prometheus)
+	$(COMPOSE) exec prometheus promtool check rules /etc/prometheus/alerts.yml
 
 .PHONY: sh
 sh: ## Shell into the running api container

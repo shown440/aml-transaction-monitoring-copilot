@@ -24,6 +24,7 @@ from src.alerts.narrative import NarrativeService
 from src.constants import RiskLevel, Typology
 from src.exceptions import LLMUnavailableError
 from src.llm.client import CompletionRequest
+from src.screening.rules.registry import rule_ids
 from src.screening.schemas import AlertOut, RuleHit
 from src.screening.typology import TYPOLOGY_PRECEDENCE, from_rule_hits, is_valid_for_hits
 
@@ -380,9 +381,14 @@ class TestDeterministicTypology:
         assert from_rule_hits(hits) is Typology.STRUCTURING
 
     def test_precedence_covers_every_rule(self):
-        """A rule missing from the table would silently get no typology."""
+        """A rule missing from the table would silently get no typology.
+
+        Read from the registry rather than written out here: a hard-coded
+        list makes adding a rule fail this test for the wrong reason — the
+        defect is a rule with no typology, not a list nobody updated.
+        """
         covered = {rule_id for rule_id, _ in TYPOLOGY_PRECEDENCE}
-        assert covered == {"R001", "R002", "R003", "R004", "R005", "R006", "R007"}
+        assert covered == set(rule_ids())
 
     def test_validation_accepts_a_supported_label(self):
         hits = [

@@ -71,15 +71,19 @@ Pure function of (transactions, profile, settings, `as_of`).
 | **R005** | `len(day_bucket) > limit` | Strictly greater — a day *at* the limit is within policy. |
 | **R006** | `Decimal % multiple == 0` | `500000.0 % 100000.0` is not reliably `0.0` in float. |
 | **R007** | `turnover / (income × months) >= 10` | **Silent when income is 0.** Unknown ≠ zero, or every incomplete KYC record becomes an infinite mismatch. |
+| **R008** | `is_pep and cash_in_window >= floor` | **Two conditions, both required.** PEP status alone would flag every official on their salary credit, and a control that fires on everyone is one an analyst learns to clear unread. A missing KYC record reads as *unknown*, never as "not a PEP". |
+| **R009** | `jaro_winkler` over aligned tokens `>= 0.8800` | **Aligned over the longer name.** Aligning over the shorter one lets `"Karim"` score `1.0000` against `"Karim Rahman Chowdhury"`, which makes every single-token name match everybody. Silent when no list is in force — an unconsulted list is unknown, not clean. |
+| **R010** | fan-in count, `inflow >= floor`, `outflow × 100 >= inflow × ratio_pct`, fan-out count | **Four conditions, all required.** Fan-in alone describes a salary account; high outflow alone describes a current account. The shape is the conjunction. The outflow share is cross-multiplied, for the same reason as R004. |
+| **R011** | bounded DFS, hops ≤ max, legs strictly increasing in time, `|returned - sent| <= sent × tolerance` | **Time order is a condition, not a detail.** A → B → C → A with the legs out of sequence is three unrelated transfers, not a round trip. The search has a path ceiling and reports `search_truncated` when it hits one — *we stopped looking*, never *there was nothing more*. |
 
 > **Interview line:** "Every threshold has three tests: at the value, one
 > **paisa** below, one above. One *taka* below would pass even with floats."
 
-**Proof:** `backend/tests/unit/test_rules.py` — 76 tests, all boundaries.
+**Proof:** `backend/tests/unit/test_rules.py` — 98 tests, all boundaries.
 
 ### The DRY move that matters
 
-`RuleContext.build()` sorts and buckets the account **once**. Seven
+`RuleContext.build()` sorts and buckets the account **once**. Nine
 rules read the same views, so "cash" and "a day" cannot mean two different
 things in two rules.
 
@@ -194,16 +198,16 @@ tamper-*evident*, never tamper-proof.
 
 **📁 `backend/src/aml_copilot/services/screening.py`**
 
-| Strategy | Model calls (16,702 txns) |
+| Strategy | Model calls (16,689 txns) |
 |---|---|
-| One call per transaction | 16,702 |
+| One call per transaction | 16,689 |
 | One call per alert | 105 |
 | **HIGH+ alerts only** | **61** |
 
-**= 99.63% fewer calls.** Measured, printed on every run as
+**= 99.68% fewer calls.** Measured, printed on every run as
 `llm_calls_avoided`.
 
-The rule path costs nothing per transaction (**513,492 txn/sec**), so
+The rule path costs nothing per transaction (**171,087 txn/sec**), so
 the expensive component scales with *findings*, not volume. That is what makes
 this deployable at a bank's transaction rate at all.
 
@@ -288,6 +292,14 @@ the anti-hallucination control   backend/.../services/guardrail.py
 degradation paths                backend/.../services/narrative.py
 the cost saving                  backend/.../services/screening.py
 DB constraints & controls        backend/alembic/versions/0001_*.py
+who paid whom                    backend/src/network/graph.py
+a bounded graph search           backend/.../rules/r011_circular_funds.py
+tuning a threshold from verdicts backend/src/tuning/recommender.py
+telling somebody, durably        backend/src/notifications/dispatcher.py
+a file you did not write         backend/src/casework/upload.py
+a deadline nobody answered       backend/src/filing/acknowledgement.py
+what a dashboard would show      backend/src/observability/metrics.py
+what is worth paging for         infra/prometheus/alerts.yml
 boundary tests                   backend/tests/unit/test_rules.py
 DB-level controls, proven        backend/tests/integration/test_persistence.py
 frontend money contract          frontend/src/shared/utils/money.ts
@@ -308,7 +320,7 @@ would use ML to **prioritise** the queue, not to replace the rules.
 **Q: How do you know the rules work?**
 The generator plants labelled typologies **and** boundary-adjacent benign
 accounts, so precision and recall are measured, not asserted. `make bench`
-prints them. Recall 1.000, precision 0.966 — and precision is not 1.000
+prints them. Recall 1.000, precision 0.9623 — and precision is not 1.000
 *because* the near-miss accounts make it a real number.
 
 **Q: How did you handle hallucination?**
@@ -335,8 +347,8 @@ are real and reproducible. I claim nothing about production deployment.
 | ❌ Never say | ✅ Say instead |
 |---|---|
 | "Deployed at my bank" | "Portfolio project; domain modelling from my AML work" |
-| "Processes 1M txns daily in production" | "513,492 txn/sec measured on my laptop — script included" |
-| "99% accurate" | "Recall 1.000, precision 0.966 against injected synthetic typologies — with the limits of synthetic data" |
+| "Processes 1M txns daily in production" | "171,087 txn/sec measured on my laptop — script included" |
+| "99% accurate" | "Recall 1.000, precision 0.9623 against injected synthetic typologies — with the limits of synthetic data" |
 | "Used by compliance teams" | "Designed around the CTR/STR workflow I know from practice" |
 
 One exposed exaggeration destroys the credibility of every project you

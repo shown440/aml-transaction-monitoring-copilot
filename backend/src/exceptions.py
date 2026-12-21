@@ -195,7 +195,16 @@ class RateLimitExceededError(AppError):
 
 
 class ConfigurationError(AppError):
-    """A setting is missing or contradictory. Raised at startup only."""
+    """A setting is missing or contradictory.
+
+    Raised at startup, and on the one path where a setting is only needed
+    once a request asks for it: reading or writing an encrypted
+    notification-channel secret needs ``NOTIFICATIONS_SECRET_KEY``, and a
+    deployment that never configures a channel never needs the key at all.
+    Refusing that request with a configuration error — rather than a
+    validation error about the channel — points the reader at the
+    environment, which is where the fix is.
+    """
 
     code = "configuration_error"
     status = HTTPStatus.INTERNAL_SERVER_ERROR

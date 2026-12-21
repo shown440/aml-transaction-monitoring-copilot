@@ -38,17 +38,42 @@ __all__ = ["TYPOLOGY_PRECEDENCE", "from_rule_hits", "is_valid_for_hits"]
 #: Rule id → typology, most specific first. The first match wins.
 #:
 #: Order rationale, highest to lowest:
+#:   R009 sanctions match   — a name on a list the institution is legally
+#:                            forbidden to transact with. It outranks
+#:                            every behavioural finding because it is not
+#:                            a behaviour: the obligation attaches to the
+#:                            identity, and an analyst must see it first
+#:                            whatever else the account did
+#:   R011 circular funds    — money that left and came back through other
+#:                            accounts. A named mechanism with a route
+#:                            attached, and there is no commercial reason
+#:                            for a round trip, so it outranks every
+#:                            single-account behaviour
 #:   R002 structuring       — intent to evade; the most specific finding
+#:   R010 funnel account    — a named *role* in a network: many payers in,
+#:                            one or two destinations out. More specific
+#:                            than pass-through, because it says what the
+#:                            account is for rather than how fast money
+#:                            moved through it
 #:   R004 pass-through      — layering behaviour; a defined stage
 #:   R003 jurisdiction      — a named external risk factor
+#:   R008 PEP exposure      — a named relationship risk factor; it says
+#:                            *who* the money belongs to, which is a
+#:                            sharper investigative lead than a profile
+#:                            inconsistency but a weaker one than a named
+#:                            evasion mechanism
 #:   R007 income mismatch   — a profile inconsistency to resolve
 #:   R005 velocity          — behavioural anomaly, no mechanism implied
 #:   R006 round amounts     — corroborating only; never a headline
 #:   R001 threshold breach  — least specific; often just a reporting fact
 TYPOLOGY_PRECEDENCE: Sequence[tuple[str, Typology]] = (
+    ("R009", Typology.SANCTIONS_MATCH),
+    ("R011", Typology.CIRCULAR_FUNDS),
     ("R002", Typology.STRUCTURING),
+    ("R010", Typology.LAYERING_NETWORK),
     ("R004", Typology.RAPID_MOVEMENT),
     ("R003", Typology.HIGH_RISK_JURISDICTION),
+    ("R008", Typology.PEP_EXPOSURE),
     ("R007", Typology.INCOME_MISMATCH),
     ("R005", Typology.VELOCITY_SPIKE),
     ("R006", Typology.ROUND_AMOUNT),

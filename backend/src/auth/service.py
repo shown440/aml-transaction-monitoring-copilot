@@ -46,6 +46,7 @@ from src.common.clock import utc_now
 from src.common.logging import get_logger
 from src.config import Settings
 from src.exceptions import AuthenticationError, RateLimitExceededError
+from src.observability import record_login_failure
 
 log = get_logger(__name__)
 
@@ -136,10 +137,18 @@ class AuthService:
         result = AuthResult(
             user=user,
             access=issue_access_token(
-                subject=user.id, role=user.role, session_id=session_id, settings=self._settings
+                subject=user.id,
+                role=user.role,
+                session_id=session_id,
+                settings=self._settings,
+                password_epoch=user.password_changed_at,
             ),
             refresh=issue_refresh_token(
-                subject=user.id, role=user.role, session_id=session_id, settings=self._settings
+                subject=user.id,
+                role=user.role,
+                session_id=session_id,
+                settings=self._settings,
+                password_epoch=user.password_changed_at,
             ),
             session_id=session_id,
         )
@@ -208,12 +217,14 @@ class AuthService:
                 role=user.role,
                 session_id=claims.session_id,
                 settings=self._settings,
+                password_epoch=user.password_changed_at,
             ),
             refresh=issue_refresh_token(
                 subject=user.id,
                 role=user.role,
                 session_id=claims.session_id,
                 settings=self._settings,
+                password_epoch=user.password_changed_at,
             ),
             session_id=claims.session_id,
         )
@@ -303,6 +314,10 @@ class AuthService:
         claimed email as an attributed fact would let anyone forge audit
         entries against another user's name.
         """
+        # The reason is a closed vocabulary set by the call sites in this
+        # module, so it is safe as a metric label; the email never is, and
+        # is not passed on.
+        record_login_failure(reason=reason)
         await self._audit.record(
             action=AuditAction.LOGIN_FAILED,
             entity_type="user",

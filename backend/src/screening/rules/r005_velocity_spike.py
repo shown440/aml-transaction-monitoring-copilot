@@ -25,10 +25,21 @@ means.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from src.common.money import to_minor, total
 from src.config import Settings
 from src.constants import RiskLevel, Typology
-from src.screening.rules.base import Rule, RuleContext, truncate_list
+from src.screening.rules.base import (
+    Comparison,
+    ParamDirection,
+    ParamKind,
+    ParamSpec,
+    Rule,
+    RuleContext,
+    TuningObservation,
+    truncate_list,
+)
 from src.screening.rules.registry import register_rule
 from src.screening.schemas import RuleHit
 
@@ -43,6 +54,36 @@ class VelocitySpikeRule(Rule):
     description = (
         "Transaction count on a single day exceeding the configured limit, regardless "
         "of amount — the signature of an account used to fan funds in or out."
+    )
+    template_id = "velocity_spike"
+    parameters_spec = (
+        ParamSpec(
+            name="velocity_max_txn_per_day",
+            label="Transactions per day before firing",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal(1),
+            maximum=Decimal(10000),
+            unit="transactions/day",
+        ),
+        ParamSpec(
+            name="velocity_score",
+            label="Score contribution",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(0),
+            maximum=Decimal(100),
+            unit="points",
+        ),
+    )
+
+    tuning_observations = (
+        TuningObservation(
+            parameter="velocity_max_txn_per_day",
+            evidence_key="txn_count",
+            comparison=Comparison.ABOVE,
+            label="transactions on the busiest day",
+        ),
     )
 
     def score(self, settings: Settings) -> int:

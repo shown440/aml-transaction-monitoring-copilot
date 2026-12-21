@@ -35,13 +35,20 @@ Design decisions
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from src.common.clock import hours
 from src.common.money import to_minor, total
 from src.config import Settings
 from src.constants import RiskLevel, Typology
 from src.screening.rules.base import (
+    Comparison,
+    ParamDirection,
+    ParamKind,
+    ParamSpec,
     Rule,
     RuleContext,
+    TuningObservation,
     evidence_amounts,
     hours_between,
     truncate_list,
@@ -60,6 +67,56 @@ class StructuringRule(Rule):
     description = (
         "Multiple cash transactions sized just below the reporting threshold inside a "
         "sliding time window — individually unreportable, collectively evasive."
+    )
+    template_id = "structuring"
+    parameters_spec = (
+        ParamSpec(
+            name="structuring_window_hours",
+            label="Sliding window",
+            kind=ParamKind.HOURS,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(1),
+            maximum=Decimal(720),
+            unit="hours",
+            help_text="A shorter window catches fewer split-deposit patterns.",
+        ),
+        ParamSpec(
+            name="structuring_min_count",
+            label="Minimum transactions in the window",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal(2),
+            maximum=Decimal(100),
+            unit="transactions",
+        ),
+        ParamSpec(
+            name="structuring_band_pct",
+            label="Band below the threshold",
+            kind=ParamKind.RATIO,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal("0.01"),
+            maximum=Decimal("0.99"),
+            unit="ratio",
+            help_text="0.20 means amounts from 80% of the threshold up to it.",
+        ),
+        ParamSpec(
+            name="structuring_score",
+            label="Score contribution",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(0),
+            maximum=Decimal(100),
+            unit="points",
+        ),
+    )
+
+    tuning_observations = (
+        TuningObservation(
+            parameter="structuring_min_count",
+            evidence_key="txn_count",
+            comparison=Comparison.AT_OR_ABOVE,
+            label="how many transactions fell in the band",
+        ),
     )
 
     def score(self, settings: Settings) -> int:

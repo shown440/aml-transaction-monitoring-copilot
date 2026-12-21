@@ -14,7 +14,9 @@ rather than relying on reviewers to notice.
 
 from __future__ import annotations
 
+from asyncio import shield
 from collections.abc import AsyncIterator
+from contextlib import suppress
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any
@@ -145,6 +147,34 @@ def uuid_pk() -> Mapped[str]:
 log = get_logger(__name__)
 
 
+def connect_args_for(settings: Settings, *, for_worker: bool = False) -> dict[str, Any]:
+    """Driver-level connection arguments, separated so they are testable.
+
+    These are the guard rails PostgreSQL enforces regardless of what the
+    application code does, which makes them worth asserting on directly
+    rather than inferring from engine internals.
+    """
+    return {
+        "server_settings": {
+            "application_name": "aml-copilot-worker" if for_worker else "aml-copilot-api",
+            "statement_timeout": str(settings.db_statement_timeout_ms),
+            # Fail fast on lock contention instead of blocking a request
+            # thread behind someone else's long transaction.
+            "lock_timeout": "5000",
+            # Backstop for an abandoned transaction; see the setting's
+            # comment in config.py. Application-side rollback covers the
+            # paths the application controls — a process killed outright
+            # controls nothing, so the server enforces this one.
+            "idle_in_transaction_session_timeout": str(settings.db_idle_in_transaction_timeout_ms),
+            "search_path": f"{settings.postgres_schema},public",
+        },
+        # Server-side prepared statements break through transaction-pooling
+        # proxies such as PgBouncer, which a deployment may put in front of
+        # this service without telling the application.
+        "statement_cache_size": 0,
+    }
+
+
 def build_engine(settings: Settings, *, for_worker: bool = False) -> AsyncEngine:
     """Create the async engine.
 
@@ -153,20 +183,7 @@ def build_engine(settings: Settings, *, for_worker: bool = False) -> AsyncEngine
     that both believe they own it — which surfaces as corrupted result
     sets rather than as a clean error.
     """
-    connect_args: dict[str, Any] = {
-        "server_settings": {
-            "application_name": "aml-copilot-worker" if for_worker else "aml-copilot-api",
-            "statement_timeout": str(settings.db_statement_timeout_ms),
-            # Fail fast on lock contention instead of blocking a request
-            # thread behind someone else's long transaction.
-            "lock_timeout": "5000",
-            "search_path": f"{settings.postgres_schema},public",
-        },
-        # Server-side prepared statements break through transaction-pooling
-        # proxies such as PgBouncer, which a deployment may put in front of
-        # this service without telling the application.
-        "statement_cache_size": 0,
-    }
+    connect_args = connect_args_for(settings, for_worker=for_worker)
 
     if for_worker:
         return create_async_engine(
@@ -221,8 +238,23 @@ async def session_scope(
         # must not leave the writes that preceded it in the same handler.
         await session.rollback()
         raise
+    except BaseException:
+        # Cancellation is the path that actually leaks. ``CancelledError``
+        # derives from ``BaseException``, so a client that disconnects
+        # mid-request skipped both branches above: nothing committed,
+        # nothing rolled back, and the transaction stayed open on the
+        # server holding its locks. One such backend blocked a migration
+        # for a day in this project's own stack.
+        #
+        # The rollback is shielded because the task is already being
+        # cancelled — an unshielded ``await`` here would be cancelled at
+        # once and leave the transaction exactly as open as before.
+        with suppress(Exception):
+            await shield(session.rollback())
+        raise
     finally:
-        await session.close()
+        with suppress(Exception):
+            await shield(session.close())
 
 
 async def check_connectivity(engine: AsyncEngine) -> bool:

@@ -20,6 +20,8 @@ from starlette.types import ASGIApp
 from src.common.logging import actor_id_ctx, get_logger, request_id_ctx
 from src.config import Settings
 from src.constants import REQUEST_ID_HEADER
+from src.observability.constants import UNMATCHED_ROUTE
+from src.observability.metrics import active_metrics, record_http_request
 
 log = get_logger(__name__)
 
@@ -29,6 +31,12 @@ Handler = Callable[[Request], Awaitable[Response]]
 #: every few seconds would otherwise be most of the log volume and would
 #: push real traffic out of any retention window.
 _QUIET_PATHS = frozenset({"/health", "/health/live", "/health/ready", "/metrics", "/favicon.ico"})
+
+#: Paths left out of the HTTP metrics. The scrape endpoint measures the
+#: application, so measuring the scrape would make request volume a graph
+#: of Prometheus' own polling; the probes are excluded for the same reason
+#: they are excluded from the access log.
+_METRICS_EXEMPT_PATHS = _QUIET_PATHS
 
 
 class CorrelationMiddleware(BaseHTTPMiddleware):
@@ -76,6 +84,89 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
         )
         response.headers["X-Response-Time-Ms"] = f"{duration_ms:.1f}"
         return response
+
+
+class MetricsMiddleware(BaseHTTPMiddleware):
+    """Count requests and time them, labelled by route template.
+
+    The label has to be the template — ``/api/v1/alerts/{alert_id}`` —
+    and not the resolved path, or every alert anybody opens becomes its
+    own time series and the endpoint eventually costs more than the
+    service it measures. Starlette puts the matched route in the scope,
+    so the template is read from there after the handler returns; a
+    request that matched nothing is labelled once, as ``<unmatched>``,
+    which is also what a path scanner collapses into.
+
+    The scrape endpoint itself is skipped. Counting a scrape makes the
+    graph of request volume a graph of its own monitoring.
+    """
+
+    async def dispatch(self, request: Request, call_next: Handler) -> Response:
+        if request.url.path in _METRICS_EXEMPT_PATHS:
+            return await call_next(request)
+
+        in_flight = active_metrics().http_in_flight
+        in_flight.inc()
+        began = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            # An unhandled exception still happened to a request, and a
+            # 5xx that never reaches the counter is the one a dashboard
+            # most needs. The exception handlers turn this into a
+            # response; the metric records what the client will see.
+            record_http_request(
+                method=request.method,
+                route=_route_template(request),
+                status_code=500,
+                duration=time.perf_counter() - began,
+            )
+            raise
+        finally:
+            in_flight.dec()
+
+        record_http_request(
+            method=request.method,
+            route=_route_template(request),
+            status_code=response.status_code,
+            duration=time.perf_counter() - began,
+        )
+        return response
+
+
+def _route_template(request: Request) -> str:
+    """The matched route's full path pattern, or the unmatched sentinel.
+
+    Starlette puts the matched route in the scope, but when routers are
+    included under a prefix the route object carries only its own
+    relative pattern (``/alerts/{alert_id}``), not the mounted one. A
+    label of ``/alerts/{alert_id}`` would then collide with any other
+    router that happens to declare the same tail, and no dashboard query
+    could tell the two apart.
+
+    The mounted prefix is recovered from the request path rather than
+    from the router's internals: the route's pattern is by construction
+    the tail of the path that matched it, so the leading segments of the
+    concrete path that the pattern does not account for are the prefix.
+    That holds whatever the framework names its private attributes. If
+    the segment counts do not line up - a converter that swallows
+    slashes would do it - the relative pattern is used unchanged, which
+    is a less precise label but never a wrong one.
+    """
+    route = request.scope.get("route")
+    pattern = getattr(route, "path", None)
+    if not isinstance(pattern, str):
+        return UNMATCHED_ROUTE
+
+    concrete = request.scope.get("path")
+    if not isinstance(concrete, str):
+        return pattern
+
+    pattern_depth = pattern.count("/")
+    prefix_segments = concrete.split("/")[: -pattern_depth or None]
+    if pattern_depth == 0 or len(prefix_segments) + pattern_depth != concrete.count("/") + 1:
+        return pattern
+    return "/".join(prefix_segments) + pattern
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -134,4 +225,8 @@ def register_middleware(app: FastAPI, settings: Settings) -> None:
     """
     app.add_middleware(SecurityHeadersMiddleware, settings=settings)
     app.add_middleware(AccessLogMiddleware)
+    # Inside the access log, outside correlation: a request counted here
+    # has already been timed by the same clock the log line reports, and
+    # the duration the histogram sees is the one the client experienced.
+    app.add_middleware(MetricsMiddleware)
     app.add_middleware(CorrelationMiddleware)

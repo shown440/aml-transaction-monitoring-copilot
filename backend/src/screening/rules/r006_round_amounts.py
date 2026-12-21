@@ -25,12 +25,19 @@ Exact decimal modulo is the only way this test means what it says.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from src.common.money import is_multiple_of, to_minor, total
 from src.config import Settings
 from src.constants import RiskLevel, Typology
 from src.screening.rules.base import (
+    Comparison,
+    ParamDirection,
+    ParamKind,
+    ParamSpec,
     Rule,
     RuleContext,
+    TuningObservation,
     evidence_amounts,
     percentage,
     truncate_list,
@@ -49,6 +56,55 @@ class RoundAmountRule(Rule):
     description = (
         "Several large transactions at exact round multiples. A corroborating signal: "
         "scored LOW so it strengthens another finding rather than standing alone."
+    )
+    template_id = "round_amounts"
+    parameters_spec = (
+        ParamSpec(
+            name="round_amount_min",
+            label="Minimum amount considered",
+            kind=ParamKind.MONEY,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal("1000.00"),
+            maximum=Decimal("1000000000.00"),
+            unit="currency",
+        ),
+        ParamSpec(
+            name="round_amount_multiple",
+            label="Round multiple",
+            kind=ParamKind.MONEY,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal("100.00"),
+            maximum=Decimal("1000000000.00"),
+            unit="currency",
+            help_text="An amount is round when it divides exactly by this.",
+        ),
+        ParamSpec(
+            name="round_amount_min_count",
+            label="How many round amounts",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal(2),
+            maximum=Decimal(100),
+            unit="transactions",
+        ),
+        ParamSpec(
+            name="round_amount_score",
+            label="Score contribution",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(0),
+            maximum=Decimal(100),
+            unit="points",
+        ),
+    )
+
+    tuning_observations = (
+        TuningObservation(
+            parameter="round_amount_min_count",
+            evidence_key="count",
+            comparison=Comparison.AT_OR_ABOVE,
+            label="how many round amounts were found",
+        ),
     )
 
     def score(self, settings: Settings) -> int:

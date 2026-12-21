@@ -54,6 +54,7 @@ from src.llm.prompts.narrative import (
     build_system_prompt,
     render_evidence_block,
 )
+from src.observability import record_guardrail, record_narrative
 from src.screening.schemas import AlertOut
 from src.screening.typology import from_rule_hits, is_valid_for_hits
 
@@ -90,14 +91,42 @@ class NarrativeService:
         Never raises on a model failure. The worst outcome is a template
         narrative with ``status=FALLBACK``, which the UI labels so an
         analyst always knows which they are reading.
+
+        Every exit from this method is counted, in one place at the end
+        rather than at each ``return``: the outcomes that matter — a cache
+        hit, a guardrail rejection, a template fallback — are exactly the
+        ones a scattered counter would miss on the path somebody added
+        later.
         """
         started = time.perf_counter()
+        provider_name = self.provider.name if self.provider is not None else "none"
 
+        # The cache read happens here rather than in `_generate` so a hit
+        # is reported as a hit. Counting it by the cached narrative's
+        # status would file it under `generated` and make the cache — the
+        # largest cost control in the system — invisible in the metrics.
         if use_cache and self.cache is not None:
             cached = await self.cache.get(alert.evidence_hash)
             if cached is not None:
                 log.debug("narrative cache hit", alert_id=alert.alert_id)
+                record_narrative(
+                    provider=provider_name,
+                    outcome="cache_hit",
+                    duration=time.perf_counter() - started,
+                )
                 return cached
+
+        narrative = await self._generate(alert)
+        record_narrative(
+            provider=provider_name,
+            outcome=narrative.status.value,
+            duration=time.perf_counter() - started,
+        )
+        return narrative
+
+    async def _generate(self, alert: AlertOut) -> NarrativeOut:
+        """The generation itself. See ``generate`` for the contract."""
+        started = time.perf_counter()
 
         if not self.is_llm_available:
             return self._template(alert, started, reason="llm_disabled")
@@ -208,6 +237,8 @@ class NarrativeService:
             hits=list(alert.rule_hits),
             enabled=self.settings.narrative_guardrail_enabled,
         )
+
+        record_guardrail(passed=verdict.passed)
 
         if not verdict.passed:
             template = self._template(alert, started, reason="guardrail_rejected")
