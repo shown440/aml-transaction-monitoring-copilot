@@ -7,7 +7,7 @@ cost being accepted. A decision record with no cost section is marketing.
 
 ## ADR-001 · The LLM is excluded from the decision path
 
-**Decision.** Seven deterministic rules produce every alert. The model
+**Decision.** Eleven deterministic rules produce every alert. The model
 receives an alert that has already been raised and drafts prose about it. It is
 never asked whether activity is suspicious.
 
@@ -247,3 +247,602 @@ handled should be a compile error, not a blank cell in a compliance queue.
 disagree with the strict settings (antd's `Select` wants `string | null`, never
 `undefined`). Those are normalised at the call site rather than loosening the
 compiler.
+
+
+---
+
+## ADR-013 · Watchlists are uploaded and versioned, never fetched live
+
+**Decision.** An administrator uploads a list file (CSV, OFAC SDN XML or UN
+consolidated XML); a compliance officer who is not the uploader activates it.
+Each version carries a validity interval, and screening resolves whichever
+version was in force at the run's `as_of`.
+
+**Rejected.** Fetching the published lists directly from OFAC, the UN and the
+EU on a schedule.
+
+**Why.** Three reasons, in order of weight. Redistributing a published
+sanctions list inside a public repository is a licensing and data-protection
+question, not an engineering one. A build that depends on a publisher's URL
+breaks without a code change the first time that URL moves, and it breaks in
+CI, where nobody is watching the list. And a fetched list has no human in the
+loop: the diff that says "this file removes four hundred names" is the control
+that catches a truncated download, and it only works if somebody reads it
+before the file goes into force.
+
+Resolving by time rather than by a `status` column is what lets `verify_alert`
+reproduce an `evidence_hash` that names a list version. Screening last month's
+alert against today's list would disagree with the stored evidence while both
+answers were correct.
+
+**Cost accepted.** The lists are only as current as the last upload, and
+nothing in the system knows a publisher has released a new file. An operational
+calendar carries that, not the code. The demonstration list is ten fictional
+entries so the feature can be exercised end to end without shipping anybody's
+real data.
+
+---
+
+## ADR-014 · A documented phonetic key, not Soundex or Double Metaphone
+
+**Decision.** A short transliteration-tolerant key — digraph folding, vowels
+dropped after the first character, runs collapsed — defined by a table in
+`constants.py`, used only to *block* candidates before Jaro-Winkler scores
+them.
+
+**Rejected.** Soundex, Double Metaphone, or an embedding-based name matcher.
+
+**Why.** Soundex and Double Metaphone are tuned for Anglo-European surnames.
+Neither knows that `ph` and `f` are the same sound in a Bengali
+transliteration, and both collapse distinctions that matter here. An
+embedding-based matcher would score better on paper and could not answer the
+question that decides whether an alert survives review: *why* are these two
+names the same? A key an auditor can read off a table can be defended; a
+vector cannot.
+
+**Cost accepted.** The key is ours, so it has no published evaluation behind
+it. It is covered by unit tests over real transliteration families and it is
+used only for blocking — a wrong key costs recall on a candidate pair, never a
+wrong score — but "we wrote our own phonetic algorithm" is a claim that has to
+be justified in a review, and it is justified here rather than assumed.
+
+
+---
+
+## ADR-015 · A produced filing document is stored once and never re-rendered
+
+**Decision.** The first export of a (filing, format) renders the document,
+stores the bytes with their SHA-256 and records the template version that
+produced them. Every later request for that format returns those stored
+bytes.
+
+**Rejected.** Rendering on demand each time, which is simpler and needs no
+`filing_exports` table at all.
+
+**Why.** The regulator holds the first document. "We re-rendered it and it
+looked the same" is a different statement from "this is what we sent", and
+only the second one survives a question about a filing from last quarter —
+a template version, a narrative or a rounding rule can all change underneath
+an on-demand renderer. Storing the bytes also makes the checksum meaningful:
+the download route carries it, and the console refuses to save a file whose
+bytes disagree with the record.
+
+Rendering is byte-identical anyway — no wall clock in the renderer,
+timestamps truncated to the second, reportlab's `invariant` flag — so the
+stored copy and a fresh render *should* agree. The table is what turns that
+"should" into something checkable.
+
+**Cost accepted.** Documents accumulate in the database as `bytea`, and a
+template fix does not reach a filing that was already exported: it needs a
+new filing, which is the maker-checker path rather than a silent correction.
+That is the intended behaviour for a document already in a regulator's hands,
+and it is a real cost everywhere else.
+
+---
+
+## ADR-016 · Filing templates are data with a catalogue, not an expression language
+
+**Decision.** A template field names one **source key** from a catalogue
+defined in code, plus a label, an optional literal and one of seven
+transforms. Two sections only: `header` (once per filing) and `rows` (once
+per transaction).
+
+**Rejected.** A small expression language — `{{ customer.full_name | upper }}`
+— which is what most templating systems offer and what an administrator
+would expect.
+
+**Why.** A template is the one place where somebody outside the development
+team decides what goes into a document sent to a regulator. An expression
+language there needs a parser, a sandbox, a traversal policy and an
+injection story, and the question "what can a template reach?" stops having
+an exact answer. A catalogue entry is a key, a scope, a value type and a
+documented resolver function, so the answer is a list — and a source outside
+it fails validation at authoring time rather than at the submission
+deadline.
+
+Scope is the other half of it. A transaction field placed in the header
+section is refused at authoring, because "the amount" of an alert covering
+nine transactions is not a number, and resolving it to the first row would
+be quietly wrong in a filed document.
+
+**Cost accepted.** Anything the catalogue does not expose needs a code
+change — a new resolver, a review and a release — where a template language
+would have let an administrator improvise. For a regulatory document that is
+the right side to err on, but it does mean the catalogue is now a maintained
+surface: 50 report fields and 11 transaction fields, each with a help string
+the editor shows.
+
+---
+
+## ADR-017 · Queue depths are collected at scrape time, behind a TTL cache
+
+**Decision.** The counters move when the thing they count happens. The
+eleven queue numbers — alerts by status, filings by type and status, pending
+rule changes, pending exemptions, watchlist entries in force, locked
+accounts, audit height — are aggregates over the database, collected when a
+scrape arrives and cached for `METRICS_GAUGE_TTL_SECONDS` (default 15).
+Collection is serialised by a lock, bounded by a timeout, and on failure the
+previous values are served unchanged while
+`aml_gauge_refresh_total{outcome="failure"}` increments.
+
+**Rejected.** Maintaining the gauges incrementally, moving them at the same
+moment the row changes.
+
+**Why.** An incrementally maintained gauge is a second copy of the data, and
+the two diverge the first time a transaction rolls back after the gauge has
+already moved, or the first time a row changes through a migration or a
+`psql` session. A gauge about compliance queues that is quietly wrong is
+worse than one that is briefly stale, because the number is read as an
+operational fact. Querying makes the database the single source and keeps
+the metric honest at the cost of freshness measured in seconds.
+
+The cache exists because the collection is triggered externally: without it,
+a scraper polling every second would run eleven aggregates every second, and
+monitoring would become load. Keeping the previous values on failure is the
+same instinct — zeroing them would fire every "queue is empty" alert at once
+and clear every real one, which is exactly the wrong behaviour during a
+database incident.
+
+**Cost accepted.** The numbers can be up to one TTL old, and a dashboard can
+be looking at a frozen snapshot during a database failure. That second case
+is made visible rather than hidden: a dashboard panel shows the refresh
+outcome and a `MetricsGaugesStale` rule fires on repeated failures, because a
+frozen queue depth reads exactly like a quiet day. The gauges are also
+per-process, so several API replicas would each report their own copy and the
+queries would need aggregating — stated in §7.5 rather than left to be
+discovered.
+
+---
+
+## ADR-018 · Metric labels are closed vocabularies and route templates
+
+**Decision.** Every label value is drawn from a set fixed in code: rule ids,
+risk levels, filing types and statuses, export formats, a login-failure
+reason, and HTTP status collapsed to `2xx` / `4xx` / `5xx`. Request metrics
+are labelled by the matched **route template** — `/api/v1/alerts/{alert_id}`
+— with everything unmatched collapsed into a single `<unmatched>` sentinel.
+
+**Rejected.** Labelling by concrete path and exact status code, which is what
+most off-the-shelf FastAPI instrumentation does by default.
+
+**Why.** Two reasons, and the second is the one that matters here.
+
+The first is cost: a Prometheus series exists per distinct label
+combination. A concrete path creates one series per alert id, per customer
+id, per filing reference. An unauthenticated path scanner would create a new
+series per probe, which is a cheap way to exhaust the metrics store from
+outside the building.
+
+The second is disclosure. An alert id or an account reference in a metric
+label is a customer identifier, copied into a system that is scraped every
+fifteen seconds, retained for fifteen days, and read by people who were
+never granted access to the case. The AML console is careful about who can
+see a case; a metrics endpoint that leaks the same identifiers would quietly
+undo that. An integration test asserts no customer identifier appears in the
+exposition, and login failures are counted by reason and never by who.
+
+**Cost accepted.** Some questions cannot be answered from metrics at all —
+"which alert was slow", "which account failed to screen" — and have to be
+answered from the correlated logs instead. That is the correct division:
+metrics for rates and shapes, logs for individual events, and the
+identifying detail only in the place that has access control around it.
+
+---
+
+## ADR-019 · The counterparty graph is derived per run from account numbers, never from names
+
+**Status.** Accepted.
+
+**Context.** R010 (funnel account) and R011 (circular funds) need to know who
+paid whom. A transaction row carries a counterparty name and, when the
+sending system provides it, a counterparty account number. Either could be
+used to decide that two accounts are connected.
+
+**Decision.** Edges are built from `transactions.counterparty_account_no`
+alone. A row without one is counted as an `unlinked_transfer` and reported
+with the run, but contributes no edge. Only transaction types that actually
+move money between two accounts can become an edge, checked explicitly
+through `TxnType.moves_between_accounts` rather than inferred from
+credit/debit direction. The mirrored debit and credit of the same real
+transfer are collapsed on `(source, target, amount, occurred_at)`, keeping
+the lowest transaction id. Self-transfers are dropped. The graph itself is
+not stored: it is derived in memory from rows PostgreSQL already holds,
+once per screening run, within the widest window either rule needs.
+
+**Rejected.** Linking by counterparty name, and persisting the graph as its
+own table or in a graph database.
+
+**Why.** A name is neither unique nor stable — two customers share "Md.
+Rahman", and one customer appears in three transliterations. An edge built
+from a name is a guess, and a wrong edge here does not merely miss a case:
+it *invents* a relationship between two real customers and then raises a
+critical alert about it. Name matching is a system of its own, with an
+explicit threshold and a published score; that system is R009, and it says
+what threshold it used. The graph does not quietly do the same thing without
+one.
+
+Deriving rather than storing keeps one source of truth. A persisted
+adjacency table would need backfilling, reconciling and its own correctness
+proof, and would drift the first time a transaction was corrected. At this
+scale derivation costs microseconds over a few thousand edges.
+
+**Cost accepted.** Transfers whose counterparty account is unknown are
+invisible to both rules, and the graph is only as wide as the screening
+window. Both limits are stated in the evidence of every hit rather than left
+for a reader to discover: a relationship the run did not see is recorded as
+absent, never as ruled out.
+
+---
+
+## ADR-020 · Hashed evidence may not contain anything that changes as data arrives
+
+**Status.** Accepted. Supersedes nothing; makes explicit a rule the earlier
+rules happened to satisfy.
+
+**Context.** Every alert id is derived from `evidence_hash`, a SHA-256 over
+the canonical JSON of its rule hits, and `POST /screening/verify/{id}`
+re-screens the stored inputs and compares. The first build of R010 and R011
+included the graph's own measurements in the hit — how many accounts,
+transfers and transactions the snapshot held — because that seemed like
+useful context for the analyst reading it.
+
+**Decision.** Hashed evidence contains only facts about the hit itself: the
+accounts, amounts, counts and timestamps that made the rule fire. Anything
+describing the *run* — how much data the run happened to see — is reported
+on `ScreeningResult.network_scope`, outside the hash. Where scope matters
+for interpretation, the hit carries a constant note (`SCOPE_NOTE`) stating
+the limit in words, which is information without being a measurement.
+
+**Rejected.** Keeping the counts in the hit and excluding them from the hash
+by a field allowlist.
+
+**Why.** The graph grows as transactions arrive. With the counts inside the
+hash, replaying a *correctly reproduced* alert reported `reproducible:
+false`, because evidence that had always been right now hashed differently.
+The failure is severe out of proportion to its cause: reproducibility is the
+single claim the whole audit chain rests on, and three harmless-looking
+numbers broke it silently — the alert still looked fine, only the replay
+disagreed.
+
+An allowlist was rejected because it moves the invariant away from the thing
+it protects. The next rule author adds a field and has to remember a list in
+another module. Keeping hashed evidence free of run-scoped values makes the
+property local to the rule: a hit depends on what the hit saw, and on nothing
+the database has grown to since.
+
+**Cost accepted.** The analyst reading a single alert does not see the graph's
+size in the evidence table; it is on the screening result, one level up. A
+unit test grows the graph around an existing alert and asserts the evidence
+does not move, so the property fails loudly rather than at replay time.
+
+---
+
+## ADR-021 · A tuning recommendation is evidence, never a change
+
+**Status.** Accepted.
+
+**Decision.** The disposition feedback loop produces a stored recommendation
+with its basis and its would-have-been effect attached. Applying it calls the
+same `propose_update` path as a threshold typed by hand, so the change is
+staged for a compliance officer under maker-checker and audited as a rule
+change. There is no flag, confidence level or shadow mode by which a proposed
+value becomes an in-force value.
+
+**Rejected.** Auto-apply above a confidence threshold; auto-apply for
+"tightening only" changes; a scheduled job that regenerates and applies.
+
+**Why.** The project's one load-bearing claim is that rules decide and the
+model only writes. A tuner that moved a threshold on its own would be a second
+decision-maker, and the first question asked about an alert that was *not*
+raised is who chose the number that suppressed it. "A statistical procedure
+chose it, on evidence from ninety days of verdicts" is a worse answer than a
+name and a timestamp, even though it is more precise.
+
+Auto-applying tightenings was the tempting middle position and was rejected
+for the same reason: a tightening raises more alerts, which costs analyst
+hours that nobody budgeted, and the direction of a change does not determine
+who is accountable for it.
+
+**Cost accepted.** Nothing improves while the queue of recommendations is
+ignored. That is made visible rather than solved —
+`aml_tuning_recommendations_open` is exposed as a gauge and the
+`TuningRecommendationsUndecided` rule fires at info severity after a week, so
+an untouched recommendation reads as a backlog rather than as a quiet
+success.
+
+---
+
+## ADR-022 · Each rule declares which of its parameters its evidence can be measured against
+
+**Status.** Accepted.
+
+**Decision.** A rule template carries `tuning_observations`: for each tunable
+parameter that can be reasoned about statistically, the key in the hit's
+evidence it is compared against and the direction of the comparison
+(`AT_OR_ABOVE`, `ABOVE`, `AT_OR_BELOW`). A rule with nothing measurable
+declares nothing, and the recommender refuses with
+`no_observable_parameter` rather than inventing a figure.
+
+**Rejected.** Inferring the pairing by name similarity between parameter and
+evidence key; a lookup table in the tuning module; proposing a value for every
+numeric parameter regardless of whether the evidence supports one.
+
+**Why.** The pairing is knowledge the rule author has and nobody else does.
+`ctr_threshold` happens to be compared against `amount`, but
+`pep_activity_floor` is compared against `cash_moved` and
+`income_mismatch_multiplier` against `ratio` — name matching gets two of
+those three wrong. A table in the tuning module would be the same knowledge
+stored away from the code that must keep it true, so a renamed evidence key
+would break the tuner silently and at a distance; declared on the template,
+the two sit four lines apart and a unit test reads every template and asserts
+each declared key exists in the evidence the rule emits.
+
+The direction matters as much as the pairing. R005 fires *strictly above* its
+parameter and R010's `network_max_fan_out` is a ceiling rather than a floor.
+Both are off-by-one errors in the direction that loses a detection if the
+comparison is assumed.
+
+**Cost accepted.** Adding a rule now means deciding whether its parameters are
+observable, which is a judgement, not a mechanical step. R003 is the honest
+case: its parameter is a list of countries, so it declares nothing, and the
+console says there is nothing to tune rather than offering a statistic about
+a policy decision.
+
+## ADR-023 · A notification is written in the same transaction as the change it describes
+
+**Status.** Accepted.
+
+**Decision.** Nothing is ever sent from a request path. When a filing is
+submitted for approval, a rule change is staged or a critical alert is
+raised, the service writes a row into `notification_deliveries` through the
+**caller's own session**, so the notification commits or rolls back with the
+change. A worker cron job claims due rows every ten seconds with
+`SELECT … FOR UPDATE SKIP LOCKED`, delivers them, and records the attempt.
+Retries are classified — 5xx, 429, 408 and timeouts are transient; other 4xx
+responses are permanent — and are capped at six attempts, after which the row
+becomes `dead` rather than being deleted.
+
+**Rejected.** Sending inline from the request handler; publishing to Redis
+pub/sub and letting a subscriber send; a background task scheduled after
+commit.
+
+**Why.** Each of the rejected options can disagree with the database. Sending
+inline couples the approval's latency, and its success, to an endpoint the
+bank does not control: a receiver that hangs for thirty seconds makes
+approving a filing take thirty seconds, and a receiver that is down either
+fails the approval or silently loses the message. Pub/sub and post-commit
+tasks both lose the message if the process dies in the gap between the commit
+and the publish — the window is small and the loss is exactly the one that
+matters, because the events chosen are the five maker-checker pauses and the
+critical alert. Writing the row in the same transaction makes "this happened"
+and "somebody will be told" one atomic fact, and leaves a queue that can be
+inspected, counted on `/metrics` and retried by hand.
+
+Exactly-once delivery is not available over HTTP or SMTP, so duplicates are
+made harmless instead of prevented: every row carries a unique `dedupe_key`
+and is inserted with `ON CONFLICT DO NOTHING`, which makes a re-run of the
+same screening window or a resubmitted filing enqueue nothing new.
+
+**Cost accepted.** Delivery is not ordered — `SKIP LOCKED` lets a later row
+overtake a retrying one — and a notification can be delivered twice if the
+receiver acknowledges after the connection drops. Both are stated in the
+payload's own timestamps and in the documentation rather than papered over
+with a lock that would block the whole queue behind one failing endpoint.
+
+## ADR-024 · A notification is a pointer, not a disclosure
+
+**Status.** Accepted.
+
+**Decision.** A delivered message carries the event name, the entity type,
+its identifier, a small status detail and a link into the console. It carries
+no customer name, no account number, no amount, no narrative text and no
+national identifier. A unit test serialises the payload for every event and
+asserts the result contains none of `account`, `customer`, `amount`, `name`,
+`narrative` or `nid`. Channel secrets are encrypted at rest with Fernet under
+`NOTIFICATIONS_SECRET_KEY` and are never returned by any endpoint; the
+console is told only whether a secret is stored.
+
+**Rejected.** Including the alert's evidence or the filing's figures so the
+recipient can triage from the message; returning the stored secret to the
+form so it can be edited in place.
+
+**Why.** A webhook endpoint is a URL somebody typed into a form, and SMTP is
+plain text relayed through infrastructure this system does not own. Both are
+outside every control the application spends its effort on — RBAC, the audit
+log, the fifteen-day narrative retention — so anything placed in a message
+has left the compliance boundary and cannot be recalled. The triage argument
+is real but it is answered by the link: one click reaches the full case
+behind authentication, and the person who cannot sign in is a person who
+should not have been reading the amount either.
+
+Secrets are encrypted rather than hashed because delivery needs the original
+value to sign a body or authenticate to a relay, which rules out the usual
+answer. Encryption at rest is weaker than hashing and is the strongest option
+the requirement allows; the key lives outside the database, so a dumped table
+alone does not yield a usable credential.
+
+**Cost accepted.** A recipient cannot judge urgency from the message itself,
+so an on-call reader must open the console for every notification. That is
+the intended trade: the alternative makes a mailbox a secondary store of
+customer financial data, held for as long as the mail server keeps it and
+searchable by everybody the mailbox is shared with.
+
+## ADR-025 · A case file is append-only; a mistake is reversed, never erased
+
+**Status.** Accepted.
+
+**Decision.** Case notes and case attachments have no update endpoint and
+no delete endpoint. A note is **retracted** — its text stays, struck
+through in the interface, and a reverser and a reason are added — and a
+document is **withdrawn**, which destroys the stored bytes and keeps the
+metadata row, including the uploader, the filename, the size and the
+SHA-256. Both reversals require a reason of at least ten characters,
+enforced in the service and again by a `CHECK` constraint, and both are
+audited under their own label. Retraction needs a supervisor; withdrawal
+needs a compliance officer; writing needs only the analyst doing the work.
+
+**Rejected.** An edit endpoint with a revision history; a soft-delete flag
+on both tables; allowing the author to retract their own note.
+
+**Why.** A compliance record that can be silently rewritten is worth less
+than no record, because its existence implies a guarantee it does not
+provide. Asked three years later what the institution believed on the day,
+an editable note answers with what somebody believed afterwards. Keeping
+the original text and marking it withdrawn answers the real question —
+including when the institution got it wrong, which is the case an examiner
+is most interested in.
+
+Revision history was the near miss. It preserves the same information and
+costs a second table, a diff view and a decision about which version a
+filing cites. Retraction answers the question a reviewer actually asks
+("was this relied on?") with one nullable triple instead, and the
+asymmetry in who may reverse what is a control that a revision history
+does not have: an author who can edit their own note can rewrite the
+reason a case was closed.
+
+**Cost accepted.** A typo in a note is permanent. The alternative is
+either an edit path, which this ADR rejects, or a retract-and-rewrite
+cycle, which is what the design intends — and which leaves both entries
+visible, so the correction is part of the record rather than a replacement
+for it.
+
+## ADR-026 · Case documents are stored in PostgreSQL as `bytea`, with the limit stated as an alert
+
+**Status.** Accepted.
+
+**Decision.** Attachment bytes are stored in `case_attachment_blobs`, a
+one-row-per-document table whose primary key *is* its foreign key into
+`case_attachments`. Metadata and bytes are therefore separate tables. The
+per-document cap is 5 MB, the per-case cap is 20 documents, and the total
+held is exposed as `aml_case_attachment_bytes_stored`, with an alert rule
+that fires at 2 GiB and says in words that the documents now belong in an
+object store.
+
+**Rejected.** S3 or MinIO with the row holding a key; `bytea` in the same
+table as the metadata; a filesystem volume shared between the API and the
+worker.
+
+**Why.** At this size the database wins on the three properties that
+matter for a compliance record. The document and the row that describes
+it commit in one transaction, so there is no row pointing at an object
+that may not exist. One backup and one restore means a case file restored
+to a point in time has exactly the documents it had then; a database and a
+bucket are restored separately and can disagree. And the access-control
+surface is the one already being governed — RBAC, the audit chain, the
+retention rules — rather than a second policy, a second log and a second
+way of being left public. A shared filesystem volume loses all three and
+adds a container that must not be rescheduled.
+
+The split into two tables is not tidiness. A five-megabyte `bytea` is
+stored out of line in TOAST and is not fetched unless the column is
+selected — but every `SELECT *` selects it, and `SELECT *` is what an ORM
+default, a repository helper and a psql session all emit. With the column
+in another table, listing a case file *cannot* read twenty documents into
+memory. The split also makes erasure expressible: deleting the blob row
+destroys the bytes and leaves the record, where `SET content = NULL` would
+have produced a row that no longer distinguishes "withdrawn" from "never
+stored".
+
+**Cost accepted.** Table size, backup size and restore time grow with the
+documents, and `pg_dump` output grows with them too. The honest framing is
+that this is the right trade at this scale and the wrong one at every
+scale, so the point where it stops being right is a metric and an alert
+rather than a paragraph nobody reads.
+
+## ADR-027 · What the regulator said is a separate axis from the filing's status
+
+**Status.** Accepted.
+
+**Decision.** `filings.ack_state` is a column of its own, carrying
+`awaiting`, `acknowledged`, `queried` or `rejected`, and nothing that
+happens on it ever changes `filings.status`. A rejected filing stays
+`submitted`. Each response is additionally a row in
+`filing_acknowledgements`, an append-only correspondence log; the column
+and the row are written in one transaction.
+
+**Rejected.** Extending `FilingStatus` with `acknowledged` and
+`regulator_rejected`; a single `regulator_ack_ref` text column with
+conventions in it; a boolean `is_acknowledged`.
+
+**Why.** The clearest argument is a word that appears in both
+vocabularies. `FilingStatus.REJECTED` means the institution's own checker
+refused a draft that never left the building — a closed, internal event.
+`AcknowledgementState.REJECTED` means the regulator refused a report that
+*was* transmitted — a live, unmet obligation that a replacement filing has
+to answer. Those are opposite facts, and a single column would force one
+to overwrite the other, destroying the record that the report reached them
+at all. That record is the thing a regulator asks about first.
+
+The append-only log exists because a regulator does not amend a letter,
+they send a second one. An acknowledgement followed three weeks later by a
+query is two facts, and the first is the explanation for the second. A
+mutable "current response" field cannot hold that, and a correspondence
+record that can be rewritten cannot answer "what did they tell us, and
+when?".
+
+**Cost accepted.** Two places now describe the same thing, so they can in
+principle disagree. The containment is that the column is written in the
+same transaction as the row it summarises, and it is treated as an index
+over the log rather than as a second opinion about it — the chase query
+reads the column through a partial index precisely so that it does not
+aggregate the log for every row.
+
+## ADR-028 · `received_at` is the regulator's date, and the deadline is stored at transmission
+
+**Status.** Accepted.
+
+**Decision.** Every logged response carries two timestamps:
+`received_at`, typed in by whoever logs it and required rather than
+defaulted, and `recorded_at`, set by the system. The response deadline
+`ack_due_at` is computed once, from `FILING_ACK_SLA_DAYS` as it stands at
+the moment of submission, and stored on the filing.
+
+**Rejected.** Defaulting `received_at` to now; deriving the deadline on
+read from the current setting; storing the SLA in days on the row and
+adding it at query time.
+
+**Why.** Both halves protect the same thing — that lateness is measured
+against what was actually agreed, by somebody other than the party who was
+late.
+
+Defaulting the received date to the logging date would flatter every
+delayed response, because the person entering it is the person who delayed
+it. A letter dated the 3rd that reaches the console on the 9th was
+received on the 3rd. Keeping both dates also makes a second control
+weakness visible — a response logged three weeks after it arrived — which
+no single timestamp can express.
+
+Deriving the deadline from the current setting would let a configuration
+change rewrite history: raise the window from five days to ten and last
+month's late filings become punctual; lower it and a hundred filings
+become overdue overnight. A deadline is an agreement made at a point in
+time, so it is recorded as an instant rather than recomputed from a
+setting. Rows that predate the feature are backfilled with a state and
+deliberately **no** deadline, because a deadline nobody agreed cannot be
+invented; they appear on the chase list as waiting and never as overdue.
+
+**Cost accepted.** A genuine change of policy does not apply to filings
+already in flight, so for a window after it there are two populations with
+different deadlines. That is the correct behaviour and an awkward thing to
+explain on a dashboard; the alert rule therefore reads the stored
+deadline rather than any configured number.

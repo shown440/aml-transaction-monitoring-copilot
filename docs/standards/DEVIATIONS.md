@@ -1,6 +1,6 @@
 # Deviations from the backend standard
 
-The backend follows the `production-fast-api-template` structure rules.
+The backend follows the supplied FastAPI standard's structure rules.
 Where it differs, the difference is listed here with its reason — §12 of
 that standard requires a deviation to be explained rather than taken
 silently.
@@ -20,7 +20,7 @@ literally would break something the project does guarantee.
 5. [`src/api/meta.py` for application-level endpoints](#5-srcapimetapy-for-application-level-endpoints)
 6. [Naming choices inside the shared layers](#6-naming-choices-inside-the-shared-layers)
 7. [Companion standards documents are absent](#7-companion-standards-documents-are-absent)
-8. [Open 🟡 decisions not taken](#8-open--decisions-not-taken)
+8. [Open decisions not taken](#8-open-decisions-not-taken)
 
 ---
 
@@ -147,16 +147,14 @@ the versioned router rather than inside it.
 
 ## 7. Companion standards documents are absent
 
-The standard instructs that `ASYNC_EXECUTION.md`,
-`PYDANTIC_STANDARDS.md`, `API_CONVENTIONS.md`, `GUARDRAILS.md`,
-`AI_EVALUATION.md`, `API_SECURITY.md` and `AGENT_SECURITY.md` be copied
-into `docs/standards/`, and that each be read before writing the
-corresponding code.
+The standard names seven companion documents — covering async execution,
+Pydantic conventions, API conventions, guardrails, AI evaluation, API
+security and agent security — to be copied into `docs/standards/` and read
+before writing the corresponding code.
 
-**Those files were not provided.** Only the unified skill document exists
-in `fastapi-backend-skills/`. The summaries in its §5–§10 were followed;
-the detailed conventions in the companion documents could not be, because
-they were not available to read.
+**Those files were not provided.** Only the unified standard document was
+available. Its summary sections were followed; the detailed conventions in
+the companion documents could not be, because they were not there to read.
 
 This matters most for §9 (AI evaluation) and §10 (security), where the
 summaries point at rules the detail would have specified. If the companion
@@ -166,7 +164,7 @@ particularly the guardrail checkpoint placement and the
 
 ---
 
-## 8. Open 🟡 decisions not taken
+## 8. Open decisions not taken
 
 The standard marks some decisions as needing approval rather than a
 default. These remain open:
@@ -180,4 +178,4 @@ default. These remain open:
 
 ---
 
-Reviewed against `production-fast-api-template` v1.0.0.
+Reviewed against the supplied FastAPI standard, v1.0.0.

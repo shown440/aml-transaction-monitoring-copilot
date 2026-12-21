@@ -20,6 +20,10 @@ from src.screening.rules import (
     r005_velocity_spike,  # noqa: F401
     r006_round_amounts,  # noqa: F401
     r007_income_mismatch,  # noqa: F401
+    r008_pep_exposure,  # noqa: F401
+    r009_watchlist_match,  # noqa: F401
+    r010_funnel_account,  # noqa: F401
+    r011_circular_funds,  # noqa: F401
 )
 from src.screening.rules.base import Rule, RuleContext
 from src.screening.rules.engine import RuleEngine

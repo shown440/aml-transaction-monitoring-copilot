@@ -21,10 +21,14 @@ from decimal import Decimal
 
 import pytest
 
-from src.constants import RiskLevel
+from src.common.hashing import canonical_json
+from src.constants import RiskLevel, Typology
 from src.screening.constants import TxnType
 from src.screening.rules import all_rules, get_rule, rule_catalogue, rule_ids
-from tests.conftest import ACCOUNT, AS_OF
+from src.screening.typology import from_rule_hits
+from src.watchlist.constants import EntityType
+from src.watchlist.matching import WatchlistSnapshot, snapshots_for
+from tests.conftest import ACCOUNT, AS_OF, CUSTOMER
 
 # ══════════════════════════════════════════════════════════════════════
 #  Registry
@@ -32,8 +36,26 @@ from tests.conftest import ACCOUNT, AS_OF
 
 
 class TestRegistry:
-    def test_all_seven_rules_are_registered(self):
-        assert rule_ids() == ("R001", "R002", "R003", "R004", "R005", "R006", "R007")
+    def test_every_rule_is_registered(self):
+        """An explicit list, not a derived one.
+
+        A rule whose module stopped being imported would still satisfy a
+        test that compared the registry with itself. This list is the
+        detection gap made visible.
+        """
+        assert rule_ids() == (
+            "R001",
+            "R002",
+            "R003",
+            "R004",
+            "R005",
+            "R006",
+            "R007",
+            "R008",
+            "R009",
+            "R010",
+            "R011",
+        )
 
     def test_registry_order_is_deterministic(self):
         """Hit order feeds the evidence hash, so it must never vary."""
@@ -540,6 +562,128 @@ class TestR007IncomeMismatch:
 
 
 # ══════════════════════════════════════════════════════════════════════
+#  R008 — PEP material activity
+# ══════════════════════════════════════════════════════════════════════
+
+
+class TestR008PepExposure:
+    """The rule the ``ix_customers_risk_pep`` index was built for.
+
+    The load-bearing behaviour is what the rule *refuses* to do: PEP
+    status alone is not a finding, and an absent KYC record is not a
+    statement that the customer is not a PEP.
+    """
+
+    def test_silent_when_no_profile_was_supplied(self, screen, txn):
+        """Unknown is not False.
+
+        A batch screened without KYC records must not produce "not a
+        politically exposed person" about a customer the engine has never
+        seen. Silence is the honest answer; a negative finding would be a
+        claim the inputs cannot support.
+        """
+        alert = screen([txn("5000000.00", txn_id="BIG")], profile=None)
+        assert alert is None or "R008" not in alert.rule_ids
+
+    def test_silent_for_a_pep_with_immaterial_cash(self, customer, screen, txn):
+        """Holding public office is not a predicate offence."""
+        profile = customer(income="200000.00", is_pep=True)
+        transactions = [txn("50000.00", hours_ago=h, txn_id=f"S{h}") for h in (100, 200, 300)]
+        alert = screen(transactions, profile=profile)
+        assert alert is None or "R008" not in alert.rule_ids
+
+    def test_silent_for_a_non_pep_moving_the_same_cash(self, customer, screen, txn):
+        """The amplifier is the status; without it the activity is not this rule's."""
+        profile = customer(income="5000000.00", is_pep=False)
+        transactions = [txn("400000.00", hours_ago=h, txn_id=f"N{h}") for h in (10, 20, 30)]
+        alert = screen(transactions, profile=profile)
+        assert alert is None or "R008" not in alert.rule_ids
+
+    def test_fires_at_exactly_the_floor(self, customer, screen, txn):
+        """The boundary itself is material.
+
+        One paisa, not one taka: a test at 999,999 would pass even if the
+        engine compared floats.
+        """
+        profile = customer(income="5000000.00", is_pep=True)
+        at_floor = [
+            txn("500000.00", hours_ago=10, txn_id="P1"),
+            txn("500000.00", TxnType.CASH_WITHDRAWAL, hours_ago=5, txn_id="P2"),
+        ]
+        alert = screen(at_floor, profile=profile)
+        assert alert is not None
+        assert "R008" in alert.rule_ids
+
+    def test_silent_one_paisa_below_the_floor(self, customer, screen, txn):
+        profile = customer(income="5000000.00", is_pep=True)
+        below = [
+            txn("500000.00", hours_ago=10, txn_id="B1"),
+            txn("499999.99", TxnType.CASH_WITHDRAWAL, hours_ago=5, txn_id="B2"),
+        ]
+        alert = screen(below, profile=profile)
+        assert alert is None or "R008" not in alert.rule_ids
+
+    def test_only_cash_counts(self, customer, screen, txn):
+        """A wire is visible downstream; cash is what EDD is about."""
+        profile = customer(income="9000000.00", is_pep=True)
+        wires = [
+            txn("4000000.00", TxnType.WIRE_IN, hours_ago=50, txn_id="W1"),
+            txn("4000000.00", TxnType.WIRE_OUT, hours_ago=20, txn_id="W2"),
+        ]
+        alert = screen(wires, profile=profile)
+        assert alert is None or "R008" not in alert.rule_ids
+
+    def test_activity_outside_the_window_is_excluded(self, customer, screen, txn):
+        """A sliding window, anchored on ``as_of``, not a calendar month."""
+        profile = customer(income="5000000.00", is_pep=True)
+        # 720h is the default window; 800 hours ago is outside it.
+        stale = [txn("2000000.00", hours_ago=800, txn_id="OLD")]
+        alert = screen(stale, profile=profile)
+        assert alert is None or "R008" not in alert.rule_ids
+
+    def test_evidence_names_the_relationship_and_the_arithmetic(self, customer, screen, txn):
+        """An analyst must not have to open the KYC record separately."""
+        profile = customer(income="5000000.00", is_pep=True, kyc_risk_rating=RiskLevel.HIGH)
+        transactions = [
+            txn("700000.00", hours_ago=30, txn_id="E1"),
+            txn("600000.00", TxnType.CASH_WITHDRAWAL, hours_ago=10, txn_id="E2"),
+        ]
+        hit = next(
+            h for h in screen(transactions, profile=profile).rule_hits if h.rule_id == "R008"
+        )
+        for key in (
+            "is_pep",
+            "occupation",
+            "kyc_risk_rating",
+            "window_hours",
+            "cash_moved",
+            "activity_floor",
+            "exceeded_by",
+            "cash_deposited",
+            "cash_withdrawn",
+            "txn_ids",
+        ):
+            assert key in hit.evidence
+        assert hit.evidence["cash_moved"] == "1300000.00"
+        assert hit.evidence["exceeded_by"] == "300000.00"
+        assert hit.evidence["kyc_risk_rating"] == "high"
+
+    def test_evidence_carries_no_float(self, customer, screen, txn):
+        """Every figure must survive canonical JSON, which refuses floats."""
+        from src.common.hashing import canonical_json
+
+        profile = customer(income="5000000.00", is_pep=True)
+        transactions = [
+            txn("700000.00", hours_ago=30, txn_id="F1"),
+            txn("600000.00", TxnType.CASH_WITHDRAWAL, hours_ago=10, txn_id="F2"),
+        ]
+        hit = next(
+            h for h in screen(transactions, profile=profile).rule_hits if h.rule_id == "R008"
+        )
+        canonical_json(hit.evidence)
+
+
+# ══════════════════════════════════════════════════════════════════════
 #  Scoring
 # ══════════════════════════════════════════════════════════════════════
 
@@ -660,6 +804,165 @@ class TestDeterminism:
         )
         assert matches is True
         assert replayed.alert_id == stored.alert_id
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  R009 — sanctions and watchlist name match
+# ══════════════════════════════════════════════════════════════════════
+
+
+LISTED = "Mohammad Khaled Hossain"
+LISTED_VARIANT = "Md Khalid Hussain"
+UNLISTED = "Rahim Uddin Ahmed"
+
+
+def _surface(exemptions: frozenset[tuple[str, str, str]] = frozenset()) -> WatchlistSnapshot:
+    """A one-entry list, built the way the engine builds one."""
+    entries = snapshots_for(
+        watchlist_code="TEST-SDN",
+        watchlist_name="Test Designated Persons",
+        version=3,
+        external_id="SYN-0001",
+        full_name=LISTED,
+        aliases=("Mohd Khaleed Hosain",),
+        entity_type=EntityType.PERSON,
+        country="BD",
+        programs=("SYN-DEMO",),
+    )
+    return WatchlistSnapshot.of(AS_OF, entries, exemptions=exemptions)
+
+
+class TestR009WatchlistMatch:
+    """Identity, not behaviour — which is why this rule is different.
+
+    The load-bearing behaviours are the refusals: no list consulted is not
+    a clean result, a counterparty is screened as well as the customer,
+    and an exemption suppresses exactly one pairing and says so.
+    """
+
+    def test_silent_when_no_list_was_consulted(self, screen, txn):
+        """An unconsulted list is unknown, not "no sanctioned name found".
+
+        Those two outcomes would be indistinguishable in the evidence, and
+        the second one is a control failure rather than a clean screen.
+        """
+        alert = screen([txn("50000.00", TxnType.TRANSFER, counterparty=LISTED)], watchlist=None)
+        assert alert is None or "R009" not in alert.rule_ids
+
+    def test_silent_when_the_active_list_is_empty(self, screen, txn):
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=LISTED)],
+            watchlist=WatchlistSnapshot.empty(AS_OF),
+        )
+        assert alert is None or "R009" not in alert.rule_ids
+
+    def test_fires_on_a_listed_counterparty(self, screen, txn):
+        """The party nobody at the bank has screened."""
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=LISTED, txn_id="CP1")],
+            watchlist=_surface(),
+        )
+        assert alert is not None
+        hit = next(h for h in alert.rule_hits if h.rule_id == "R009")
+        assert hit.evidence["screened_role"] == "counterparty"
+        assert hit.evidence["best_basis"] == "exact"
+        assert hit.evidence["txn_ids"] == ["CP1"]
+
+    def test_fires_on_a_transliterated_variant(self, screen, txn):
+        """What the matcher exists for, asserted through the rule."""
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=LISTED_VARIANT)],
+            watchlist=_surface(),
+        )
+        assert alert is not None
+        hit = next(h for h in alert.rule_hits if h.rule_id == "R009")
+        assert Decimal(hit.evidence["best_score"]) >= Decimal(hit.evidence["match_threshold"])
+
+    def test_silent_on_an_unrelated_counterparty(self, screen, txn):
+        """Precision. Both are ordinary Bangladeshi names."""
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=UNLISTED)], watchlist=_surface()
+        )
+        assert alert is None or "R009" not in alert.rule_ids
+
+    def test_screens_the_account_holder_too(self, customer, screen, txn):
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, txn_id="OWN1")],
+            profile=customer(full_name=LISTED),
+            watchlist=_surface(),
+        )
+        assert alert is not None
+        hit = next(h for h in alert.rule_hits if h.rule_id == "R009")
+        assert hit.evidence["screened_role"] == "customer"
+
+    def test_one_counterparty_across_several_transactions_is_one_finding(self, screen, txn):
+        """Six transfers from one remitter are one investigation."""
+        transactions = [
+            txn("50000.00", TxnType.TRANSFER, counterparty=LISTED, hours_ago=h, txn_id=f"R{h}")
+            for h in (1, 2, 3)
+        ]
+        alert = screen(transactions, watchlist=_surface())
+        assert alert is not None
+        hits = [h for h in alert.rule_hits if h.rule_id == "R009"]
+        assert len(hits) == 1
+        assert hits[0].evidence["txn_count"] == 3
+
+    def test_an_approved_exemption_suppresses_the_match(self, screen, txn):
+        """And only that pairing: one customer, one listed id."""
+        exempt = frozenset({(CUSTOMER, "TEST-SDN", "SYN-0001")})
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=LISTED)],
+            watchlist=_surface(exemptions=exempt),
+        )
+        assert alert is None or "R009" not in alert.rule_ids
+
+    def test_a_suppressed_match_is_still_named_when_something_else_matches(self, screen, txn):
+        """An exemption on one entry never hides a different entry."""
+        other = frozenset({(CUSTOMER, "TEST-SDN", "SOMETHING-ELSE")})
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=LISTED)],
+            watchlist=_surface(exemptions=other),
+        )
+        assert alert is not None
+        assert "R009" in alert.rule_ids
+
+    def test_a_too_short_name_is_not_screened(self, screen, txn):
+        """A match on "A" is not a finding."""
+        alert = screen([txn("50000.00", TxnType.TRANSFER, counterparty="A")], watchlist=_surface())
+        assert alert is None or "R009" not in alert.rule_ids
+
+    def test_evidence_names_the_list_version_it_screened(self, screen, txn):
+        """A filing cites the list; an examiner asks which version."""
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=LISTED)], watchlist=_surface()
+        )
+        assert alert is not None
+        hit = next(h for h in alert.rule_hits if h.rule_id == "R009")
+        assert hit.evidence["lists_screened"] == ["TEST-SDN@v3"]
+        assert hit.evidence["matches"][0]["list_version"] == 3
+
+    def test_evidence_carries_no_float(self, screen, txn):
+        """Scores are hashed, and canonical JSON refuses floats."""
+        alert = screen(
+            [txn("50000.00", TxnType.TRANSFER, counterparty=LISTED_VARIANT)],
+            watchlist=_surface(),
+        )
+        assert alert is not None
+        hit = next(h for h in alert.rule_hits if h.rule_id == "R009")
+        canonical_json(hit.evidence)
+
+    def test_a_sanctions_match_outranks_a_behavioural_finding(self, screen, txn):
+        """The obligation attaches to the identity, not to the pattern."""
+        transactions = [
+            txn("2500000.00", txn_id="CTR1"),
+            txn("50000.00", TxnType.TRANSFER, counterparty=LISTED, txn_id="CP1"),
+        ]
+        alert = screen(transactions, watchlist=_surface())
+        assert alert is not None
+        assert {"R001", "R009"} <= set(alert.rule_ids)
+        # The label an analyst reads first, derived from the precedence
+        # table rather than from whichever rule happened to score highest.
+        assert from_rule_hits(alert.rule_hits) is Typology.SANCTIONS_MATCH
 
 
 # ══════════════════════════════════════════════════════════════════════

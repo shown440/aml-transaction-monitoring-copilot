@@ -2,18 +2,18 @@
 
 <!--
   The project's single README. The original build plan — annotated with
-  what changed during implementation and why — is in PROJECT-1-GUIDE.md.
+  what changed during implementation and why — is in ENGINEERING-GUIDE.md.
 -->
 
 > A hybrid AML screening system where a **deterministic rule engine makes every
 > decision** and an **LLM only drafts the narrative** — because in a regulated
 > context, a non-deterministic classifier is a liability, not a feature.
 
-[![CI](https://github.com/shown440/aml-transaction-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/shown440/aml-transaction-copilot/actions/workflows/ci.yml)
+[![CI](https://github.com/shown440/aml-transaction-monitoring-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/shown440/aml-transaction-monitoring-copilot/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![TypeScript](https://img.shields.io/badge/typescript-5.6-3178c6.svg)](https://www.typescriptlang.org/)
 [![PostgreSQL 16](https://img.shields.io/badge/postgresql-16-336791.svg)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-348%20passing-success.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-1%2C122%20passing-success.svg)](#testing)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **All data in this project is synthetic.** No real customer, account or
@@ -30,24 +30,28 @@ transaction data is used anywhere.
 | 3 | [Measured, not asserted](#measured-not-asserted) | Throughput, recall, precision, LLM-call reduction — reproducible |
 | 4 | [What is here](#what-is-here) | The repository tree |
 | 5 | [Quick start](#quick-start) | Running it, at zero cost |
-| 6 | [The seven rules](#the-seven-rules) | Each rule, its severity, score and trigger |
+| 6 | [The eleven rules](#the-eleven-rules) | Each rule, its severity, score and trigger |
 | 7 | [Engineering decisions worth reading](#engineering-decisions-worth-reading) | Ten decisions, each with its cost |
-| 8 | [Testing](#testing) | 413 tests, and the bugs they caught |
+| 8 | [Testing](#testing) | 968 backend and 154 frontend tests, and the bugs they caught |
 | 9 | [Stack](#stack) | Every technology, and why |
 | 10 | [Everything configurable is configuration](#everything-configurable-is-configuration) | What lives in `.env`, and why nothing is hardcoded |
 | 11 | [Scope and honesty](#scope-and-honesty) | What this is not, and what is deliberately unbuilt |
 | 12 | [Roadmap](#roadmap) | What comes next |
-| 📖 | [Abbreviations](#abbreviations---শব্দসংক্ষেপ) | STR, CTR, BFIU — every short form |
+| 📖 | [Abbreviations](#abbreviations) | STR, CTR, BFIU — every short form |
 
 **Further reading**
 
 | Document | What it is |
 |---|---|
-| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual (বাংলা + English) tour: every file, every calculation, in order |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 architecture decisions, each with the alternative rejected and the cost accepted |
-| [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard, and why |
-| [`project-analysis.md`](project-analysis.md) | Self-assessment: what is solid, what the gaps are, what to improve |
-| [`PROJECT-1-GUIDE.md`](PROJECT-1-GUIDE.md) | The original build plan, annotated — plus the model benchmarks |
+| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 architecture decisions, each with the alternative rejected and the cost accepted |
+| [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the supplied backend standard, and why |
+| [`ENGINEERING-GUIDE.md` §4.13](ENGINEERING-GUIDE.md#413-follow-one-transaction-end-to-end---একটা-লেনদেনের-পুরো-যাত্রা) | A guided walk: one structured deposit followed from the HTTP route to the regulator's answer, thirteen stops, one file each |
+| [`ENGINEERING-GUIDE.md` §4.5](ENGINEERING-GUIDE.md#45-the-database---ডেটাবেস---erd) | The schema: 27 domain tables in five clustered ER diagrams, and why each foreign key deletes the way it does |
+| [`ENGINEERING-GUIDE.md` §9](ENGINEERING-GUIDE.md#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | Honest self-assessment: what is solid, all eighteen gaps, the 47 defects found during the build, and what could not be verified |
+| [`ENGINEERING-GUIDE.md` §7](ENGINEERING-GUIDE.md#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) | One chapter per feature — the problem it exists for, the decisions and their costs, what was measured, and what it deliberately does not do |
+| [`ENGINEERING-GUIDE.md` §10](ENGINEERING-GUIDE.md#10-full-project-analysis---পুরো-প্রজেক্টের-বিশ্লেষণ) | Full analysis: a complete inventory of what exists and what does not, the question each feature invites and its answer, where each component stops scaling, and what must not be built |
+| [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: architecture, every rule, the database, the three controls, RBAC, the model benchmarks and the honest assessment |
 
 ---
 
@@ -74,7 +78,7 @@ That fails in a regulated environment for five reasons:
 ```
                       ┌────────────────────────────┐
   Transactions ──────▶│  DETERMINISTIC RULE ENGINE │──▶ Alert + rule ids
-  (batch or API)      │  7 rules · pure Python     │    + structured evidence
+  (batch or API)      │  11 rules · pure Python     │    + structured evidence
                       │  no LLM, no network, no    │    + regulation refs
                       │  clock, no randomness      │    + evidence_hash
                       └─────────────┬──────────────┘
@@ -103,24 +107,33 @@ the system degrades to deterministic behaviour rather than failing.
 
 Every number below came from `make bench` and `make bench-deterministic` on
 an Apple M-series laptop. The rule, precision/recall and guardrail rows are a
-**528-case sweep**, not a spot check. Reproduce them with one command; they
+**530-case sweep**, not a spot check. Reproduce them with one command; they
 are not copied from anywhere.
 
 | Metric | Result | How it is measured |
 |---|---|---|
-| Rule-engine throughput | **454,125 txn/sec** | 60,334 transactions, 3,400 customers, best of 5 timed runs |
-| Scaling | **flat to 60k txns** | 533k → 454k txn/sec from 100 to 3,400 customers |
-| Recall | **1.000** | **528 planted typologies, 0 missed** |
-| Precision | **0.966** | 18 false positives, against near-miss accounts built to sit just under every threshold |
-| Guardrail — false rejection | **0.00%** | 528 narratives whose every figure is genuinely correct; none refused |
-| Guardrail — fabrication caught | **94.70%** | 528 narratives carrying an arbitrary invented figure |
-| Guardrail — plausible fake caught | **63.26%** | 528 narratives where the fake is derived from real evidence (`base × 1.37 + 13`) — the honest worst case |
-| LLM-call reduction | **99.63%** | 61 calls vs 16,702 for one-per-transaction |
-| Narrative models compared | **6 local models** | Guardrail, JSON, typology, Bengali and latency — [`PROJECT-1-GUIDE.md` §19](PROJECT-1-GUIDE.md#19-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) |
-| Access control | **4 ranked roles** | analyst / supervisor / compliance officer / admin, enforced at route, state machine and DB — [`PROJECT-1-GUIDE.md` §22](PROJECT-1-GUIDE.md#22-roles-and-permissions---rbac---কে-কী-করতে-পারবে) |
-| User administration | **9 endpoints** | Create, role change, deactivate, password reset and unlock, with a forced rotation of any credential an admin has seen — [§22.6](PROJECT-1-GUIDE.md#226-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) |
+| Rule-engine throughput | **150,104 txn/sec** | 59,955 transactions, 3,400 customers, best of 5 timed runs, **with name screening and graph detection in the path** |
+| Scaling | **flat to 42k txns** | 171k → 147k txn/sec from 100 to 2,500 accounts |
+| Recall | **1.000** | **510 planted typologies, 0 missed** |
+| Precision | **0.9623** | 20 false positives, against near-miss accounts built to sit just under every threshold |
+| Guardrail — false rejection | **0.00%** | 530 narratives whose every figure is genuinely correct; none refused |
+| Guardrail — fabrication caught | **91.70%** | 530 narratives carrying an arbitrary invented figure |
+| Guardrail — plausible fake caught | **60.94%** | 530 narratives where the fake is derived from real evidence (`base × 1.37 + 13`) — the honest worst case |
+| LLM-call reduction | **99.68%** | 54 calls vs 16,689 for one-per-transaction |
+| Narrative models compared | **13 local models** | Guardrail, JSON, typology, Bengali, English and latency — [`ENGINEERING-GUIDE.md` §8](ENGINEERING-GUIDE.md#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) |
+| Access control | **4 ranked roles** | analyst / supervisor / compliance officer / admin, enforced at route, state machine and DB — [`ENGINEERING-GUIDE.md` §6](ENGINEERING-GUIDE.md#6-roles-and-permissions---rbac---কে-কী-করতে-পারবে) |
+| User administration | **9 endpoints** | Create, role change, deactivate, password reset and unlock, with a forced rotation of any credential an admin has seen — [§7.1](ENGINEERING-GUIDE.md#71-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) |
+| Rule administration | **11 endpoints** | Create, retune, enable and disable all eleven rules from the console; blocking pre-activation checks, maker-checker on every loosening, versioned with `as_of` replay — [§7.2](ENGINEERING-GUIDE.md#72-rule-administration---রুল-ব্যবস্থাপনা) |
+| Filing export | **18 operations** | Draft a CTR or STR on an alert, maker-checker approval, then goAML-style XML, CSV and PDF from administrable versioned templates with a preview; a produced document is stored once and returned unchanged thereafter — [§7.4](ENGINEERING-GUIDE.md#74-filing-export---ctr-ও-str-নথি-তৈরি) |
+| Watchlist screening | **11 operations** | Register a list, upload CSV/OFAC-XML/UN-XML, activate under maker-checker, test a name, exempt a discounted match; versions resolved by the run's reference time — [§7.3](ENGINEERING-GUIDE.md#73-sanctions-and-watchlist-screening---নিষেধাজ্ঞা-তালিকায়-নাম-মেলানো) |
+| Observability | **38 metric families** | `GET /metrics` in Prometheus exposition, a provisioned Grafana dashboard of 34 panels and 20 alert rules — including the three failures a log cannot show: screening stopped, no watchlist in force, an approved filing unsent — [`ENGINEERING-GUIDE.md` §7.5](ENGINEERING-GUIDE.md#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম) |
+| Network detection | **2 graph rules** | A directed transfer graph derived per screening run from counterparty account numbers — never names — read by R010 (funnel) and R011 (circular funds); bounded cycle search that reports when it stopped looking — [`ENGINEERING-GUIDE.md` §7.6](ENGINEERING-GUIDE.md#76-counterparty-network-detection---লেনদেনের-জাল-থেকে-ধরা) |
+| Threshold tuning | **4 endpoints** | Analyst dispositions read back as a per-rule precision and a proposed threshold, with the effect stated as what would have happened to the alerts already judged. A proposal may never exclude a confirmed true positive, and is applied only through the existing maker-checker path — [`ENGINEERING-GUIDE.md` §7.7](ENGINEERING-GUIDE.md#77-threshold-tuning-from-analyst-dispositions---বিশ্লেষকের-সিদ্ধান্ত-থেকে-সীমা-শেখা) |
+| Notification delivery | **8 events** | A durable outbox written inside the same transaction as the change it describes, drained by a worker with classified retries to webhook or SMTP destinations configured in the console. The message carries an identifier and a link — never a customer, account, amount or narrative — [`ENGINEERING-GUIDE.md` §7.8](ENGINEERING-GUIDE.md#78-notification-delivery---সিদ্ধান্ত-মানুষের-কাছে-পৌঁছানো) |
+| Case file | **append-only** | Dated notes and stored documents on every alert: a note is retracted rather than edited, a document is withdrawn — which destroys the bytes and keeps the record — and a *download* writes an audit entry. Uploads are checked against their own leading bytes, not their declared type — [`ENGINEERING-GUIDE.md` §7.9](ENGINEERING-GUIDE.md#79-the-case-file---সিদ্ধান্তের-আশেপাশের-নথি) |
+| Regulator acknowledgement | **own axis** | What came back after a filing was sent, tracked separately from the filing's own status: an append-only correspondence log carrying the regulator's date beside ours, a response deadline written at transmission so a settings change cannot rewrite it, and a daily job that raises what nobody answered — [`ENGINEERING-GUIDE.md` §7.10](ENGINEERING-GUIDE.md#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) |
 | Deterministic replay | **byte-identical** | `evidence_hash` equal across runs and input orderings |
-| Tests | **413 passing** | 395 backend (86.03% coverage, gate 80%) + 18 frontend |
+| Tests | **1,122 passing** | 968 backend (89.53% coverage, gate 80%) + 154 frontend |
 
 <details>
 <summary><b>Why precision is not 1.000 — and why that matters</b></summary>
@@ -136,7 +149,7 @@ credit whose outflow lands just after the window closes, large but untidy
 (non-round) amounts, and benign cross-border corridors. Those accounts are
 excluded from ground truth, so any alert on one is a genuine false positive.
 
-Precision 0.966 with 18 false positives over 528 alerts is a figure worth
+Precision 0.9623 with 20 false positives over 530 alerts is a figure worth
 quoting. 1.000 was not.
 
 **What these numbers still do not tell you:** they are measured on data whose
@@ -149,16 +162,27 @@ boundary correctness — not real-world performance on a bank's book.
 ## What is here
 
 ```
-aml-transaction-copilot/
+aml-transaction-monitoring-copilot/
 ├── backend/                 Python 3.11+ · FastAPI · PostgreSQL 16 · Redis
-│   ├── src/aml_copilot/
-│   │   ├── core/            config, money, enums, hashing, security, clock
-│   │   ├── domain/          contracts + the rule engine (NO LLM reaches here)
-│   │   │   └── rules/       one file per rule: r001_… through r007_…
-│   │   ├── services/        LLM adapters, narrative, guardrail, screening, audit
-│   │   ├── db/              SQLAlchemy 2 models + repositories
-│   │   ├── api/             routers, dependencies, middleware, error mapping
-│   │   └── worker/          arq worker for async narrative generation
+│   ├── src/
+│   │   ├── common/          money, canonical JSON, hashing, clock, pagination
+│   │   ├── screening/       the rule engine and rule administration
+│   │   │   └── rules/       one file per rule: r001_… through r011_…
+│   │   ├── watchlist/       name matching, list versions, exemptions
+│   │   ├── filing/          CTR/STR export: templates, renderers, lifecycle
+│   │   ├── alerts/          the alert queue, dispositions and filings
+│   │   ├── llm/             provider adapters — ollama, gemini, openai, anthropic
+│   │   ├── guardrails/      the figure check every narrative must pass
+│   │   ├── audit/           the append-only hash-chained trail
+│   │   ├── network/         the counterparty transfer graph R010/R011 read
+│   │   ├── tuning/          threshold recommendations from dispositions
+│   │   ├── notifications/   channels, the delivery outbox and its dispatcher
+│   │   ├── casework/        case notes and attachments, stored as bytea
+│   │   ├── observability/   the metric set, queue gauges and /metrics
+│   │   ├── auth/            roles, tokens, user administration
+│   │   ├── evaluation/      the benchmarks: deterministic and model
+│   │   ├── execution/       arq worker for async narrative generation
+│   │   └── api/             routers, dependencies, error mapping
 │   ├── alembic/             migrations, incl. partitioning + audit triggers
 │   ├── scripts/             seed · benchmark · verify_audit
 │   └── tests/               unit (no services) + integration (real PG/Redis)
@@ -166,9 +190,10 @@ aml-transaction-copilot/
 │   └── src/
 │       ├── shared/          api client, money utils, types, components
 │       ├── app/             providers, router, shell
-│       └── features/        auth · dashboard · alerts · rules · audit · demo
-├── docs/                    architecture, ADRs, bilingual walkthrough
-└── docker-compose.yml       postgres · redis · api · worker · web (+ ollama)
+│       └── features/        auth · dashboard · alerts · casework · rules · tuning · screening · watchlists · filings · notifications · audit · users · demo
+├── docs/                    architecture, ADRs, code walkthrough
+├── infra/                   prometheus scrape config + alert rules, grafana provisioning
+└── docker-compose.yml       postgres · redis · api · worker · web · prometheus · grafana · mailhog (+ ollama)
 ```
 
 ---
@@ -176,17 +201,19 @@ aml-transaction-copilot/
 ## Quick start
 
 ```bash
-git clone https://github.com/shown440/aml-transaction-copilot.git
-cd aml-transaction-copilot
+git clone https://github.com/shown440/aml-transaction-monitoring-copilot.git
+cd aml-transaction-monitoring-copilot
 
 make env          # copy every .env.example → .env
 make secret       # print a JWT_SECRET_KEY to paste into backend/.env
-make up           # postgres, redis, api, worker, web — migrations run first
+make up           # the whole stack, with migrations first and dashboards provisioned
 make seed         # 3,489 synthetic transactions, 4 demo users, one screening
 ```
 
 - Console → <http://localhost:5173>
 - API docs → <http://localhost:8000/docs>
+- Dashboard → <http://localhost:3001> (read-only without a login)
+- Scrape targets → <http://localhost:9090/targets>
 
 Sign in with the analyst account in `backend/.env`. Four roles are seeded so
 separation of duties is demonstrable immediately.
@@ -219,7 +246,7 @@ Same input, same output, every time — including the `evidence_hash`.
 
 ---
 
-## The seven rules
+## The eleven rules
 
 Each returns **structured evidence** (a dict, never prose) and a
 **regulation reference**, so an alert traces end to end.
@@ -233,9 +260,20 @@ Each returns **structured evidence** (a dict, never prose) and a
 | R005 | Velocity Spike | Medium | 25 | More than 15 transactions on one day |
 | R006 | Round Amounts | Low | 15 | 4+ exact lakh-multiple transactions |
 | R007 | Income Mismatch | Medium | 30 | Turnover ≥10× declared KYC income |
+| R008 | PEP Material Activity | High | 35 | A politically exposed account holder moves cash reaching a material floor inside the window — PEP status alone never fires it |
+| R009 | Sanctions / Watchlist Name Match | Critical | 60 | A name on the transaction scores at or above the match threshold against a list in force at the run's reference time |
+| R010 | Funnel Account | High | 45 | Many distinct payers fund one account inside the window and most of it leaves again to one or two destinations |
+| R011 | Circular Funds | Critical | 55 | Money leaves an account and returns to it through two or three hops, in time order, with the returned amount within tolerance of the amount sent |
 
-`GET /api/v1/rules` is **generated from the live rule objects and the live
-settings**, so what is documented is by construction what is enforced. A
+Every threshold above is a **stored parameter, not a constant**: an admin
+retunes a rule from `/rules`, a generated check suite has to pass before the
+change takes effect, and any change that loosens detection is staged for a
+second person to approve. Each version keeps its validity interval, so a
+replay resolves the rules that were in force at the time rather than today's
+— [§7.2](ENGINEERING-GUIDE.md#72-rule-administration---রুল-ব্যবস্থাপনা).
+
+`GET /api/v1/rules` is **generated from the live rule objects and the rules
+in force**, so what is documented is by construction what is enforced. A
 hand-maintained catalogue drifts the first time a limit changes — and a
 published threshold that differs from the enforced one is exactly the
 discrepancy an examiner looks for.
@@ -408,7 +446,7 @@ that can never succeed.
 ## Testing
 
 ```bash
-make test             # 413 tests (395 backend + 18 frontend)
+make test             # 1,122 tests (968 backend + 154 frontend)
 cd backend && pytest tests/unit --no-cov -q     # no DB, no Redis, no model
 cd backend && pytest -m integration             # real PostgreSQL + Redis
 ```
@@ -450,6 +488,12 @@ Listed because the tests existing is less interesting than them working:
     never succeed.
 11. **`tsc --noEmit` against a solution-style tsconfig checked nothing** — the
     frontend type gate was passing while eight real type errors existed.
+12. **A cancelled request leaked its transaction** — `session_scope` caught
+    only `Exception`, so `asyncio.CancelledError` skipped both the commit and
+    the rollback. The session sat *idle in transaction* holding its locks, and
+    the next migration waited behind it indefinitely. Found by a hung
+    `alembic downgrade`, reproduced by nine tests, fixed with a shielded
+    rollback and a server-side idle-in-transaction timeout.
 </details>
 
 ---
@@ -505,17 +549,23 @@ is made.
 - Alert prioritisation ranking within CRITICAL
 - Head-hash anchoring outside the database
 - Real regulator submission transport
+- A live feed from OFAC, the UN or the EU. Name screening is built and
+  administrable, but the lists are uploaded: redistributing a published
+  sanctions list has licensing and data-protection consequences, and a build
+  that depends on a publisher's URL breaks without a code change. The
+  demonstration list is ten fictional entries, marked as such in every row
 
 ---
 
 ## Roadmap
 
 - [ ] Anchor the audit head hash in write-once storage, for tamper *resistance*
-- [ ] Analyst disposition feedback loop that proposes threshold changes
+- [ ] A joint proposal across a rule's several parameters, on top of the shipped per-parameter tuning
 - [ ] Per-customer behavioural baselines alongside the absolute velocity limit
 - [ ] ML for alert *prioritisation* — ranking the queue, rules still deciding
-- [ ] Cross-account and cross-customer network view
+- [ ] A visual counterparty graph in the console, on top of the shipped R010/R011 detection
 - [ ] OpenTelemetry traces across API, worker and database
+- [ ] Alert routing: an on-call destination behind the shipped alert rules
 
 ---
 
@@ -531,30 +581,30 @@ MIT — see [LICENSE](LICENSE).
 
 | Document | What it is |
 |---|---|
-| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Bilingual (বাংলা + English) tour: every file, every calculation, in order |
+| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 architecture decisions, each with the alternative rejected and the cost accepted |
-| [`PROJECT-1-GUIDE.md`](PROJECT-1-GUIDE.md) | The original build plan, annotated with what changed and why |
+| [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: how it is built, why each decision was made, and what is still missing |
 
 ---
 
-## Abbreviations - শব্দসংক্ষেপ
+## Abbreviations
 
-| Term | Full form | অর্থ |
+| Term | Full form | What it means here |
 |---|---|---|
-| **AML** | Anti-Money Laundering | মানি লন্ডারিং প্রতিরোধ |
-| **STR** | Suspicious Transaction Report | সন্দেহজনক লেনদেন রিপোর্ট — **বিচারভিত্তিক** |
-| **CTR** | Cash Transaction Report | নগদ লেনদেন রিপোর্ট — থ্রেশহোল্ড ছাড়ালেই **বাধ্যতামূলক** |
-| **BFIU** | Bangladesh Financial Intelligence Unit | বাংলাদেশের নিয়ন্ত্রক সংস্থা |
-| **KYC** | Know Your Customer | গ্রাহক পরিচিতি যাচাই |
-| **PEP** | Politically Exposed Person | রাজনৈতিকভাবে প্রভাবশালী ব্যক্তি |
-| **BDT** | Bangladeshi Taka (৳) | বাংলাদেশি টাকা |
-| **LLM** | Large Language Model | বড় ভাষা মডেল — এখানে শুধু গদ্য লেখে |
-| **RBAC** | Role-Based Access Control | ভূমিকাভিত্তিক অনুমতি |
-| **GIN** | Generalized Inverted Index | PostgreSQL অ্যারে/JSONB ইনডেক্স |
-| **ORM** | Object-Relational Mapping | অবজেক্ট ↔ টেবিল |
-| **JWT** | JSON Web Token | সাইন করা লগইন টোকেন |
-| **ADR** | Architecture Decision Record | স্থাপত্য সিদ্ধান্তের নথি |
-| **MSW** | Mock Service Worker | ফ্রন্টএন্ড টেস্টে নকল API |
-| **DRY** | Don't Repeat Yourself | একই কোড দুইবার নয় |
+| **AML** | Anti-Money Laundering | The whole discipline this system serves |
+| **STR** | Suspicious Transaction Report | Filed on **judgement**, when activity looks like laundering |
+| **CTR** | Cash Transaction Report | **Mandatory** the moment a cash transaction crosses the threshold, suspicious or not |
+| **BFIU** | Bangladesh Financial Intelligence Unit | The regulator whose thresholds ship as the defaults |
+| **KYC** | Know Your Customer | The declared customer profile the rules check activity against |
+| **PEP** | Politically Exposed Person | Flagged in the schema; no rule reads it yet |
+| **BDT** | Bangladeshi Taka (৳) | The default currency, changeable from `.env` |
+| **LLM** | Large Language Model | Here it only drafts prose; it never decides |
+| **RBAC** | Role-Based Access Control | Four ranked roles, enforced at route, state machine and database |
+| **GIN** | Generalized Inverted Index | The PostgreSQL index type used for arrays and JSONB |
+| **ORM** | Object-Relational Mapping | SQLAlchemy 2, async |
+| **JWT** | JSON Web Token | The signed session token |
+| **ADR** | Architecture Decision Record | One per decision, in `docs/DECISIONS.md` |
+| **MSW** | Mock Service Worker | Fakes the API in the frontend tests, so the request the UI really builds is what is asserted |
+| **DRY** | Don't Repeat Yourself | One rule registry, one money module, one settings class |
 
-Full glossary with AML typology terms: [PROJECT-1-GUIDE.md](PROJECT-1-GUIDE.md#glossary---শব্দসংক্ষেপ-ও-পরিভাষা)
+Full glossary with AML typology terms: [ENGINEERING-GUIDE.md](ENGINEERING-GUIDE.md#glossary---শব্দসংক্ষেপ-ও-পরিভাষা)

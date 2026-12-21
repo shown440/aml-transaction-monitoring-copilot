@@ -9,6 +9,7 @@ route is obviously public.
 from __future__ import annotations
 
 from collections.abc import Callable, Coroutine
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, Request
@@ -54,6 +55,44 @@ def auth_service(
 AuthDep = Annotated[AuthService, Depends(auth_service)]
 
 
+def token_predates_password(
+    issued_at: datetime,
+    password_changed_at: datetime | None,
+    token_password_epoch: datetime | None = None,
+) -> bool:
+    """Was this token minted before the current password was set?
+
+    This is the rule that ends every session a rotated password could have
+    opened, and it is pulled out of :func:`current_user` so it can be
+    asserted directly — it is short, and its one subtlety only shows up
+    under a stopwatch.
+
+    **The precise test** compares the password epoch the token carries
+    against the stored one. They are equal for a token minted under the
+    current password and different for one minted under any earlier
+    password, to microsecond precision, so rotation is detected exactly.
+
+    **The fallback** is for a token issued before that claim existed —
+    during a deploy, a live session's token has no ``pwd`` and refusing it
+    would sign everybody out. It compares ``iat`` instead, at whole-second
+    granularity, and the granularity is deliberate: a JWT's ``iat`` is an
+    integer number of seconds (RFC 7519), so a token minted at 12:00:00.4
+    carries 12:00:00 while ``password_changed_at`` keeps microseconds.
+    Comparing those directly makes a token issued in the *same second* as
+    a password change look older than the change, which refuses the
+    session that change just created — a successful login followed by
+    nothing but 401s, which is exactly how the defect presented. Flooring
+    the stored instant keeps earlier seconds refused and bounds the
+    leniency at the one second ``iat`` cannot express. New tokens never
+    take this path.
+    """
+    if password_changed_at is None:
+        return False
+    if token_password_epoch is not None:
+        return token_password_epoch != password_changed_at
+    return issued_at < password_changed_at.replace(microsecond=0)
+
+
 async def current_user(
     request: Request,
     session: SessionDep,
@@ -91,7 +130,21 @@ async def current_user(
     # attacker's, which is the entire point of resetting it. The session
     # denylist cannot do this job: it is keyed by session id, and the whole
     # problem is that we do not know which sessions exist.
-    if user.password_changed_at is not None and claims.issued_at < user.password_changed_at:
+    #
+    # The comparison is made at whole-second granularity, and that detail
+    # is load-bearing. A JWT's ``iat`` is an integer number of seconds
+    # (RFC 7519), so a token minted at 12:00:00.400 carries 12:00:00 —
+    # while ``password_changed_at`` keeps microseconds. Comparing them
+    # directly makes a token issued in the *same second* as the password
+    # change look older than it, so an account created or reset and then
+    # signed into within that second is handed a token the very next
+    # request refuses. Logging in and immediately getting 401s is how that
+    # looked from the outside.
+    #
+    # Truncating the stored instant rather than the claim is the safe
+    # direction: a token minted in an earlier second is still refused, and
+    # the leniency is bounded by the one second the claim cannot resolve.
+    if token_predates_password(claims.issued_at, user.password_changed_at, claims.password_epoch):
         raise AuthenticationError("Your password changed; sign in again.", code="password_rotated")
 
     # Bind for logging and auditing: every line from here answers "who".

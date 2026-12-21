@@ -21,10 +21,20 @@ Two details that look small and are not:
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from src.common.money import to_minor
 from src.config import Settings
 from src.constants import RiskLevel, Typology
-from src.screening.rules.base import Rule, RuleContext
+from src.screening.rules.base import (
+    Comparison,
+    ParamDirection,
+    ParamKind,
+    ParamSpec,
+    Rule,
+    RuleContext,
+    TuningObservation,
+)
 from src.screening.rules.registry import register_rule
 from src.screening.schemas import RuleHit
 
@@ -39,6 +49,37 @@ class CtrThresholdRule(Rule):
     description = (
         "A single cash deposit or withdrawal at or above the reporting threshold. "
         "Mandatorily reportable; not in itself an indicator of suspicion."
+    )
+    template_id = "cash_threshold"
+    parameters_spec = (
+        ParamSpec(
+            name="ctr_threshold",
+            label="Reporting threshold",
+            kind=ParamKind.MONEY,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal("1000.00"),
+            maximum=Decimal("1000000000.00"),
+            unit="currency",
+            help_text="A single cash transaction at or above this amount is reportable.",
+        ),
+        ParamSpec(
+            name="ctr_score",
+            label="Score contribution",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(0),
+            maximum=Decimal(100),
+            unit="points",
+        ),
+    )
+
+    tuning_observations = (
+        TuningObservation(
+            parameter="ctr_threshold",
+            evidence_key="amount",
+            comparison=Comparison.AT_OR_ABOVE,
+            label="the cash amount that breached",
+        ),
     )
 
     def score(self, settings: Settings) -> int:

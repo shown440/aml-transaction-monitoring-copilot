@@ -1,0 +1,17 @@
+# Dashboards are loaded from disk, so the JSON in the repository is the
+# single definition. A dashboard edited in the UI is overwritten on the
+# next restart unless the change is committed here, which is the right
+# way round for something an auditor may be shown.
+apiVersion: 1
+
+providers:
+  - name: aml-copilot
+    orgId: 1
+    folder: AML Copilot
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

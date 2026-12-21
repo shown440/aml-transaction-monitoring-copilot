@@ -18,9 +18,11 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { apiClient } from "@/shared/api/client";
+import { RoleGuard } from "@/shared/components/RoleGuard";
 import { ErrorState, TableSkeleton } from "@/shared/components/states";
 import { features } from "@/shared/config/environment";
 import type { AuditEntry, ChainVerification, Paged } from "@/shared/types/domain";
+import { rolesAtLeast } from "@/shared/types/domain";
 import { formatAuditTimestamp, formatCount, humanise, truncateHash } from "@/shared/utils/format";
 
 const auditKeys = {
@@ -182,16 +184,32 @@ export function AuditPage(): ReactNode {
       <Card
         title="Chain integrity"
         extra={
-          <Button
-            type="primary"
-            icon={<SafetyCertificateOutlined />}
-            loading={verify.isPending}
-            onClick={() => {
-              verify.mutate();
-            }}
+          /* Reading the trail needs `supervisor`; re-walking the chain
+             needs `compliance_officer`, which is what this endpoint
+             actually requires. Rendering the button for a supervisor
+             produced a guaranteed 403 on click — the screen opened, the
+             button was there, and it could never work. */
+          <RoleGuard
+            allowedRoles={rolesAtLeast("compliance_officer")}
+            fallback={
+              <Tooltip title="Re-walking the chain requires the compliance officer role or above.">
+                <Button type="primary" icon={<SafetyCertificateOutlined />} disabled>
+                  Verify the chain
+                </Button>
+              </Tooltip>
+            }
           >
-            Verify the chain
-          </Button>
+            <Button
+              type="primary"
+              icon={<SafetyCertificateOutlined />}
+              loading={verify.isPending}
+              onClick={() => {
+                verify.mutate();
+              }}
+            >
+              Verify the chain
+            </Button>
+          </RoleGuard>
         }
       >
         {verification === null ? (

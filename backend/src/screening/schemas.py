@@ -7,6 +7,7 @@ contract, and the alerts domain consumes it.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, Self
 
@@ -46,6 +47,12 @@ class CustomerIn(Schema):
         description="Politically Exposed Person — an aggravating factor, never a verdict",
     )
     country: CountryCode = "BD"
+    #: Identity fields a regulatory filing has to carry. Optional,
+    #: because an incomplete KYC record is a real state and filling the
+    #: gap with a placeholder would put the placeholder in a report.
+    national_id: str | None = Field(default=None, max_length=32)
+    date_of_birth: date | None = None
+    branch_code: str = Field(default="0001", max_length=16)
 
     @field_validator("declared_monthly_income", mode="after")
     @classmethod
@@ -75,6 +82,17 @@ class TransactionIn(Schema):
     txn_type: TxnType
     counterparty_country: CountryCode = "BD"
     counterparty_name: str | None = Field(default=None, max_length=200)
+    #: The other side's account, where the source system knows it.
+    #:
+    #: Optional, and the optionality is the point: a cash deposit has no
+    #: counterparty account, and a feed from a core banking system often
+    #: carries a name without one. Network detection reads this field and
+    #: nothing else — a name is not an identity, and two people called
+    #: "Mohammad Rahman" are not one node on a graph. Where it is absent
+    #: the transaction simply contributes no edge, and the rules say how
+    #: many such transactions they had to ignore rather than quietly
+    #: treating the account as unconnected.
+    counterparty_account_no: str | None = Field(default=None, max_length=64)
     channel: Channel = Channel.BRANCH
     branch_code: str = Field(default="0001", max_length=16)
     narration: str | None = Field(default=None, max_length=500)
@@ -123,6 +141,12 @@ class RuleDescriptor(Schema):
     description: str
     threshold_summary: str
     parameters: dict[str, str]
+    #: Which code template decides this rule. Built-ins and
+    #: administrator-created instances of the same template share it.
+    template_id: str = ""
+    #: Which stored version of the definition is in force.
+    version: int = 1
+    is_enabled: bool = True
 
 
 class AlertOut(Schema):
@@ -241,6 +265,19 @@ class ScreeningResult(Schema):
         description="Transactions that never reached a model — the architectural saving",
     )
     metrics: EngineMetrics | None = None
+    #: How wide the counterparty graph was for this run.
+    #:
+    #: Reported here rather than inside a rule's evidence, and the reason
+    #: is the determinism guarantee: these counts grow as transactions
+    #: arrive, so an alert carrying them would hash differently on every
+    #: replay and a perfectly reproduced finding would be reported as
+    #: diverged. The *limit* a network finding is subject to is stated in
+    #: the hit itself, as a constant; the size of the data behind it
+    #: belongs to the run.
+    network_scope: dict[str, int] = Field(
+        default_factory=dict,
+        description="Accounts, transfers and unlinked transfers in the graph this run screened",
+    )
 
     @computed_field  # type: ignore[prop-decorator]
     @property

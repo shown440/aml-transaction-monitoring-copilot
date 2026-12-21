@@ -18,9 +18,11 @@ from decimal import Decimal
 import pytest
 
 from src.config import Settings
+from src.network.graph import NetworkSnapshot
 from src.screening.constants import Channel, TxnType
 from src.screening.rules import RuleEngine
 from src.screening.schemas import CustomerIn, TransactionIn
+from src.watchlist.matching import WatchlistSnapshot
 
 #: Fixed screening reference time for every test.
 AS_OF = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
@@ -56,6 +58,21 @@ def settings() -> Settings:
         round_amount_multiple=Decimal("100000.00"),
         round_amount_min_count=4,
         income_mismatch_multiplier=10,
+        pep_activity_floor=Decimal("1000000.00"),
+        pep_window_hours=720,
+        # Network detection. Stated here for the same reason as every
+        # other threshold: the boundary tests must assert against the
+        # documented defaults, not against whatever a developer's .env
+        # happens to say.
+        network_window_hours=72,
+        network_min_fan_in=5,
+        network_max_fan_out=2,
+        network_min_flow=Decimal("500000.00"),
+        network_outflow_ratio=0.80,
+        network_cycle_max_hops=3,
+        network_cycle_window_hours=168,
+        network_cycle_min_amount=Decimal("100000.00"),
+        network_cycle_tolerance=0.10,
     )
 
 
@@ -83,6 +100,8 @@ def txn():
         channel: Channel = Channel.BRANCH,
         txn_id: str | None = None,
         account_no: str = ACCOUNT,
+        counterparty: str | None = None,
+        counterparty_account: str | None = None,
     ) -> TransactionIn:
         return TransactionIn(
             txn_id=txn_id or f"T{amount}-{hours_ago}-{txn_type.value}",
@@ -92,6 +111,8 @@ def txn():
             amount=amount,
             txn_type=txn_type,
             counterparty_country=country,
+            counterparty_name=counterparty,
+            counterparty_account_no=counterparty_account,
             branch_code=branch,
             channel=channel,
         )
@@ -103,13 +124,30 @@ def txn():
 def screen(engine: RuleEngine):
     """Screen one account and return the alert, or ``None``."""
 
-    def _screen(transactions, income: str = "0.00"):
+    def _screen(
+        transactions,
+        income: str = "0.00",
+        profile: CustomerIn | None = None,
+        watchlist: WatchlistSnapshot | None = None,
+        network: NetworkSnapshot | None = None,
+    ):
         return engine.screen_account(
             account_no=ACCOUNT,
             customer_id=CUSTOMER,
             transactions=transactions,
+            # An explicit income still wins when a profile is passed, so a
+            # test can vary one without restating the other.
             declared_monthly_income=Decimal(income),
             as_of=AS_OF,
+            profile=profile,
+            # Absent by default: a rule that needs a list must stay silent
+            # without one, and every other rule's test would otherwise be
+            # screening names for no reason.
+            watchlist=watchlist,
+            # Likewise the graph. A single account's transactions cannot
+            # describe a ring, so a test about a network rule builds the
+            # snapshot itself and passes it here.
+            network=network,
         )
 
     return _screen
@@ -120,7 +158,7 @@ def customer():
     def _make(income: str = "25000.00", **overrides) -> CustomerIn:
         return CustomerIn(
             customer_id=CUSTOMER,
-            full_name="Test Customer",
+            full_name=overrides.pop("full_name", "Test Customer"),
             account_opened_at=AS_OF - timedelta(days=365),
             occupation="Small Trader",
             declared_monthly_income=income,

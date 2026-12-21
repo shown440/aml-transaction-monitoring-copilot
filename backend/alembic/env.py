@@ -41,8 +41,14 @@ from src.database import Base
 from src.alerts import filing_models as _alerts_filing_models  # noqa: F401
 from src.alerts import models as _alerts_models  # noqa: F401
 from src.audit import models as _audit_models  # noqa: F401
+from src.filing import models as _filing_models  # noqa: F401
 from src.auth import models as _auth_models  # noqa: F401
 from src.screening import models as _screening_models  # noqa: F401
+from src.screening import rule_models as _screening_rule_models  # noqa: F401
+from src.watchlist import models as _watchlist_models  # noqa: F401
+from src.casework import models as _casework_models  # noqa: F401
+from src.notifications import models as _notification_models  # noqa: F401
+from src.tuning import models as _tuning_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
@@ -80,6 +86,17 @@ def _configure(connection: Connection | None = None) -> None:
         # the drift this project cannot tolerate.
         compare_type=True,
         compare_server_default=True,
+        # One transaction per revision, not one for the whole upgrade.
+        #
+        # Required, not stylistic: PostgreSQL refuses to *use* an enum
+        # label in the same transaction that added it. A revision that
+        # adds a typology and a later one that seeds a rule carrying it
+        # would fail when applied together — and "works on an empty
+        # database, fails on a deployed one" is the worst shape a
+        # migration bug can take. Each revision now commits on its own,
+        # so a failure leaves the revisions before it applied and the
+        # version table honest about where the chain stopped.
+        transaction_per_migration=True,
         literal_binds=connection is None,
         dialect_opts={"paramstyle": "named"} if connection is None else {},
     )

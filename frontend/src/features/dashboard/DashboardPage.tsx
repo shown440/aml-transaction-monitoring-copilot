@@ -17,7 +17,7 @@ import type { ColumnsType } from "antd/es/table";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { paths } from "@/app/router/routes";
+import { paths } from "@/shared/config/paths";
 import { useDashboardStats } from "@/features/alerts/api/alerts.queries";
 import { useRuleCatalogue, useServiceMeta } from "@/shared/api/meta.queries";
 import { ErrorState, PanelSkeleton } from "@/shared/components/states";

@@ -36,7 +36,15 @@ from decimal import Decimal
 from src.common.money import ratio, to_minor
 from src.config import Settings
 from src.constants import RiskLevel, Typology
-from src.screening.rules.base import Rule, RuleContext
+from src.screening.rules.base import (
+    Comparison,
+    ParamDirection,
+    ParamKind,
+    ParamSpec,
+    Rule,
+    RuleContext,
+    TuningObservation,
+)
 from src.screening.rules.registry import register_rule
 from src.screening.schemas import RuleHit
 
@@ -51,6 +59,36 @@ class IncomeMismatchRule(Rule):
     description = (
         "Observed account turnover exceeds the declared KYC income by the configured "
         "multiplier. Silent when no income is on record — unknown is not zero."
+    )
+    template_id = "income_mismatch"
+    parameters_spec = (
+        ParamSpec(
+            name="income_mismatch_multiplier",
+            label="Turnover multiple of declared income",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal(2),
+            maximum=Decimal(1000),
+            unit="times",
+        ),
+        ParamSpec(
+            name="income_mismatch_score",
+            label="Score contribution",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(0),
+            maximum=Decimal(100),
+            unit="points",
+        ),
+    )
+
+    tuning_observations = (
+        TuningObservation(
+            parameter="income_mismatch_multiplier",
+            evidence_key="ratio",
+            comparison=Comparison.AT_OR_ABOVE,
+            label="turnover as a multiple of declared income",
+        ),
     )
 
     def score(self, settings: Settings) -> int:

@@ -1,0 +1,26 @@
+# The datasource is provisioned rather than clicked together, so a fresh
+# `docker compose up` produces a working dashboard with no manual step.
+# `deleteDatasources` makes the file authoritative: editing it and
+# restarting replaces the old entry instead of adding a second one.
+apiVersion: 1
+
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1
+
+datasources:
+  - name: Prometheus
+    uid: aml-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    # Editing is allowed in the UI for exploration, but the file wins on
+    # restart — nobody should be able to point the dashboard somewhere
+    # else and leave it pointed there.
+    editable: true
+    jsonData:
+      # Matches the scrape interval, so Grafana's "auto" step never asks
+      # for resolution the data does not have.
+      timeInterval: 15s
+      httpMethod: POST

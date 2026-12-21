@@ -97,7 +97,7 @@ async def screen_rules_only(
     on each alert. This is the route to point an interviewer at.
     """
     _require_transactions(payload.transactions)
-    return screening.screen_in_memory(
+    return await screening.screen_in_memory(
         payload.transactions, customers=payload.customers, as_of=payload.as_of
     )
 

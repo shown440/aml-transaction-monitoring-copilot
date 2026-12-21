@@ -15,7 +15,9 @@ from src.alerts.narrative import NarrativeService
 from src.audit.constants import AuditAction
 from src.audit.service import AuditService
 from src.auth.constants import UserRole
+from src.auth.models import User
 from src.auth.repository import UserRepository
+from src.auth.security import hash_password
 from src.auth.service import AuthService
 from src.auth.tokens import decode_token
 from src.common.cache import (
@@ -30,6 +32,14 @@ from src.screening.constants import TxnType
 from src.screening.generator import SyntheticDataGenerator
 from src.screening.schemas import CustomerIn, TransactionIn
 from src.screening.service import ScreeningService
+from src.watchlist.demo import (
+    DEMO_LIST_CODE,
+    DEMO_LIST_DESCRIPTION,
+    DEMO_LIST_NAME,
+    DEMO_LIST_SOURCE,
+    demo_csv,
+)
+from src.watchlist.service import WatchlistService
 
 pytestmark = [
     pytest.mark.integration,
@@ -57,6 +67,66 @@ def screening_service(session, settings, provider=None) -> ScreeningService:
         narrative=NarrativeService(settings=settings, provider=provider, cache=None),
         audit=AuditService(session),
     )
+
+
+async def activate_demo_list(session, settings, *, in_force_from: datetime | None = None) -> str:
+    """Put the synthetic list in force, through the real approval path.
+
+    Uploaded by one user and activated by another, inside the test's own
+    transaction: the service reads lists through the same session, so
+    flushed rows are visible to screening and the whole thing rolls back
+    with the test. Inserting rows and setting ``status = 'active'``
+    directly would leave the database in a state the application cannot
+    produce.
+    """
+    uploader = User(
+        email="wl-pipeline-uploader@example.com",
+        full_name="Pipeline Uploader",
+        password_hash=hash_password(PASSWORD, settings),
+        role=UserRole.ADMIN,
+        is_active=True,
+    )
+    approver = User(
+        email="wl-pipeline-approver@example.com",
+        full_name="Pipeline Approver",
+        password_hash=hash_password(PASSWORD, settings),
+        role=UserRole.COMPLIANCE_OFFICER,
+        is_active=True,
+    )
+    session.add_all([uploader, approver])
+    await session.flush()
+
+    watchlists = WatchlistService(session, settings, AuditService(session))
+    code = f"{DEMO_LIST_CODE}-PIPE"
+    watchlist = await watchlists.find_list(code) or await watchlists.create_list(
+        actor=uploader,
+        code=code,
+        name=DEMO_LIST_NAME,
+        source=DEMO_LIST_SOURCE,
+        description=DEMO_LIST_DESCRIPTION,
+    )
+    outcome = await watchlists.upload_version(
+        actor=uploader,
+        code=watchlist.code,
+        payload=demo_csv(),
+        filename="demo.csv",
+        notes="Activated by a test",
+    )
+    version = await watchlists.activate_version(
+        actor=approver,
+        version_id=outcome.version.id,
+        reason="Reviewed for the pipeline test",
+    )
+    if in_force_from is not None:
+        # Back-dated deliberately. Activation stamps the current instant,
+        # and the synthetic portfolio is anchored months earlier — so a
+        # list activated "now" is correctly *not* in force at the run's
+        # ``as_of``. Moving the interval is how the test screens against a
+        # list that existed at the time, which is the same resolution a
+        # replay of a historical alert performs.
+        version.valid_from = in_force_from - timedelta(days=1)
+    await session.flush()
+    return watchlist.code
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -469,7 +539,17 @@ class TestNarrativeCache:
 
 class TestScreeningPipeline:
     async def test_persists_a_run_with_alerts_and_metrics(self, session, db_settings):
+        """Recall of 1.0 across every planted typology, through the database.
+
+        The list is activated first, and that ordering is the point: the
+        service resolves the screening surface from the tables at the
+        run's ``as_of``, so a sanctions case planted in the portfolio is
+        undetectable until a version is actually in force. A test that
+        skipped this step would report recall of 0.9 and make a correct
+        engine look broken.
+        """
         portfolio = SyntheticDataGenerator(db_settings).build(customers=60, suspicious_accounts=10)
+        await activate_demo_list(session, db_settings, in_force_from=portfolio.as_of)
         result = await screening_service(session, db_settings).run(
             portfolio.transactions,
             customers=portfolio.customers,
@@ -531,7 +611,7 @@ class TestScreeningPipeline:
         from src.alerts.models import Alert
 
         before = await session.scalar(select(func.count()).select_from(Alert))
-        alerts = screening_service(session, db_settings).screen_in_memory(
+        alerts = await screening_service(session, db_settings).screen_in_memory(
             [
                 TransactionIn(
                     txn_id="MEM1",
@@ -567,7 +647,7 @@ class TestScreeningPipeline:
             )
             for i, d in enumerate((80, 40, 1))
         ]
-        alerts = screening_service(session, db_settings).screen_in_memory(
+        alerts = await screening_service(session, db_settings).screen_in_memory(
             transactions, customers=[customer], as_of=AS_OF
         )
         assert alerts

@@ -66,8 +66,9 @@ class TestReproducibility:
             )
             alerts = engine.screen_portfolio(
                 portfolio.transactions,
-                income_by_customer=portfolio.income_by_customer,
+                profiles=portfolio.profiles,
                 as_of=portfolio.as_of,
+                watchlist=portfolio.watchlist,
             )
             results.append([(a.alert_id, a.evidence_hash) for a in alerts])
         assert results[0] == results[1]
@@ -104,8 +105,13 @@ class TestDetectionQuality:
         portfolio = SyntheticDataGenerator(settings).build(customers=200, suspicious_accounts=25)
         alerts = RuleEngine(settings).screen_portfolio(
             portfolio.transactions,
-            income_by_customer=portfolio.income_by_customer,
+            profiles=portfolio.profiles,
             as_of=portfolio.as_of,
+            # The surface the portfolio was planted against. Screening
+            # without it would leave the planted sanctions case
+            # undetected, and the recall figure would be measuring the
+            # caller rather than the engine.
+            watchlist=portfolio.watchlist,
         )
         flagged = {a.account_no for a in alerts}
         missed = set(portfolio.ground_truth) - flagged
@@ -123,8 +129,13 @@ class TestDetectionQuality:
         portfolio = SyntheticDataGenerator(settings).build(customers=200, suspicious_accounts=25)
         alerts = RuleEngine(settings).screen_portfolio(
             portfolio.transactions,
-            income_by_customer=portfolio.income_by_customer,
+            profiles=portfolio.profiles,
             as_of=portfolio.as_of,
+            # The surface the portfolio was planted against. Screening
+            # without it would leave the planted sanctions case
+            # undetected, and the recall figure would be measuring the
+            # caller rather than the engine.
+            watchlist=portfolio.watchlist,
         )
         flagged = {a.account_no for a in alerts}
         false_positives = flagged & set(portfolio.near_miss_accounts)
@@ -137,7 +148,7 @@ class TestDetectionQuality:
         transactions = generator.make_normal_transactions(customers)
         alerts = RuleEngine(settings).screen_portfolio(
             transactions,
-            income_by_customer={c.customer_id: c.declared_monthly_income for c in customers},
+            profiles={c.customer_id: c for c in customers},
             as_of=DEFAULT_ANCHOR,
         )
         assert len(alerts) / len(customers) < 0.10

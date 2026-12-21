@@ -37,17 +37,19 @@ from datetime import datetime
 
 from src.common.hashing import derive_alert_id, sha256_hex
 from src.common.logging import get_logger
-from src.common.money import ZERO, Money
+from src.common.money import Money
 from src.config import Settings, get_settings
-from src.screening.rules.base import RuleContext
+from src.network.graph import NetworkSnapshot
+from src.screening.rules.base import Rule, RuleContext
 from src.screening.rules.registry import all_rules
-from src.screening.schemas import AlertOut, RuleHit, TransactionIn
+from src.screening.schemas import AlertOut, CustomerIn, RuleHit, TransactionIn
 from src.screening.scoring import (
     requires_ctr,
     requires_str,
     risk_level_for,
     total_score,
 )
+from src.watchlist.matching import WatchlistSnapshot
 
 log = get_logger(__name__)
 
@@ -55,8 +57,46 @@ log = get_logger(__name__)
 class RuleEngine:
     """Runs every registered rule over an account's history."""
 
-    def __init__(self, settings: Settings | None = None) -> None:
+    def __init__(
+        self, settings: Settings | None = None, *, rules: Iterable[Rule] | None = None
+    ) -> None:
         self.settings = settings or get_settings()
+        # ``rules`` is how a stored, versioned rule set reaches the engine.
+        # Left as ``None`` the engine uses the registry, which is what the
+        # pure path and every unit test do — so making rules administrable
+        # added no behaviour to the code path that was already verified.
+        self._rules: tuple[Rule, ...] | None = tuple(rules) if rules is not None else None
+
+    @property
+    def rules(self) -> tuple[Rule, ...]:
+        """The rule set this engine screens with.
+
+        Ordered by rule id either way: hits accumulate in this order and
+        the evidence hash is computed over the result, so an unstable order
+        would mint a new alert id for an unchanged account.
+        """
+        if self._rules is None:
+            return all_rules()
+        return self._rules
+
+    def rule_set_fingerprint(self) -> str:
+        """Hash of the rule set as resolved, ids and parameters included.
+
+        Stored alongside ``settings_fingerprint`` so a divergent replay can
+        be attributed to a rule having been retuned or switched off, rather
+        than leaving "non-deterministic" as the only available explanation.
+        """
+        return sha256_hex(
+            [
+                {
+                    "rule_id": rule.rule_id,
+                    "template_id": rule.template_id,
+                    "version": rule.version,
+                    "parameters": {name: str(value) for name, value in sorted(rule.params.items())},
+                }
+                for rule in self.rules
+            ]
+        )
 
     # ── Single account ───────────────────────────────────────────────
 
@@ -66,8 +106,11 @@ class RuleEngine:
         account_no: str,
         customer_id: str,
         transactions: Iterable[TransactionIn],
-        declared_monthly_income: Money = ZERO,
+        declared_monthly_income: Money | None = None,
         as_of: datetime,
+        profile: CustomerIn | None = None,
+        watchlist: WatchlistSnapshot | None = None,
+        network: NetworkSnapshot | None = None,
     ) -> AlertOut | None:
         """Screen one account. ``None`` when no rule fires.
 
@@ -82,6 +125,9 @@ class RuleEngine:
             declared_monthly_income=declared_monthly_income,
             as_of=as_of,
             settings=self.settings,
+            profile=profile,
+            watchlist=watchlist,
+            network=network,
         )
         if ctx.is_empty:
             return None
@@ -89,8 +135,12 @@ class RuleEngine:
         # Registry order is sorted by rule id, so hits always accumulate in
         # the same sequence — a precondition for a stable evidence hash.
         hits: list[RuleHit] = []
-        for rule in all_rules():
-            hits.extend(rule.evaluate(ctx))
+        for rule in self.rules:
+            # ``context_for`` applies a bound rule's own parameters as an
+            # overlay on the settings. For a rule with no parameters — every
+            # built-in on the pure path — it returns the context unchanged,
+            # so this costs nothing where nothing is configured.
+            hits.extend(rule.evaluate(rule.context_for(ctx, self.settings)))
 
         if not hits:
             return None
@@ -123,7 +173,10 @@ class RuleEngine:
         transactions: Iterable[TransactionIn],
         *,
         income_by_customer: Mapping[str, Money] | None = None,
+        profiles: Mapping[str, CustomerIn] | None = None,
         as_of: datetime,
+        watchlist: WatchlistSnapshot | None = None,
+        network: NetworkSnapshot | None = None,
     ) -> list[AlertOut]:
         """Group by account, screen each, return alerts worst-first.
 
@@ -133,10 +186,31 @@ class RuleEngine:
         Cross-account aggregation for one customer is a different rule and
         is named in the roadmap rather than smuggled in here.
         """
+        # Two ways in for the same fact, because callers differ: the
+        # benchmark has incomes only, the API has whole KYC profiles. The
+        # profile wins where both are present, and the context resolves
+        # the income from it, so the figure is never stated twice.
         incomes = income_by_customer or {}
+        by_customer = profiles or {}
         by_account: dict[str, list[TransactionIn]] = defaultdict(list)
         for txn in transactions:
             by_account[txn.account_no].append(txn)
+
+        # The graph is derived from the run's own transactions when the
+        # caller does not supply one. Deriving it here rather than in the
+        # service keeps the pure path whole: the rules-only endpoint, the
+        # benchmark and every unit test get network detection with no
+        # database and no extra wiring, from exactly the data they passed
+        # in. A caller wanting to screen *without* the graph passes
+        # ``NetworkSnapshot.empty(...)``, which is a different statement
+        # from ``None`` and is treated as one.
+        graph = (
+            NetworkSnapshot.from_transactions(
+                (txn for rows in by_account.values() for txn in rows), as_of=as_of
+            )
+            if network is None
+            else network
+        )
 
         alerts: list[AlertOut] = []
         for account_no, account_txns in by_account.items():
@@ -145,8 +219,20 @@ class RuleEngine:
                 account_no=account_no,
                 customer_id=customer_id,
                 transactions=account_txns,
-                declared_monthly_income=incomes.get(customer_id, ZERO),
+                declared_monthly_income=(
+                    incomes.get(customer_id) if customer_id not in by_customer else None
+                ),
                 as_of=as_of,
+                profile=by_customer.get(customer_id),
+                # One snapshot for the whole run. Reading the lists per
+                # account would make the surface shift mid-portfolio, and
+                # two accounts screened in the same run would then have
+                # been screened against different lists.
+                watchlist=watchlist,
+                # Likewise one graph for the whole run: an account
+                # screened last must not see a network the account
+                # screened first could not.
+                network=graph,
             )
             if alert is not None:
                 alerts.append(alert)
@@ -193,7 +279,10 @@ class RuleEngine:
         *,
         stored: AlertOut,
         transactions: Iterable[TransactionIn],
-        declared_monthly_income: Money = ZERO,
+        declared_monthly_income: Money | None = None,
+        profile: CustomerIn | None = None,
+        watchlist: WatchlistSnapshot | None = None,
+        network: NetworkSnapshot | None = None,
     ) -> tuple[bool, AlertOut | None]:
         """Re-screen a stored alert's inputs and compare fingerprints.
 
@@ -201,6 +290,19 @@ class RuleEngine:
         ``as_of``, which is the only way the comparison means anything —
         screening the same transactions against *today* would legitimately
         differ.
+
+        The KYC profile has to be replayed too. A rule that reads it —
+        PEP exposure, for one — produces different evidence without it,
+        so a verification run that omitted the profile would report a
+        perfectly reproducible alert as a mismatch.
+
+        The watchlist surface is replayed for the same reason and resolved
+        the same way: by validity interval at the alert's ``as_of``, so a
+        list refreshed since then does not make a correctly stored alert
+        look irreproducible. The counterparty graph is the same story with
+        a sharper edge: it is built from other accounts' transactions, so
+        a single-account replay cannot reconstruct it and the caller must
+        pass it in.
 
         :returns: ``(matches, replayed_alert)``.
         """
@@ -210,6 +312,17 @@ class RuleEngine:
             transactions=transactions,
             declared_monthly_income=declared_monthly_income,
             as_of=stored.as_of,
+            profile=profile,
+            # Replayed by validity interval, so this is the list as it
+            # stood when the alert was raised, not today's list.
+            watchlist=watchlist,
+            # The graph has to be replayed as well, and it is the one
+            # input a single-account replay cannot derive for itself: the
+            # ring lives in *other* accounts' transactions. The caller
+            # rebuilds it from the same window and passes it here. Omitted,
+            # a network finding would read as irreproducible when the only
+            # thing missing was the rest of the graph.
+            network=network,
         )
         if replayed is None:
             return False, None

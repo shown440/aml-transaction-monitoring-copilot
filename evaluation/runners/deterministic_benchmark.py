@@ -52,6 +52,7 @@ from src.guardrails.service import check_narrative, collect_evidence_figures
 from src.screening.generator import SyntheticDataGenerator
 from src.screening.rules import RuleEngine
 from src.screening.schemas import AlertOut
+from src.watchlist.demo import demo_snapshot
 
 console = Console()
 
@@ -135,6 +136,30 @@ def build_portfolio(settings: Settings, customers: int) -> Any:
     )
 
 
+def screening_inputs(portfolio: Any) -> dict[str, Any]:
+    """Everything the engine needs to screen this portfolio honestly.
+
+    Every call in this runner goes through here, and that is the point.
+    The runner used to pass ``income_by_customer`` alone, which left two
+    planted typologies permanently invisible: R008 reads the KYC profile
+    and stays silent without one, and R009 reads the watchlist surface
+    and stays silent without one. Both silences are correct rule
+    behaviour — an absent KYC record is *unknown*, not "not a PEP" — so
+    nothing failed and nothing was logged. The headline recall figure
+    simply counted 140 planted accounts as missed, and reported the
+    engine as worse than it is.
+
+    The demo list is the same fixture the rule's own checks use, loaded
+    through the real parser. The graph is left to the engine, which
+    derives it from the portfolio's own transactions.
+    """
+    return {
+        "profiles": {customer.customer_id: customer for customer in portfolio.customers},
+        "watchlist": demo_snapshot(),
+        "as_of": portfolio.as_of,
+    }
+
+
 def measure_rule_layer(settings: Settings, portfolio: Any, repeats: int) -> RuleLayerResult:
     """Screen the portfolio ``repeats`` times and score against ground truth."""
     engine = RuleEngine(settings)
@@ -148,8 +173,7 @@ def measure_rule_layer(settings: Settings, portfolio: Any, repeats: int) -> Rule
         started = time.perf_counter()
         alerts = engine.screen_portfolio(
             portfolio.transactions,
-            income_by_customer=portfolio.income_by_customer,
-            as_of=portfolio.as_of,
+            **screening_inputs(portfolio),
         )
         result.durations_ms.append((time.perf_counter() - started) * 1000)
     result.alerts = len(alerts)
@@ -235,8 +259,7 @@ def measure_determinism(settings: Settings, portfolio: Any) -> dict[str, Any]:
     runs = [
         engine.screen_portfolio(
             portfolio.transactions,
-            income_by_customer=portfolio.income_by_customer,
-            as_of=portfolio.as_of,
+            **screening_inputs(portfolio),
         )
         for _ in range(2)
     ]
@@ -261,16 +284,14 @@ def main() -> int:
     portfolio = build_portfolio(settings, customers)
     engine_alerts = RuleEngine(settings).screen_portfolio(
         portfolio.transactions,
-        income_by_customer=portfolio.income_by_customer,
-        as_of=portfolio.as_of,
+        **screening_inputs(portfolio),
     )
     while len(engine_alerts) < MIN_CASES and customers < 20_000:
         customers = int(customers * 1.5)
         portfolio = build_portfolio(settings, customers)
         engine_alerts = RuleEngine(settings).screen_portfolio(
             portfolio.transactions,
-            income_by_customer=portfolio.income_by_customer,
-            as_of=portfolio.as_of,
+            **screening_inputs(portfolio),
         )
 
     console.print(

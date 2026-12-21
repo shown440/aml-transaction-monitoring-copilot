@@ -42,11 +42,13 @@ from decimal import Decimal
 from faker import Faker
 
 from src.common.clock import ensure_utc
-from src.common.money import Money, parse_money
+from src.common.money import Money, parse_money, total
 from src.config import Settings
 from src.constants import RiskLevel, Typology
 from src.screening.constants import Channel, TxnType
 from src.screening.schemas import CustomerIn, TransactionIn
+from src.watchlist.demo import demo_names, demo_snapshot
+from src.watchlist.matching import WatchlistSnapshot
 
 #: Fixed anchor for the demo portfolio.
 #:
@@ -116,7 +118,35 @@ class SyntheticPortfolio:
 
     @property
     def income_by_customer(self) -> dict[str, Money]:
+        """Declared incomes only. Kept for callers that need nothing else.
+
+        Prefer :attr:`profiles`: a portfolio screened with incomes alone
+        is invisible to every rule that reads a KYC attribute, so a
+        benchmark using this would under-report recall rather than fail.
+        """
         return {c.customer_id: c.declared_monthly_income for c in self.customers}
+
+    @property
+    def profiles(self) -> dict[str, CustomerIn]:
+        """Full KYC profiles, keyed by ``customer_id``.
+
+        What the engine should be handed. The declared income travels
+        inside the profile, so the two can never disagree about the same
+        customer.
+        """
+        return {c.customer_id: c for c in self.customers}
+
+    @property
+    def watchlist(self) -> WatchlistSnapshot:
+        """The screening surface this portfolio was planted against.
+
+        The demo list, not a database read. A backtest that screened
+        against whatever lists happen to be active in the environment
+        would report a different recall figure on every machine, and the
+        figure is the thing an administrator reads before activating a
+        rule.
+        """
+        return demo_snapshot()
 
 
 class SyntheticDataGenerator:
@@ -141,6 +171,16 @@ class SyntheticDataGenerator:
         Faker.seed(self.seed)
         self._ground_truth: dict[str, Typology] = {}
         self._txn_counter = 0
+        #: Customers an injector needs promoted to PEP. Recorded rather
+        #: than mutated in place because ``CustomerIn`` is immutable and
+        #: the population is assembled before the injectors run.
+        self._pep_customers: set[str] = set()
+        #: Customers carrying a planted network typology. Their declared
+        #: income is raised with the PEP cases, for the same reason: a
+        #: funnel moving lakhs on a clerk's salary is *also* an income
+        #: mismatch, and an account labelled with one typology must not
+        #: be a correct detection for another.
+        self._network_customers: set[str] = set()
 
     # ── Identifiers ──────────────────────────────────────────────────
 
@@ -199,6 +239,15 @@ class SyntheticDataGenerator:
                     # public official is not a predicate offence.
                     is_pep=self._rng.random() < 0.02,
                     country="BD",
+                    # Identity fields a filing has to carry. Fabricated
+                    # from the seeded generator like everything else here,
+                    # and deliberately *not* in the real NID format: a
+                    # synthetic record that looks like a genuine national
+                    # identity number is a record somebody eventually
+                    # treats as one. The prefix says what it is.
+                    national_id=f"SYN{self._rng.randint(10**9, 10**10 - 1)}",
+                    date_of_birth=self._at(days=self._rng.randint(6570, 25550)).date(),
+                    branch_code=f"{self._rng.randint(1, 40):04d}",
                 )
             )
         return customers
@@ -419,6 +468,243 @@ class SyntheticDataGenerator:
             for _ in range(count)
         ]
 
+    def inject_pep_activity(self, customer: CustomerIn) -> list[TransactionIn]:
+        """Material cash activity by a politically exposed person (R008).
+
+        The customer is promoted to PEP, because the typology is a
+        property of *who* holds the account and not only of what the
+        account did. A planted PEP case on a non-PEP record would be a
+        case the rule is right to ignore.
+
+        Every amount is chosen to make the attribution clean:
+
+        * **below the CTR threshold**, so R001 does not also fire
+        * **below the structuring band floor**, so R002 does not either
+        * **not a round multiple**, so R006 stays out of it
+        * spread across days inside the window, so R005 stays out
+
+        Without that care the account would hit four rules and the
+        typology label would describe whichever one happened to dominate,
+        which makes a recall figure for R008 meaningless.
+        """
+        account_no = self._account_no(customer.customer_id)
+        self._ground_truth[account_no] = Typology.PEP_EXPOSURE
+        self._pep_customers.add(customer.customer_id)
+
+        settings = self.settings
+        floor = settings.pep_activity_floor
+        band_floor = settings.ctr_threshold * (1 - Decimal(str(settings.structuring_band_pct)))
+        # Comfortably under the structuring band so the amounts read as
+        # ordinary large cash, and four of them clear the PEP floor.
+        ceiling = min(band_floor, settings.ctr_threshold) * Decimal("0.70")
+        count = 4
+        per_txn_low = max(floor / count, Decimal("1000.00"))
+
+        out: list[TransactionIn] = []
+        # Inside the monitoring window, which the rule measures in hours
+        # back from ``as_of``.
+        window_days = max(settings.pep_window_hours // 24 - 2, 1)
+        for index in range(count):
+            amount = self._amount(
+                str(int(per_txn_low)), str(int(max(ceiling, per_txn_low + 1))), round_to="1000"
+            )
+            # A multiple of the round-amount step would hand the account to
+            # R006 as well; nudging by one thousand keeps it untidy.
+            if amount % settings.round_amount_multiple == 0:
+                amount = amount + Decimal("1000.00")
+            out.append(
+                TransactionIn(
+                    txn_id=self._next_txn_id(),
+                    account_no=account_no,
+                    customer_id=customer.customer_id,
+                    occurred_at=self._at(days=self._rng.uniform(1, window_days)),
+                    amount=amount,
+                    txn_type=(TxnType.CASH_DEPOSIT if index % 2 == 0 else TxnType.CASH_WITHDRAWAL),
+                    counterparty_country="BD",
+                    channel=Channel.BRANCH,
+                    narration="Cash movement",
+                )
+            )
+        return out
+
+    def inject_sanctions_match(self, customer: CustomerIn) -> list[TransactionIn]:
+        """Transfers naming a listed counterparty (R009).
+
+        The *counterparty* is the listed party, not the account holder.
+        Screening a bank's own customers finds only what onboarding
+        already found; the remitter on an inbound transfer is the party
+        nobody at the bank has screened, which is where a sanctions
+        programme either works or does not.
+
+        The name is planted in its primary spelling so a backtest failure
+        points at the wiring rather than at the similarity threshold —
+        transliteration variants are what the matcher's own tests are
+        for. Amounts stay modest and domestic so no behavioural rule also
+        fires and the typology label stays attributable.
+        """
+        account_no = self._account_no(customer.customer_id)
+        self._ground_truth[account_no] = Typology.SANCTIONS_MATCH
+
+        listed = self._rng.choice(demo_names())
+        ceiling = self.settings.ctr_threshold * Decimal("0.30")
+        return [
+            TransactionIn(
+                txn_id=self._next_txn_id(),
+                account_no=account_no,
+                customer_id=customer.customer_id,
+                occurred_at=self._at(days=self._rng.uniform(1, 20)),
+                amount=self._amount("25000", str(int(ceiling)), round_to="100"),
+                txn_type=(TxnType.WIRE_IN if index % 2 == 0 else TxnType.TRANSFER),
+                counterparty_country="BD",
+                counterparty_name=listed,
+                channel=Channel.ONLINE,
+                narration="Fund transfer",
+            )
+            for index in range(2)
+        ]
+
+    def inject_funnel_account(self, customer: CustomerIn) -> list[TransactionIn]:
+        """A collection account: many payers in, one or two out (R010).
+
+        The planted structure is deliberately modest per transfer. Each
+        inbound leg sits well under the rapid-movement credit floor, so
+        the finding belongs to the *shape* of the activity rather than to
+        any one amount — which is the whole argument for a network rule.
+        The payer accounts carry no transactions of their own: a collector
+        paying into a funnel is usually someone else's customer, and the
+        graph is built from counterparty account numbers, so an account
+        that only ever appears on the other side still forms an edge.
+        """
+        account_no = self._account_no(customer.customer_id)
+        self._ground_truth[account_no] = Typology.LAYERING_NETWORK
+        self._network_customers.add(customer.customer_id)
+
+        settings = self.settings
+        payers = settings.network_min_fan_in + 2
+        # Enough per payer to clear the flow floor with margin, and far
+        # enough below the rapid-movement credit floor that no
+        # single-account rule can claim this pattern.
+        per_payer = max(
+            (settings.network_min_flow * Decimal("1.4") / payers).quantize(Decimal("1")),
+            Decimal("10000"),
+        )
+
+        out: list[TransactionIn] = []
+        for index in range(payers):
+            out.append(
+                TransactionIn(
+                    txn_id=self._next_txn_id(),
+                    account_no=account_no,
+                    customer_id=customer.customer_id,
+                    # Inside the network window, which the rule measures in
+                    # hours back from ``as_of``.
+                    occurred_at=self._at(hours=settings.network_window_hours - 6 - index),
+                    amount=parse_money(per_payer + Decimal(self._rng.randint(101, 997))),
+                    txn_type=TxnType.TRANSFER_IN,
+                    counterparty_country="BD",
+                    counterparty_account_no=f"ACC-COLL{index:03d}",
+                    counterparty_name=self._faker.name(),
+                    channel=Channel.ONLINE,
+                    narration="Incoming transfer",
+                )
+            )
+
+        received = total(txn.amount for txn in out)
+        # Almost everything leaves again, to the permitted number of
+        # destinations. Splitting it unevenly keeps the amounts untidy, so
+        # R006 has nothing to say about the pattern either.
+        leaving = (received * Decimal("0.94")).quantize(Decimal("1"))
+        shares = (Decimal("0.6"), Decimal("0.4"))
+        for index, share in enumerate(shares[: settings.network_max_fan_out]):
+            out.append(
+                TransactionIn(
+                    txn_id=self._next_txn_id(),
+                    account_no=account_no,
+                    customer_id=customer.customer_id,
+                    occurred_at=self._at(hours=4 - index),
+                    amount=parse_money((leaving * share).quantize(Decimal("1"))),
+                    txn_type=TxnType.TRANSFER_OUT,
+                    counterparty_country="BD",
+                    counterparty_account_no=f"ACC-DEST{index:03d}",
+                    counterparty_name=self._faker.company(),
+                    channel=Channel.ONLINE,
+                    narration="Outgoing transfer",
+                )
+            )
+        return out
+
+    def inject_circular_funds(self, customer: CustomerIn) -> list[TransactionIn]:
+        """A round trip: out through two accounts and back again (R011).
+
+        Three legs, in time order, each above the hop floor, with the
+        returning amount a few per cent light — a ring takes its cut, and
+        demanding an exact round trip would plant only the laziest version
+        of the pattern.
+
+        The two intermediate accounts are real accounts in the portfolio
+        with transactions of their own, because a cycle cannot be built
+        out of counterparty references alone: the second and third legs
+        *are* transactions on those accounts. They are given this
+        customer's id rather than invented customers, so the KYC
+        population stays exactly as large as it says it is; the rule
+        groups by account, so the three accounts are screened separately
+        regardless.
+
+        Only the originating account is labelled. The other two cannot
+        fire the rule — their own first leg happens *after* the leg that
+        would close their cycle, and the search refuses to assemble a
+        cycle out of time order — and that is an assertion in the rule's
+        tests rather than a hope expressed here.
+        """
+        origin = self._account_no(customer.customer_id)
+        self._ground_truth[origin] = Typology.CIRCULAR_FUNDS
+        self._network_customers.add(customer.customer_id)
+
+        settings = self.settings
+        hop_floor = settings.network_cycle_min_amount
+        sent = parse_money((hop_floor * Decimal("4.5")).quantize(Decimal("1")) + Decimal("313"))
+        # Each leg keeps a little, staying inside the return tolerance.
+        second = parse_money((sent * Decimal("0.97")).quantize(Decimal("1")))
+        returned = parse_money((sent * Decimal("0.94")).quantize(Decimal("1")))
+
+        middle = f"ACC-RING{customer.customer_id[-4:]}A"
+        last = f"ACC-RING{customer.customer_id[-4:]}B"
+        window_hours = settings.network_cycle_window_hours
+
+        legs: tuple[tuple[str, str, Money, float], ...] = (
+            (origin, middle, sent, window_hours - 12),
+            (middle, last, second, window_hours - 30),
+            (last, origin, returned, window_hours - 48),
+        )
+
+        out: list[TransactionIn] = []
+        for source, target, amount, hours_ago in legs:
+            # Both sides of each leg are written: the debit on the sender
+            # and the matching credit on the receiver. The graph
+            # de-duplicates a mirrored pair into one edge, and writing both
+            # is what a real feed does — screening only one side would be
+            # planting a pattern the production path never sees.
+            for account_no, counterparty, txn_type in (
+                (source, target, TxnType.TRANSFER_OUT),
+                (target, source, TxnType.TRANSFER_IN),
+            ):
+                out.append(
+                    TransactionIn(
+                        txn_id=self._next_txn_id(),
+                        account_no=account_no,
+                        customer_id=customer.customer_id,
+                        occurred_at=self._at(hours=hours_ago),
+                        amount=amount,
+                        txn_type=txn_type,
+                        counterparty_country="BD",
+                        counterparty_account_no=counterparty,
+                        counterparty_name=self._faker.name(),
+                        channel=Channel.ONLINE,
+                        narration="Fund transfer",
+                    )
+                )
+        return out
+
     # ── Near-miss benign accounts ────────────────────────────────────
 
     def inject_near_miss(self, customer: CustomerIn) -> tuple[CustomerIn, list[TransactionIn]]:
@@ -532,6 +818,17 @@ class SyntheticDataGenerator:
             update={
                 "declared_monthly_income": max(supporting_income, customer.declared_monthly_income),
                 "occupation": "Textile Exporter",
+                # Not a PEP, and the reason is the same one that raises the
+                # income. These accounts exist to sit just outside the
+                # *amount* boundaries; PEP status is a different axis
+                # entirely, and ~2% of the population carries it at random.
+                # A near miss that happened to be a PEP would be flagged by
+                # R008 — correctly, since the volume clears the PEP floor —
+                # and counted as a false positive, understating precision
+                # for a detection that was right. The PEP boundary is
+                # covered where it belongs: the rule's own at/below-floor
+                # tests and the generated check suite.
+                "is_pep": False,
             }
         )
         return coherent_customer, out
@@ -577,6 +874,10 @@ class SyntheticDataGenerator:
             self.inject_velocity_spike,
             self.inject_threshold_breach,
             self.inject_round_amounts,
+            self.inject_pep_activity,
+            self.inject_sanctions_match,
+            self.inject_funnel_account,
+            self.inject_circular_funds,
         )
         # Sampled from an ordered population so selection depends only on
         # the seed. One pool, sampled once, so an account can never be both
@@ -594,6 +895,44 @@ class SyntheticDataGenerator:
         # place — otherwise the portfolio would describe an account the
         # customer record cannot support.
         by_id = {customer.customer_id: customer for customer in population}
+
+        # Promote the planted PEP cases, and give them an income that
+        # supports the volume so R007 does not fire on the same account —
+        # the label has to describe one typology, not two.
+        for customer_id in self._pep_customers:
+            existing = by_id[customer_id]
+            moved = total(
+                txn.amount
+                for txn in transactions
+                if txn.customer_id == customer_id and txn.txn_type.is_cash
+            )
+            by_id[customer_id] = existing.model_copy(
+                update={
+                    "is_pep": True,
+                    "declared_monthly_income": max(
+                        existing.declared_monthly_income,
+                        parse_money(str(int(moved / self.settings.income_mismatch_multiplier) + 1)),
+                    ),
+                }
+            )
+
+        # The same treatment for the planted network cases, and for the
+        # same reason: the volume a funnel or a ring moves would otherwise
+        # be an income mismatch as well, and an account whose label says
+        # "layering network" must not owe half its score to R007.
+        for customer_id in self._network_customers:
+            existing = by_id[customer_id]
+            moved = total(txn.amount for txn in transactions if txn.customer_id == customer_id)
+            by_id[customer_id] = existing.model_copy(
+                update={
+                    "declared_monthly_income": max(
+                        existing.declared_monthly_income,
+                        parse_money(str(int(moved / self.settings.income_mismatch_multiplier) + 1)),
+                    ),
+                    "occupation": "Trading Company Director",
+                }
+            )
+
         near_miss_accounts_seen: list[str] = []
         for customer in near_misses:
             revised, extra = self.inject_near_miss(customer)
