@@ -143,7 +143,7 @@ was **measured**, not what was planned.
 | 9.5 | [The gaps](#95-the-gaps---আঠারোটি-ফাঁক) | আঠারোটি ফাঁক |
 | 9.6 | [Improvement opportunities ranked](#96-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে) | উন্নতির সুযোগ ক্রম অনুসারে |
 | 9.7 | [Risks for a public showcase](#97-risks-for-a-public-showcase---পাবলিক-repo-র-ঝুঁকি) | পাবলিক repo-র ঝুঁকি |
-| 9.8 | [The forty five defects found during the build](#98-the-forty-five-defects-found-during-the-build---যে-৪৫টি-বাগ-ধরা-পড়েছে) | যে ৪৫টি বাগ ধরা পড়েছে |
+| 9.8 | [The forty seven defects found during the build](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে) | যে ৪৭টি বাগ ধরা পড়েছে |
 | 9.9 | [What could not be verified](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) | যা যাচাই করা যায়নি |
 | 9.10 | [Interview readiness](#910-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
 | 9.11 | [Standards compliance](#911-standards-compliance---দেওয়া-মান-কতটা-মানা-হয়েছে) | দেওয়া মান কতটা মানা হয়েছে |
@@ -1101,7 +1101,7 @@ the parent; a row that is itself a fact refuses to die.*
 | **Schema & migrations**<br>**ডেটাবেস স্কিমা ও migration** | [backend/alembic/versions/](backend/alembic/versions/) |
 | **The UI**<br>**ইউজার ইন্টারফেস** | [frontend/src/features/](frontend/src/features/) |
 | **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 968 backend + 154 frontend |
-| **Honest self-assessment, 45 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
+| **Honest self-assessment, 47 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 
 ## 4.7 How it scales - স্কেল কীভাবে করা হলো
 
@@ -1158,7 +1158,7 @@ worth more than a perfect one that does not.
 | 2 | **Determinism is a feature you design for**<br>**একই ফলাফল বারবার — এটা ডিজাইন করে আনতে হয়** | No wall clock, no `uuid4`, canonical JSON. Replay becomes a proof.<br>**বাংলা:** ঘড়ির সময় নয়, `uuid4` নয়, canonical JSON। ফলে পুনরায় চালানোটাই একটা প্রমাণ হয়ে দাঁড়ায় |
 | 3 | **Money is never a float**<br>**টাকা কখনো float নয়** | Rejected at every boundary, not cast.<br>**বাংলা:** প্রতিটা সীমানায় float **বাতিল** করা হয় — চুপচাপ রূপান্তর করা হয় না। রূপান্তর করলে ভুলটা লুকিয়ে যেত |
 | 4 | **Put invariants in the database**<br>**অপরিবর্তনীয় নিয়ম ডেটাবেসে রাখুন** | A `CHECK` constraint outlives the service code that was supposed to enforce it.<br>**বাংলা:** `CHECK` constraint সার্ভিস কোডের চেয়ে বেশি দিন টেকে। কোড রিফ্যাক্টর হয়, constraint থেকে যায় |
-| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 45 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৪৫টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
+| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 47 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৪৭টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
 
 ### The three refusals, one last time
 
@@ -2925,7 +2925,7 @@ is served from a different origin, and a header that is not exposed reads as
 *absent* rather than as an error — which would have made the download screen
 "verify" every file against a missing checksum and report success. That was
 a real defect in this build, found by driving the live API; see
-[§9.8](#98-the-forty-five-defects-found-during-the-build---যে-৪৫টি-বাগ-ধরা-পড়েছে).
+[§9.8](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে).
 
 ### The endpoints - এন্ডপয়েন্টগুলো
 
@@ -3214,7 +3214,7 @@ run, and the whole audit chain hangs off `evidence_hash`.
 As data arrived the counts moved, so replaying a correctly reproduced alert
 reported it as diverged. Hashed evidence now carries a constant scope *note*;
 the real counts are reported per run on `ScreeningResult.network_scope`, which
-is outside the hash. Recorded as [defect 35](#98-the-forty-five-defects-found-during-the-build---যে-৪৫টি-বাগ-ধরা-পড়েছে).
+is outside the hash. Recorded as [defect 35](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে).
 A hit must depend on what the hit saw — never on what the database has grown
 to since.
 
@@ -3934,11 +3934,11 @@ rather than aggregating the log for every row.
 
 # Part III - The evidence - প্রমাণ ও মূল্যায়ন
 
-**বাংলা:** দাবি শেষ, এবার প্রমাণ। কোন মডেল কেমন করল, কী কী ফাঁক আছে, কোন ৪৫টা
+**বাংলা:** দাবি শেষ, এবার প্রমাণ। কোন মডেল কেমন করল, কী কী ফাঁক আছে, কোন ৪৭টা
 বাগ ধরা পড়েছে, আর ইন্টারভিউতে কী কী জিজ্ঞেস করা হবে।
 
 **English:** The claims are over; this is the proof. Measured model
-benchmarks, the gaps, the forty-five defects found during the build, and the
+benchmarks, the gaps, the forty-seven defects found during the build, and the
 questions this project invites — including the ones it cannot answer well.
 
 ---
@@ -4470,7 +4470,7 @@ the build, several of which would each have been a genuine production fault —
 one of them a control that silently rejected **71% of correct filings**, and
 another a metric whose name contradicted the series it published. That is
 more persuasive than any feature list, and
-[§9.8](#98-the-forty-five-defects-found-during-the-build---যে-৪৫টি-বাগ-ধরা-পড়েছে)
+[§9.8](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে)
 names every one of them.
 
 **The single weakest thing / সবচেয়ে দুর্বল দিক:** it has **never run against
@@ -4647,7 +4647,7 @@ senior reviewer would push on.
 | Numbers a reader cannot reproduce<br>**পাঠক মিলিয়ে দেখতে পারবেন না** | Handled. Every figure has a command next to it — see [§9.3](#93-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড)<br>**বাংলা:** প্রতিটা সংখ্যার পাশে কমান্ড |
 | Stale benchmark figures after a code change<br>**কোড বদলালে পুরনো সংখ্যা রয়ে যাওয়া** | **Partial.** `make bench` runs in CI but is not asserted against a threshold, because CI runners vary too much for a performance gate to mean anything<br>**বাংলা:** আংশিক। CI-তে চলে, কিন্তু কোনো সীমার বিরুদ্ধে যাচাই হয় না — CI মেশিন বড্ড অস্থির |
 
-## 9.8 The forty five defects found during the build - যে ৪৫টি বাগ ধরা পড়েছে
+## 9.8 The forty seven defects found during the build - যে ৪৭টি বাগ ধরা পড়েছে
 
 **বাংলা:** এই তালিকাটাই এই repo-র সবচেয়ে বিশ্বাসযোগ্য অংশ। প্রতিটা বাগ ধরা
 পড়েছে **টেস্ট, বেঞ্চমার্ক, query plan বা endpoint sweep** দিয়ে — চোখ বুলিয়ে নয়।
@@ -4892,6 +4892,45 @@ check turned out not to be the type check being run locally.
 | 44 | **A metric's name claimed less than the metric published** | The gauge was registered as `aml_filings_awaiting_acknowledgement` with a `state` label, and the query behind it counted filings in **all four** states — so the running system published `aml_filings_awaiting_acknowledgement{state="acknowledged"} 1`, which reads as a contradiction and would be read as one on a dashboard at three in the morning. Worse, two alert rules deliberately matched `state="rejected"` and `state="queried"` on that name, so the breakdown was both intended and wrongly described. Caught by reading the exposition on the live stack rather than by any assertion. Renamed to `aml_filings_by_acknowledgement_state`, with the help text and both alert rules updated — the whole reason the breakdown is wider than the name suggested is that "how many has the regulator refused?" has no series at all if the answered rows are filtered out<br>**বাংলা:** নামটা বলত "উত্তরের অপেক্ষায়", অথচ ভেতরে চারটা অবস্থারই হিসাব ছিল — চালু সিস্টেমে `state="acknowledged"` লেখা একটা সারি বেরিয়ে এসেছিল, যা নিজের নামের সাথেই সাংঘর্ষিক |
 | 45 | **The local type check and the build's type check were not the same check** | `npx tsc --noEmit` reported a clean tree while `npm run build` — which the Docker image runs — failed with two real errors: a `valueStyle` prop passed as `undefined` under `exactOptionalPropertyTypes`, and a possibly-undefined query result dereferenced inside a branch TypeScript does not narrow. The bare command picks up the root config; the build runs `tsc -b` across the project references, which is where the strict app settings actually live. Both errors were genuine and both would have shipped as a broken image rather than a caught mistake. The lesson is about the command, not the code: `tsc -b` is now what gets run before an image build<br>**বাংলা:** লোকাল `tsc --noEmit` পরিষ্কার বলত, অথচ image build দুটো আসল টাইপ-ভুল ধরেছে — কারণ দুইটা আলাদা কনফিগ পড়ছিল। ভুল দুটোই সত্যিকারের ছিল |
 
+### Found by the pull request's own CI run - PR-এর CI চালাতে গিয়ে ধরা
+
+**বাংলা:** দুটোই এমন ভুল, যা লোকাল মেশিনে কখনো দেখা যেত না। একটা শুধু ধীর
+মেশিনে ফেল করে, আর অন্যটা শুধু ছোট পর্দায় ভুল দেখায়। দুটোই CI-এর log-এ হাজার
+লাইন নিরীহ আবর্জনার নিচে চাপা পড়েছিল — তাই আবর্জনাটাও উৎসেই সরানো হয়েছে।
+
+**English:** Neither could be seen on a developer's machine. One fails only
+on a slower one, the other renders wrongly only on a narrower screen, and
+both were buried under thousands of lines of harmless noise in the CI log —
+so the noise was removed at its source as part of the fix.
+
+| # | Defect / বাগ | Why it mattered / কেন গুরুত্বপূর্ণ |
+|---|---|---|
+| 46 | **Every page test was one second away from failing on a slower machine** | Testing Library polls for an element for one second before giving up, and that ceiling is independent of the test's own timeout — a test allowed thirty seconds still fails after one if it is waiting on `findBy…`. Locally a filings page mounted, answered its mocked requests and painted its table inside that second; on a shared CI runner it did not, and the suite failed with `Unable to find role="button" and name /^open$/i` — a message that points at the component when the fault is the clock. The worst kind of red: correct code, correct test, failing only on the slower machine, where the tempting reaction is to weaken the assertion. The polling ceiling is now five seconds and the test timeout thirty, both set once in the test setup rather than per test<br>**বাংলা:** Testing Library একটা এলিমেন্টের জন্য মাত্র এক সেকেন্ড অপেক্ষা করে, আর সেটা টেস্টের নিজের সময়সীমার সাথে সম্পর্কহীন। লোকাল মেশিনে এক সেকেন্ডেই পাতা আঁকা হয়ে যেত, CI-এর ধীর মেশিনে হতো না — তাই সঠিক কোড আর সঠিক টেস্ট নিয়েও বিল্ড লাল হতো |
+| 47 | **A full-width field rendered half width, and said so only in the console** | Three `Descriptions` blocks declared `span: 2` for fields that cannot be read in half a row — an evidence list, a change reason, a regulation reference — while their column count was a responsive object resolving to **one** column on a phone. antd clamps a span that exceeds the space left in the row and carries on, logging `Sum of column span in a line not match column`. So on a narrow screen those fields were silently cramped, and on a wide one any such field arriving after an odd number of half-width fields was cramped too. The fix resolves the column count explicitly with `Grid.useBreakpoint()` and derives every span from it, so a field asking for the whole row asks for exactly the number of columns there are; the evidence table additionally groups its wide fields so that each one starts a fresh row<br>**বাংলা:** তিনটা জায়গায় পুরো সারি জোড়া ফিল্ড অর্ধেক চওড়ায় আঁকা হচ্ছিল — ফোনে সবসময়, আর বড় পর্দায় তখন, যখন তার আগে বেজোড় সংখ্যক ছোট ফিল্ড থাকত। antd চুপচাপ ছেঁটে দিত, শুধু console-এ একটা লাইন লিখে |
+
+#### The noise that hid them - যে আবর্জনা এগুলো ঢেকে রেখেছিল
+
+**বাংলা:** একই CI log-এ হাজার হাজার লাইন "Error: Not implemented:
+window.getComputedStyle" ছাপা হচ্ছিল। ওটা কোনো ব্যর্থতা নয় — antd scrollbar
+মাপতে `::-webkit-scrollbar` pseudo-element চায়, jsdom যা বোঝে না, উপেক্ষা করে,
+তবু প্রতিবার সাত লাইনের একটা stack ছাপে। **যে সতর্কবার্তা সবসময় বাজে, সেটা
+মানুষকে log পড়া বন্ধ করতে শেখায়** — তাই উৎসেই থামানো হয়েছে।
+
+**English:** The same log carried thousands of lines of
+`Error: Not implemented: window.getComputedStyle(elt, pseudoElt)`. None of
+them was a failure: antd measures the scrollbar by asking for the
+`::-webkit-scrollbar` pseudo-element, and jsdom reports that to the console
+and then ignores the argument, returning the same value either way. Dropping
+the argument jsdom ignores anyway silences it without faking anything, and a
+second shim records the anchor click behind a file download instead of
+letting jsdom try to navigate to a `blob:` URL.
+
+The point is not tidiness. Stderr on that job went from thousands of lines
+to **one**, and that one line is worth reading. A log in which hundreds of
+lines say `Error` on every green run is a log where a real failure is
+invisible — which is exactly what happened here. Defects 46 and 47 were both
+in that output long before anyone looked at it.
+
 ## 9.9 What could not be verified - যা যাচাই করা যায়নি
 
 **বাংলা:** যাচাই না করা দাবিকে যাচাই করা বলে চালানোর চেয়ে ফাঁক স্বীকার করা ভালো।
@@ -4928,7 +4967,7 @@ verified at the component level; the assembled stack is not.
 - The money chain, end to end
 - How determinism is made checkable rather than asserted
 - Why precision is 0.9623 and not 1.000
-- The 45 defects the tests, benchmarks and the live API sweep caught
+- The 47 defects the tests, benchmarks, the live API sweep and CI caught
 - Why maker-checker is a database constraint and not a service check
 
 **Prepare for these, they are the real gaps / যেগুলোর উত্তর তৈরি রাখবেন:**
@@ -5306,7 +5345,7 @@ compliance reviewer are looking for different things.
 
 | Reader / পাঠক | Read this, in this order | Why |
 |---|---|---|
-| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-forty-five-defects-found-during-the-build---যে-৪৫টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
+| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
 | **Engineer**<br>**ইঞ্জিনিয়ার** | [§4](#4-the-whole-project-in-one-read---এক-পড়াতেই-পুরো-প্রজেক্ট) → [§5](#5-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) → [§7](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) for the feature they care about → [`docs/DECISIONS.md`](docs/DECISIONS.md) | The design, then the controls, then one feature in depth, then the trade-offs with their costs stated |
 | **Compliance reviewer**<br>**কমপ্লায়েন্স** | [§4.4](#44-the-business-logic---all-eleven-rules---এগারোটি-রুল) → [§6](#6-roles-and-permissions---rbac---কে-কী-করতে-পারবে) → [§7.4](#74-filing-export---ctr-ও-str-নথি-তৈরি) and [§7.10](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) → [§9.5](#95-the-gaps---আঠারোটি-ফাঁক) | The rules and what they cite, who may do what, the reporting chain end to end, and then the limits — stated by the system rather than discovered by the reviewer |
 

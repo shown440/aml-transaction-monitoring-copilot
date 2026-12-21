@@ -48,6 +48,17 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // Vitest allows a test five seconds by default. That is generous for a
+    // pure function and tight for a page test, which mounts a tree, answers
+    // several mocked requests and waits for a table to paint — and the
+    // element polling in the setup file is allowed five seconds on its own,
+    // so the two defaults collide on a slow machine.
+    //
+    // Thirty seconds is the ceiling the slowest page tests already declare
+    // individually. Making it the default puts the number in one place; a
+    // test that genuinely hangs still fails, and the per-test overrides that
+    // remain now only restate it.
+    testTimeout: 30_000,
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],

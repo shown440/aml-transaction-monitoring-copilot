@@ -401,6 +401,14 @@ describe("downloading", () => {
     const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
     Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true });
     Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+    // Saving is an anchor click, and jsdom answers a click on an anchor by
+    // trying to navigate to its href. It cannot navigate, so it prints a
+    // "Not implemented" stack that reads like a failure in a passing test.
+    // Recording the click instead both silences that and asserts the thing
+    // the test is actually about: that the save was triggered.
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
 
     try {
       renderPanel();
@@ -409,7 +417,9 @@ describe("downloading", () => {
 
       expect(await screen.findByText(/carried no checksum/i)).toBeInTheDocument();
       expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(anchorClick).toHaveBeenCalledTimes(1);
     } finally {
+      anchorClick.mockRestore();
       if (original !== undefined) Object.defineProperty(URL, "createObjectURL", original);
     }
   }, 30_000);
@@ -420,6 +430,14 @@ describe("downloading", () => {
     const original = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
     Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true });
     Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+    // Saving is an anchor click, and jsdom answers a click on an anchor by
+    // trying to navigate to its href. It cannot navigate, so it prints a
+    // "Not implemented" stack that reads like a failure in a passing test.
+    // Recording the click instead both silences that and asserts the thing
+    // the test is actually about: that the save was triggered.
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
 
     try {
       renderPanel();
@@ -430,7 +448,9 @@ describe("downloading", () => {
       // The file is not saved: a corrupted document reaching a filing is
       // worse than a download that fails with a reason.
       expect(createObjectURL).not.toHaveBeenCalled();
+      expect(anchorClick).not.toHaveBeenCalled();
     } finally {
+      anchorClick.mockRestore();
       if (original !== undefined) Object.defineProperty(URL, "createObjectURL", original);
     }
   }, 30_000);

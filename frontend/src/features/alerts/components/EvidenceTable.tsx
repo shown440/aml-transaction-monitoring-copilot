@@ -13,7 +13,7 @@
  * what the engine hashed.
  */
 
-import { Descriptions, Tag, Tooltip, Typography } from "antd";
+import { Descriptions, Grid, Tag, Tooltip, Typography } from "antd";
 import type { ReactNode } from "react";
 
 import { formatDateTime, humanise } from "@/shared/utils/format";
@@ -228,35 +228,73 @@ function renderValue(key: string, value: unknown): ReactNode {
   );
 }
 
+// A field that cannot be read at half width: a free-text note, or a list
+// whose items wrap.
+function isWide([key, value]: readonly [string, unknown]): boolean {
+  return NOTE_KEYS.has(key) || Array.isArray(value);
+}
+
 export function EvidenceTable({
   evidence,
 }: {
   evidence: Readonly<Record<string, unknown>>;
 }): ReactNode {
+  // One column on a phone, two from a tablet up.
+  const screens = Grid.useBreakpoint();
   const entries = Object.entries(evidence).filter(([key]) => !HIDDEN_KEYS.has(key));
 
   if (entries.length === 0) {
     return <Typography.Text type="secondary">No structured evidence recorded.</Typography.Text>;
   }
 
-  // Notes last: they qualify the figures above them, so they read better
-  // after the facts than before.
-  const ordered = [
-    ...entries.filter(([key]) => !NOTE_KEYS.has(key)),
+  // The column count is resolved here rather than handed to antd as a
+  // responsive object, because the span of every field has to agree with
+  // it. A field declaring span 2 inside a one-column layout is exactly the
+  // mismatch antd warns about, and a responsive span map does not fix it:
+  // such a map resolves to nothing when no breakpoint matches, which is
+  // every breakpoint under a test runner.
+  const columns = screens.md === true ? 2 : 1;
+
+  // Narrow fields first, then the wide ones, with notes last of all: a note
+  // qualifies the figures above it, so it reads better after the facts.
+  //
+  // The order is not only presentation. antd lays a Descriptions out row by
+  // row and clamps any item whose span is wider than the space left in the
+  // current row — silently, apart from a console warning. So a full-width
+  // field arriving after an odd number of half-width ones renders half
+  // width and logs "Sum of column `span` in a line not match `column`".
+  // Grouping the wide fields together means each of them starts a fresh
+  // row, and the odd field out below closes the row before them.
+  const narrow = entries.filter((entry) => !isWide(entry));
+  const wide = [
+    ...entries.filter((entry) => isWide(entry) && !NOTE_KEYS.has(entry[0])),
     ...entries.filter(([key]) => NOTE_KEYS.has(key)),
   ];
+
+  const describe = ([key, value]: readonly [string, unknown], span: number) => ({
+    key,
+    label: <span className="text-xs">{humanise(key)}</span>,
+    span,
+    children: renderValue(key, value),
+  });
 
   return (
     <Descriptions
       bordered
       size="small"
-      column={{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2 }}
-      items={ordered.map(([key, value]) => ({
-        key,
-        label: <span className="text-xs">{humanise(key)}</span>,
-        span: NOTE_KEYS.has(key) || Array.isArray(value) ? 2 : 1,
-        children: renderValue(key, value),
-      }))}
+      column={columns}
+      items={[
+        ...narrow.map((entry, index) =>
+          // An odd number of narrow fields would leave the last row half
+          // empty. Letting the final one span the row keeps every row full
+          // at every breakpoint, which is the condition antd is checking.
+          describe(
+            entry,
+            index === narrow.length - 1 && narrow.length % columns !== 0 ? columns : 1,
+          ),
+        ),
+        ...wide.map((entry) => describe(entry, columns)),
+      ]}
     />
   );
 }

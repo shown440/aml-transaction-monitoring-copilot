@@ -12,7 +12,7 @@
  * retroactively change a verdict it already produced.
  */
 
-import { Alert, Descriptions, Drawer, Empty, Tag, Timeline, Typography } from "antd";
+import { Alert, Descriptions, Drawer, Empty, Grid, Tag, Timeline, Typography } from "antd";
 import type { ReactNode } from "react";
 
 import { useRuleVersions } from "@/features/rules/api/rules.queries";
@@ -70,6 +70,14 @@ export function RuleVersionsDrawer({ ruleId, onClose }: RuleVersionsDrawerProps)
 }
 
 function VersionEntry({ version }: { readonly version: RuleVersion }): ReactNode {
+  // Resolved here rather than handed to antd as a responsive object: a field
+  // below declares a full-width span, and that span has to agree with the
+  // column count or antd clamps it and logs "Sum of column `span` in a line
+  // not match `column`" — which is what a one-column phone layout does to a
+  // field asking for two.
+  const screens = Grid.useBreakpoint();
+  const columns = screens.md === true ? 2 : 1;
+
   const parameters = (version.snapshot.parameters ?? {}) as Record<string, unknown>;
   const enabled = version.snapshot.is_enabled !== false;
 
@@ -94,7 +102,7 @@ function VersionEntry({ version }: { readonly version: RuleVersion }): ReactNode
       <Descriptions
         size="small"
         bordered
-        column={{ xs: 1, md: 2 }}
+        column={columns}
         items={[
           {
             key: "from",
@@ -111,7 +119,7 @@ function VersionEntry({ version }: { readonly version: RuleVersion }): ReactNode
           {
             key: "reason",
             label: "Reason",
-            span: 2,
+            span: columns,
             children: version.change_reason === "" ? "—" : version.change_reason,
           },
           {

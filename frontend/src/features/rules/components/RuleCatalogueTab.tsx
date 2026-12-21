@@ -10,7 +10,20 @@
  * alert nobody can explain.
  */
 
-import { Alert, Button, Card, Col, Descriptions, Row, Space, Statistic, Table, Tag, Tooltip } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Grid,
+  Row,
+  Space,
+  Statistic,
+  Table,
+  Tag,
+  Tooltip,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { ReactNode } from "react";
 
@@ -34,6 +47,14 @@ interface RuleCatalogueTabProps {
 }
 
 export function RuleCatalogueTab({ onAdminister }: RuleCatalogueTabProps): ReactNode {
+  // Resolved here rather than handed to antd as a responsive object: a field
+  // below declares a full-width span, and that span has to agree with the
+  // column count or antd clamps it and logs "Sum of column `span` in a line
+  // not match `column`" — which is what a one-column phone layout does to a
+  // field asking for two.
+  const screens = Grid.useBreakpoint();
+  const detailColumns = screens.md === true ? 2 : 1;
+
   const query = useRuleCatalogue();
 
   if (query.isPending) return <PanelSkeleton />;
@@ -117,7 +138,11 @@ export function RuleCatalogueTab({ onAdminister }: RuleCatalogueTabProps): React
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Jurisdiction" value={catalogue.jurisdiction} valueStyle={{ fontSize: 20 }} />
+            <Statistic
+              title="Jurisdiction"
+              value={catalogue.jurisdiction}
+              valueStyle={{ fontSize: 20 }}
+            />
             <div className="mt-1 text-xs text-slate">{catalogue.regulator}</div>
           </Card>
         </Col>
@@ -186,12 +211,12 @@ export function RuleCatalogueTab({ onAdminister }: RuleCatalogueTabProps): React
                 <Descriptions
                   size="small"
                   bordered
-                  column={{ xs: 1, md: 2 }}
+                  column={detailColumns}
                   items={[
                     {
                       key: "regulation",
                       label: "Regulation reference",
-                      span: 2,
+                      span: detailColumns,
                       children: rule.regulation_ref,
                     },
                     ...Object.entries(rule.parameters).map(([key, value]) => ({
