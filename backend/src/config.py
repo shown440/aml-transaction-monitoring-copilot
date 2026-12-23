@@ -40,6 +40,10 @@ from src.constants import DEFAULT_ENV_FILE, MINOR_UNITS_PER_MAJOR, AppEnv, LogFo
 MoneyField = Annotated[Decimal, Field(gt=Decimal("0"), decimal_places=2)]
 # A ratio expressed as 0.0–1.0.
 RatioField = Annotated[float, Field(gt=0.0, le=1.0)]
+#: A factor applied to a measured figure. Never below one: a
+#: multiplier under one would set a detection limit *beneath* the
+#: behaviour it is measuring, which fires on every ordinary day.
+MultiplierField = Annotated[float, Field(ge=1.0, le=50.0)]
 # A similarity threshold, 0.50–1.00, as Decimal rather than float.
 #
 # Every other ratio in this file is compared against a derived quantity
@@ -151,6 +155,26 @@ class Settings(BaseSettings):
     argon2_parallelism: int = Field(default=4, ge=1)
     login_max_attempts: int = Field(default=5, ge=1)
     login_lockout_minutes: int = Field(default=15, ge=1)
+    #: Per-source-address login failure ceiling. Much higher than the
+    #: per-identity one because a single address can legitimately be a
+    #: whole office behind one NAT; see ``LoginSourceThrottle``.
+    #: Path to the Ed25519 private key that signs audit checkpoints.
+    #:
+    #: A path, not the key itself: a key in an environment variable ends
+    #: up in process listings, crash dumps and container inspection
+    #: output, while a file can be mounted read-only and owned by one
+    #: user. Empty means checkpointing is not configured — the chain still
+    #: verifies, it simply has nothing anchoring its head. See
+    #: ``src.audit.checkpoints`` for what that costs.
+    audit_checkpoint_key_path: str = ""
+    #: The public key fingerprint this deployment trusts. A checkpoint
+    #: signed by any other key verifies against its own stored key and is
+    #: still reported as untrusted, which is what distinguishes a valid
+    #: signature from a valid signature *by the right party*. Empty means
+    #: the fingerprint of the configured signing key is used.
+    audit_checkpoint_trusted_fingerprint: str = ""
+    login_source_max_attempts: int = Field(default=30, ge=1)
+    login_source_lockout_minutes: int = Field(default=15, ge=1)
     cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     cookie_domain: str = ""
@@ -217,6 +241,16 @@ class Settings(BaseSettings):
 
     velocity_max_txn_per_day: int = Field(default=15, ge=1, le=10_000)
     velocity_score: int = Field(default=25, ge=0, le=100)
+    #: Learned per-account velocity baseline. See ``src.screening.baseline``.
+    #:
+    #: A deployment switch rather than a rule parameter: turning it off
+    #: changes what R005 *means*, and that belongs in a release, not in a
+    #: form field. The three numbers below shape the baseline and are
+    #: editable from the rules admin UI under maker-checker.
+    velocity_baseline_enabled: bool = True
+    velocity_baseline_window_days: int = Field(default=90, ge=7, le=365)
+    velocity_baseline_min_days: int = Field(default=14, ge=3, le=90)
+    velocity_baseline_multiplier: MultiplierField = 4.0
 
     round_amount_min: MoneyField = Decimal("100000.00")
     round_amount_multiple: MoneyField = Decimal("100000.00")
@@ -435,6 +469,14 @@ class Settings(BaseSettings):
     # ──────────────────────────────────────────────────────────────
     # 10. Worker
     # ──────────────────────────────────────────────────────────────
+    #: How many months of transaction partition calendar to keep ahead of
+    #: the current month. The initial migration creates eighteen; the
+    #: maintenance job keeps that many there, which is what stops the
+    #: calendar quietly expiring eighteen months after deployment.
+    partition_months_ahead: int = Field(default=18, ge=1, le=60)
+    #: Lets an operator stop the job creating tables — for a read replica,
+    #: or a deployment whose database user cannot issue DDL.
+    partition_maintenance_enabled: bool = True
     worker_max_jobs: int = Field(default=4, ge=1, le=64)
     worker_job_timeout_seconds: int = Field(default=300, ge=10)
     worker_keep_result_seconds: int = Field(default=3600, ge=0)

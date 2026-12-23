@@ -74,6 +74,8 @@ _UNITS: Final[dict[ParamKind, Decimal]] = {
     ParamKind.HOURS: Decimal(1),
     ParamKind.RATIO: Decimal("0.0001"),
     ParamKind.SIMILARITY: Decimal("0.0001"),
+    #: A multiplier moves in tenths; see ``ParamSpec.step``.
+    ParamKind.MULTIPLIER: Decimal("0.1"),
 }
 
 

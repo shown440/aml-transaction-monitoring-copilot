@@ -846,3 +846,208 @@ already in flight, so for a window after it there are two populations with
 different deadlines. That is the correct behaviour and an awkward thing to
 explain on a dashboard; the alert rule therefore reads the stored
 deadline rather than any configured number.
+
+## ADR-029 · R005 learns a median baseline, and the day must clear both limits
+
+**Status.** Accepted.
+
+**Decision.** R005 fires only when a day's transaction count exceeds
+**both** an absolute floor and a learned per-account limit, computed as
+`ceil(median_active_day_count × multiplier)` over a configurable look-back
+window. Accounts with fewer than `VELOCITY_BASELINE_MIN_DAYS` of history
+fall back to the floor alone. The basis, the median, the active-day count,
+the window and the multiplier are all recorded in the evidence.
+
+**Rejected.** A mean rather than a median; counting idle days; replacing
+the absolute limit with the learned one; a standard-deviation or z-score
+band; computing the baseline inside the rule.
+
+**Why.** The mean is the trap. One 300-transaction day in ninety raises a
+mean by more than three, so a handful of the very days under investigation
+would raise the account's own limit until the behaviour stops looking
+unusual — the rule would learn to excuse what it exists to catch. A median
+does not move until half the days move, which is precisely what makes it
+safe to compute over a window that contains the batch being screened.
+
+Idle days are excluded because including them collapses every retail
+baseline towards zero, at which point the learned limit is below the floor
+and the feature has no effect. Ties round down (`median_low`), because a
+lower limit is the more sensitive one and sensitivity is the safe
+direction to round in for a detection control.
+
+The learned limit never *replaces* the floor. A published threshold is a
+regulatory position, not a statistical one; an account cannot earn the
+right to exceed it by having exceeded it consistently. A standard-deviation
+band was rejected for the same reason the mean was: the deviation is
+inflated by the same outliers.
+
+The snapshot is built once per run by the service and passed into the
+rule as an argument, the same discipline as `as_of` and the watchlist
+version — a rule that fetched its own history would be a rule whose answer
+depends on when it ran. A re-posted batch is excluded from its own
+baseline, because counting it twice would raise the median and **loosen**
+the rule.
+
+**Cost accepted.** An account with a genuinely rising volume is compared
+against a window that lags it, so it trips while the baseline catches up;
+the window length is administrable for exactly that reason. The baseline
+also costs one grouped query per run, which is why the derived
+`occurred_on` column and its `(account_no, occurred_on)` index exist.
+
+## ADR-030 · A derived day column, added to a live partitioned table
+
+**Status.** Accepted.
+
+**Decision.** `transactions.occurred_on DATE` is derived from
+`occurred_at`, maintained by a `BEFORE INSERT OR UPDATE` trigger on the
+partitioned parent, never written by the application, and indexed with
+`account_no`. Migration `0017` adds it in five steps: metadata-only
+`ADD COLUMN`; the trigger **before** the backfill; a ctid-batched backfill
+inside an autocommit block; `CHECK … NOT VALID` then `VALIDATE CONSTRAINT`;
+`CREATE INDEX ON ONLY` the parent plus `CONCURRENTLY` per partition and
+`ATTACH PARTITION`.
+
+**Rejected.** Grouping on `date(occurred_at)` at query time; an expression
+index on `date(occurred_at AT TIME ZONE 'UTC')`; computing the column in
+the application; `SET NOT NULL`; building the index without
+`CONCURRENTLY`.
+
+**Why.** The baseline query groups by account and day over ninety days of
+a partitioned table; grouping on an expression cannot use the composite
+index that makes it cheap, and an expression index over a partitioned
+parent has to be created per partition anyway — at which point the column
+is the simpler object, and it is visible in `\d`.
+
+Each step of the migration is chosen for the lock it avoids rather than
+for brevity. The trigger exists before the backfill so that no row written
+during a long backfill is missed. The backfill runs in batches outside a
+single transaction so it never holds one open against vacuum. The
+`NOT VALID` constraint followed by `VALIDATE` takes `SHARE UPDATE
+EXCLUSIVE`, where `SET NOT NULL` would take `ACCESS EXCLUSIVE` and block
+every writer for the length of a full scan. The index is attached per
+partition because that is the only way to build an index across a
+partitioned table without locking out writes.
+
+**Cost accepted.** The column is redundant data, and a trigger is a second
+place where behaviour lives. The containment is that the application never
+writes it, a `CHECK` guarantees it is present, and a test asserts the
+trigger overwrites a supplied value — so the only way it can disagree with
+`occurred_at` is if somebody disables the trigger.
+
+## ADR-031 · The partition calendar is maintained by a job, and its runway is a metric
+
+**Status.** Accepted.
+
+**Decision.** A daily worker job extends the monthly partition calendar,
+also running at startup. Runway is defined as the number of **contiguous**
+months covered from today, and two gauges publish the state: months ahead,
+and the row count in the default partition.
+
+**Rejected.** Leaving the migration's pre-created window as the plan;
+relying on the `DEFAULT` partition as a safety net; measuring runway as
+the furthest partition; adopting `pg_partman` at this scale.
+
+**Why.** A pre-created window is a fuse with a delay and no alarm: once it
+expires, nothing errors and no alert fires — queries simply stop pruning.
+The `DEFAULT` partition is not a net either. It is invisible to partition
+pruning, and while rows for a month sit in it the correct partition for
+that month **cannot be attached**, so the recovery is a manual data move
+rather than a `CREATE TABLE`. That is why rows in the default partition are
+treated as critical rather than as a warning.
+
+Runway is contiguity, not a maximum, because a hole in next month means
+zero months of usable runway no matter how far the calendar reaches past
+it — a `max()` would report eighteen while the next insert falls through.
+The job also runs at startup because a month boundary crossed while the
+worker was down must not leave the calendar short until the next slot, and
+the first insert past the boundary does not wait for a schedule.
+
+**Cost accepted.** A `CREATE TABLE` loop is a crude partition manager
+compared with `pg_partman`, and it does not detach or archive old
+partitions. Retention is a policy this project does not have, and
+inventing one would be worse than naming the omission.
+
+## ADR-032 · The audit head is signed with a key the database never holds
+
+**Status.** Accepted.
+
+**Decision.** A daily job signs the audit chain head — sequence, head
+hash, instant and environment, canonicalised with `canonical_json` — using
+an **Ed25519** private key read from a filesystem path. Checkpoints are
+append-only, carry the public key and its fingerprint, and are exportable
+as a self-contained file. Verification reports three independent facts:
+signature validity, key trust, and whether the chain still matches.
+
+**Rejected.** HMAC with a shared secret; the private key in an environment
+variable; a foreign key from `head_sequence` to `audit_log.sequence`;
+anchoring with a third-party notary or a blockchain; a single boolean
+verdict; signing at worker startup.
+
+**Why.** The chain already catches an edit from inside, but a superuser can
+rewrite a row and recompute every hash after it, and the chain then
+verifies perfectly against itself. What is needed is a statement the
+database cannot reproduce. HMAC cannot provide one: whoever can verify can
+also forge. Ed25519 gives a small, fixed-size signature with no parameters
+to get wrong.
+
+The key is configured as a **path** rather than as its own value because an
+environment variable appears in process listings, crash dumps and every
+debug page that prints the environment; a path discloses a location that is
+already assumed. The public key is stored both on the row — so an export
+verifies with no access to this system — and pinned in configuration, so a
+signature made with some other key is reported as untrusted rather than
+quietly accepted.
+
+`head_sequence` is deliberately not a foreign key: a checkpoint has to keep
+describing a row that has been deleted, and a foreign key would either
+block the delete or cascade the evidence away. The three facts are reported
+separately because collapsing them hides which one failed, and the
+difference between "the chain was rewritten" and "an unknown key signed
+this" is the whole content of an investigation.
+
+Third-party anchoring was rejected on the project's standing rule that
+nothing leaves the deployment: it would make the audit trail depend on an
+external service being reachable and send a hash of this deployment's
+activity outside it. The exportable file provides the useful half —
+independent copies anybody can verify offline — with no outbound call.
+
+**Cost accepted.** Filesystem access to the host yields the signing key,
+and a checkpoint says nothing about the interval between checkpoints. Both
+are stated in the feature chapter and in the gap table rather than papered
+over; an HSM or a KMS is a deployment decision this project cannot
+demonstrate honestly.
+
+## ADR-033 · Login is throttled by source as well as by identity
+
+**Status.** Accepted.
+
+**Decision.** A second Redis counter, keyed on the request's source
+address, shares one base class with the identity throttle. It is checked
+**before** the Argon2id verification, has a deliberately higher ceiling,
+and a successful login does not clear it.
+
+**Rejected.** Raising the identity ceiling instead; one counter keyed on
+identity-and-address; clearing the source counter on success; claiming the
+control stops distributed attacks.
+
+**Why.** Password spraying is designed around per-identity counters: one
+password tried once against a thousand accounts trips no identity ceiling
+at all. Only a counter that aggregates by source sees it.
+
+The ordering is the control. Checking the source first means a spray is
+refused before any password hashing happens, so it costs the server almost
+nothing — and, more importantly, the swept accounts are never locked. A
+source check performed *after* the identity check would let an attacker
+lock out an arbitrary set of users by guessing against them, turning a
+brute-force defence into a denial-of-service tool.
+
+The ceiling is higher than the identity ceiling because an address may be
+an entire office behind one NAT, and a success does not clear it because
+one correct guess inside a sweep is not evidence that the sweep was
+legitimate.
+
+**Cost accepted.** A shared NAT can be locked out by one user's bad
+afternoon, and a distributed botnet making one attempt per address defeats
+per-address counting entirely. The limit is written into the code and the
+documentation rather than implied away; closing it needs device or
+behavioural signals, which this project does not have.

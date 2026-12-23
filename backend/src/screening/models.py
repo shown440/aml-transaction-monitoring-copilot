@@ -125,6 +125,18 @@ class Transaction(Base, TimestampMixin):
     #: batch arrived.
     occurred_at: Mapped[TimestampColumn] = mapped_column(nullable=False)
 
+    #: The UTC calendar day of ``occurred_at``, stored so it can be
+    #: indexed. ``GROUP BY (timezone('UTC', occurred_at))::date`` is a
+    #: question no index can serve, and R005's learned baseline asks it of
+    #: every account in every run.
+    #:
+    #: **Derived, never written.** A trigger sets it on insert and on any
+    #: update of ``occurred_at``, so the column cannot drift out of step
+    #: with the timestamp it describes — not even if a future caller
+    #: supplies it. It is mapped here to be discoverable and queryable,
+    #: not to be assigned. See migration ``0017``.
+    occurred_on: Mapped[date] = mapped_column(Date, nullable=True)
+
     account_no: Mapped[str] = mapped_column(String(64), nullable=False)
     customer_id: Mapped[str] = mapped_column(String(64), nullable=False)
 

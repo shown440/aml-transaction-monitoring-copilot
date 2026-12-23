@@ -9,12 +9,15 @@ write.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from itertools import pairwise
 from types import SimpleNamespace
 
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
@@ -23,18 +26,25 @@ from src.alerts.filing_models import Filing
 from src.alerts.models import Disposition, NarrativeRecord
 from src.alerts.repository import AlertRepository
 from src.alerts.router import get_alert
+from src.audit.checkpoint_service import AuditCheckpointService
+from src.audit.checkpoints import CheckpointPayload, CheckpointSigner
 from src.audit.constants import AuditAction
+from src.audit.models import AuditEntry
 from src.audit.service import AuditService
 from src.auth.constants import UserRole
 from src.auth.repository import UserRepository
 from src.auth.security import hash_password
+from src.common.clock import day_bucket, utc_now
 from src.common.hashing import GENESIS_HASH
 from src.exceptions import (
     AuthorizationError,
+    ConfigurationError,
     InvalidStateTransitionError,
     NotFoundError,
 )
 from src.screening.constants import TxnType
+from src.screening.models import Transaction
+from src.screening.partitions import PartitionMaintenance
 from src.screening.repository import TransactionRepository
 from src.screening.rules import RuleEngine
 from src.screening.schemas import TransactionIn
@@ -652,3 +662,491 @@ class TestAlertCaseFile:
                 session=session,
                 user=SimpleNamespace(role=UserRole.ANALYST, id="tester"),
             )
+
+
+class TestPartitionCalendar:
+    """The calendar nothing was extending.
+
+    ``0001`` pre-creates twenty-four months back and eighteen forward and
+    ships ``create_transaction_partition(date)`` so the calendar can be
+    extended without a migration. Nothing called it, which made the
+    calendar a dated fault: eighteen months after deployment the newest
+    partition expires and every later insert lands in the ``DEFAULT``
+    partition instead of failing.
+    """
+
+    @staticmethod
+    def _maintenance(session, settings) -> PartitionMaintenance:
+        return PartitionMaintenance(session, schema=settings.postgres_schema)
+
+    async def test_the_shipped_calendar_has_runway(self, session, db_settings):
+        """What the migration actually created, read back."""
+        calendar = await self._maintenance(session, db_settings).calendar(as_of=utc_now())
+        # 24 back + the current month + 18 forward.
+        assert calendar.monthly_partitions == 43
+        assert calendar.months_ahead == 18
+        assert calendar.default_partition_rows == 0
+
+    async def test_extending_is_idempotent(self, session, db_settings):
+        """The job runs daily and does nothing on all but one day a month."""
+        maintenance = self._maintenance(session, db_settings)
+        assert await maintenance.ensure_calendar(as_of=utc_now(), months_ahead=18) == []
+
+    async def test_a_dropped_month_is_recreated(self, session, db_settings):
+        """The repair path, on a real partition.
+
+        Dropping the newest month simulates what the passage of time does:
+        the calendar's far end stops covering the near future.
+        """
+        maintenance = self._maintenance(session, db_settings)
+        before = await maintenance.calendar(as_of=utc_now())
+        newest = before.first_uncovered_month
+        assert newest is not None
+
+        # The month *before* the first uncovered one is the newest that
+        # exists; drop it and the runway shortens by one.
+        doomed = (newest.replace(day=1) - timedelta(days=1)).replace(day=1)
+        await session.execute(
+            text(f'DROP TABLE "{db_settings.postgres_schema}".transactions_{doomed:%Y_%m}')
+        )
+        await session.flush()
+
+        shortened = await maintenance.calendar(as_of=utc_now())
+        assert shortened.months_ahead == before.months_ahead - 1
+
+        created = await maintenance.ensure_calendar(as_of=utc_now(), months_ahead=18)
+        assert created == [f"transactions_{doomed:%Y_%m}"]
+        restored = await maintenance.calendar(as_of=utc_now())
+        assert restored.months_ahead == before.months_ahead
+
+    async def test_a_hole_in_the_middle_is_no_runway_at_all(self, session, db_settings):
+        """Contiguity, not the maximum.
+
+        A calendar with next month missing and a partition two years out
+        has no runway: the first insert into the gap is the one that
+        misses. Taking ``max()`` over the partition list would report
+        eighteen months of safety over a hole.
+        """
+        maintenance = self._maintenance(session, db_settings)
+        now = utc_now()
+        next_month = (now.date().replace(day=1) + timedelta(days=32)).replace(day=1)
+        await session.execute(
+            text(f'DROP TABLE "{db_settings.postgres_schema}".transactions_{next_month:%Y_%m}')
+        )
+        await session.flush()
+
+        calendar = await maintenance.calendar(as_of=now)
+        assert calendar.months_ahead == 0
+        assert calendar.first_uncovered_month == next_month
+
+        # And the job fills the hole rather than only appending to the end.
+        created = await maintenance.ensure_calendar(as_of=now, months_ahead=18)
+        assert created == [f"transactions_{next_month:%Y_%m}"]
+
+    async def test_a_row_outside_the_calendar_is_counted(self, session, db_settings):
+        """The symptom that the calendar already ran short.
+
+        Written straight into the default partition with SQL. Going
+        through the repository would not reach it — every date the
+        application produces is inside the calendar, which is exactly why
+        this condition is invisible until something counts it.
+        """
+        maintenance = self._maintenance(session, db_settings)
+        schema = db_settings.postgres_schema
+        await session.execute(
+            # The S608 suppression below is on the f-string: the only
+            # interpolation is the schema name, which comes from settings
+            # and never from input.
+            text(
+                f"""
+                INSERT INTO "{schema}".transactions
+                    (txn_id, account_no, customer_id, occurred_at, amount, txn_type,
+                     channel, counterparty_country, branch_code, is_synthetic)
+                VALUES
+                    ('OUTSIDE-CALENDAR', 'ACC-OLD', 'CUST-OLD',
+                     TIMESTAMPTZ '1998-01-15 10:00:00+00', 1000.00, 'transfer',
+                     'branch', 'BD', '0001', false)
+                """  # noqa: S608
+            )
+        )
+        await session.flush()
+
+        assert await maintenance.default_partition_rows() == 1
+        calendar = await maintenance.calendar(as_of=utc_now())
+        assert calendar.default_partition_rows == 1
+
+    async def test_the_partition_names_match_what_the_reader_expects(self, session, db_settings):
+        """The one coupling that must not drift.
+
+        The plpgsql helper builds ``transactions_YYYY_MM``; this module
+        parses that shape back. If either side changed, the calendar would
+        read as empty and the metric would report no runway on a perfectly
+        healthy database.
+        """
+        rows = await session.execute(
+            text(
+                """
+                SELECT child.relname AS name
+                FROM pg_inherits
+                JOIN pg_class AS child  ON child.oid  = pg_inherits.inhrelid
+                JOIN pg_class AS parent ON parent.oid = pg_inherits.inhparent
+                JOIN pg_namespace AS ns ON ns.oid     = parent.relnamespace
+                WHERE parent.relname = 'transactions' AND ns.nspname = :schema
+                """
+            ),
+            {"schema": db_settings.postgres_schema},
+        )
+        names = {row.name for row in rows}
+        assert "transactions_default" in names
+        monthly = names - {"transactions_default"}
+        assert monthly
+        assert all(re.fullmatch(r"transactions_\d{4}_\d{2}", name) for name in monthly)
+
+
+class TestOccurredOnColumn:
+    """The derived UTC day column migration ``0017`` added.
+
+    It exists so R005's baseline query can be served by an index instead
+    of recomputing a cast over every row in the window. That only holds if
+    the trigger's definition of a day and the application's are the same
+    definition, which is what these assert.
+    """
+
+    @staticmethod
+    def _transaction(txn_id: str, occurred_at: datetime) -> TransactionIn:
+        return TransactionIn(
+            txn_id=txn_id,
+            account_no="ACC-DAY",
+            customer_id="CUST-DAY",
+            occurred_at=occurred_at,
+            amount="1000.00",
+            txn_type=TxnType.TRANSFER,
+        )
+
+    async def test_the_trigger_fills_it_on_insert(self, session):
+        """The application never writes this column; the database does."""
+        moment = datetime(2026, 7, 14, 23, 30, tzinfo=UTC)
+        await TransactionRepository(session).bulk_upsert([self._transaction("DAY-1", moment)])
+        await session.flush()
+
+        stored = await session.scalar(
+            select(Transaction.occurred_on).where(Transaction.txn_id == "DAY-1")
+        )
+        assert stored == moment.date()
+
+    async def test_it_agrees_with_the_application_bucket(self, session):
+        """A Dhaka evening is the *next* UTC day, and both sides say so.
+
+        18:30 UTC on the 14th is 00:30 on the 15th in Dhaka. The rule
+        reports the UTC bucket and the column has to hold the same one —
+        a trigger that used the session timezone would silently disagree
+        on every late-evening transaction.
+        """
+        moment = datetime(2026, 7, 14, 18, 30, tzinfo=UTC)
+        await TransactionRepository(session).bulk_upsert([self._transaction("DAY-2", moment)])
+        await session.flush()
+
+        stored = await session.scalar(
+            select(Transaction.occurred_on).where(Transaction.txn_id == "DAY-2")
+        )
+        assert stored is not None
+        assert stored.isoformat() == day_bucket(moment)
+
+    async def test_a_supplied_value_is_overwritten(self, session):
+        """Derived means derived.
+
+        A caller that writes this column — by mistake or by a future
+        refactor — must not be able to put a day on a transaction that its
+        timestamp does not support, because a rule would then group it
+        into a day it did not happen on.
+        """
+        moment = datetime(2026, 7, 20, 9, 0, tzinfo=UTC)
+        await session.execute(
+            # The schema is spelled out: this test is about the trigger,
+            # and a literal statement is what a reviewer can read.
+            text(
+                """
+                INSERT INTO "aml_core".transactions
+                    (txn_id, account_no, customer_id, occurred_at, occurred_on, amount,
+                     txn_type, channel, counterparty_country, branch_code, is_synthetic)
+                VALUES
+                    ('DAY-LIE', 'ACC-DAY', 'CUST-DAY', :moment, DATE '1999-01-01', 1000.00,
+                     'transfer', 'branch', 'BD', '0001', false)
+                """
+            ),
+            {"moment": moment},
+        )
+        await session.flush()
+
+        stored = await session.scalar(
+            select(Transaction.occurred_on).where(Transaction.txn_id == "DAY-LIE")
+        )
+        assert stored == moment.date()
+
+    async def test_the_baseline_query_groups_by_the_stored_day(self, session):
+        """Two transactions either side of UTC midnight are two days.
+
+        The query this backs is the one R005's baseline is built from, and
+        getting the boundary wrong would merge a quiet night into a busy
+        evening and halve the account's apparent active-day count.
+        """
+        repository = TransactionRepository(session)
+        await repository.bulk_upsert(
+            [
+                self._transaction("EDGE-1", datetime(2026, 8, 1, 23, 59, tzinfo=UTC)),
+                self._transaction("EDGE-2", datetime(2026, 8, 2, 0, 1, tzinfo=UTC)),
+            ]
+        )
+        await session.flush()
+
+        counts = await repository.daily_counts_in_window(
+            accounts=["ACC-DAY"],
+            since=datetime(2026, 8, 1, tzinfo=UTC),
+            until=datetime(2026, 8, 3, tzinfo=UTC),
+        )
+        assert sorted(counts) == [("ACC-DAY", "2026-08-01", 1), ("ACC-DAY", "2026-08-02", 1)]
+
+    async def test_the_index_the_query_relies_on_exists_and_is_valid(self, session):
+        """An invalid parent index indexes nothing and is easy to miss.
+
+        ``CREATE INDEX ON ONLY`` leaves the parent index invalid until
+        every partition's index is attached. A migration that created the
+        index but failed to attach one partition would leave a table that
+        looks indexed in ``\\d`` and is not.
+        """
+        valid = await session.scalar(
+            text(
+                """
+                SELECT indisvalid FROM pg_index
+                WHERE indexrelid = 'aml_core.ix_transactions_account_day'::regclass
+                """
+            )
+        )
+        assert valid is True
+
+
+class TestAuditCheckpoints:
+    """Anchoring the chain's head, against a real database.
+
+    The chain walk cannot tell an untouched chain from one that was
+    rewritten and recomputed. These assert that a checkpoint can, and —
+    just as importantly — that it says *which* of the three things went
+    wrong, because the responses differ.
+    """
+
+    @staticmethod
+    def _configured(settings, tmp_path):
+        """Settings with a freshly generated signing key on disk."""
+        key = Ed25519PrivateKey.generate()
+        path = tmp_path / "checkpoint.key"
+        path.write_bytes(
+            key.private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.PKCS8,
+                encryption_algorithm=serialization.NoEncryption(),
+            )
+        )
+        return settings.model_copy(update={"audit_checkpoint_key_path": str(path)})
+
+    async def _an_entry(self, session) -> None:
+        await AuditService(session).record(
+            action=AuditAction.SCREENING_RUN, entity_type="screening_run", entity_id="CKPT"
+        )
+
+    async def test_signing_pins_the_current_head(self, session, db_settings, tmp_path):
+        settings = self._configured(db_settings, tmp_path)
+        await self._an_entry(session)
+        await session.flush()
+
+        service = AuditCheckpointService(session, settings)
+        checkpoint = await service.create()
+        await session.flush()
+
+        head = await session.scalar(
+            select(AuditEntry).order_by(AuditEntry.sequence.desc()).limit(1)
+        )
+        assert head is not None
+        # The head has moved on by one: signing is itself an audited event,
+        # recorded *after* the checkpoint so the next one covers it.
+        assert head.sequence == checkpoint.head_sequence + 1
+        assert head.action is AuditAction.AUDIT_CHECKPOINT_SIGNED
+
+    async def test_a_fresh_checkpoint_is_sound(self, session, db_settings, tmp_path):
+        settings = self._configured(db_settings, tmp_path)
+        await self._an_entry(session)
+        await session.flush()
+
+        service = AuditCheckpointService(session, settings)
+        await service.create()
+        await session.flush()
+
+        verdicts = await service.verify_all()
+        assert verdicts
+        assert verdicts[0].is_sound
+        assert verdicts[0].chain_matches is True
+
+    async def test_a_rewritten_chain_is_caught(self, session, db_settings, tmp_path):
+        """The gap this feature exists to close.
+
+        The row is rewritten with raw SQL after the triggers are dropped —
+        which is what a database superuser does, and precisely the actor a
+        hash chain alone cannot resist. The chain itself is left
+        internally consistent at that row; only the checkpoint knows the
+        head used to be something else.
+        """
+        settings = self._configured(db_settings, tmp_path)
+        await self._an_entry(session)
+        await session.flush()
+
+        service = AuditCheckpointService(session, settings)
+        checkpoint = await service.create()
+        await session.flush()
+
+        schema = db_settings.postgres_schema
+        await session.execute(
+            text(f'ALTER TABLE "{schema}".audit_log DISABLE TRIGGER trg_audit_log_no_update')
+        )
+        await session.execute(
+            text(
+                f'UPDATE "{schema}".audit_log SET row_hash = :forged WHERE sequence = :sequence'  # noqa: S608
+            ),
+            {"forged": "f" * 64, "sequence": checkpoint.head_sequence},
+        )
+        await session.execute(
+            text(f'ALTER TABLE "{schema}".audit_log ENABLE TRIGGER trg_audit_log_no_update')
+        )
+        await session.flush()
+
+        verdict = (await service.verify_all())[0]
+        # The row itself was not touched, so its signature still verifies
+        # and the key is still the trusted one. Only the third fact fails,
+        # and that is the one that names the attack.
+        assert verdict.signature_valid is True
+        assert verdict.key_is_trusted is True
+        assert verdict.chain_matches is False
+        assert not verdict.is_sound
+        assert "rewritten" in verdict.message
+
+    async def test_a_checkpoint_signed_by_another_key_is_untrusted(
+        self, session, db_settings, tmp_path
+    ):
+        """A valid signature is not the same as a trusted one.
+
+        An attacker who re-signs the chain stores their own public key
+        beside it, so the row verifies against itself perfectly. Pinning
+        the fingerprint is what makes that visible.
+        """
+        settings = self._configured(db_settings, tmp_path)
+        await self._an_entry(session)
+        await session.flush()
+        await AuditCheckpointService(session, settings).create()
+        await session.flush()
+
+        # Same database, a deployment configured to trust a different key.
+        foreign = settings.model_copy(
+            update={"audit_checkpoint_trusted_fingerprint": "0123456789abcdef"}
+        )
+        verdict = (await AuditCheckpointService(session, foreign).verify_all())[0]
+        assert verdict.signature_valid is True
+        assert verdict.key_is_trusted is False
+        assert not verdict.is_sound
+        assert "does not trust" in verdict.message
+
+    async def test_an_altered_checkpoint_row_fails_its_own_signature(
+        self, session, db_settings, tmp_path
+    ):
+        settings = self._configured(db_settings, tmp_path)
+        await self._an_entry(session)
+        await session.flush()
+        checkpoint = await AuditCheckpointService(session, settings).create()
+        await session.flush()
+
+        schema = db_settings.postgres_schema
+        await session.execute(
+            text(
+                f'ALTER TABLE "{schema}".audit_checkpoints '
+                "DISABLE TRIGGER trg_audit_checkpoints_no_update"
+            )
+        )
+        await session.execute(
+            text(
+                f'UPDATE "{schema}".audit_checkpoints SET chain_head_hash = :forged '  # noqa: S608
+                "WHERE id = :id"
+            ),
+            {"forged": "c" * 64, "id": checkpoint.id},
+        )
+        await session.execute(
+            text(
+                f'ALTER TABLE "{schema}".audit_checkpoints '
+                "ENABLE TRIGGER trg_audit_checkpoints_no_update"
+            )
+        )
+        await session.flush()
+        session.expire_all()
+
+        verdict = (await AuditCheckpointService(session, settings).verify_all())[0]
+        assert verdict.signature_valid is False
+        assert "was altered" in verdict.message
+
+    async def test_the_checkpoint_table_is_append_only(self, session, db_settings, tmp_path):
+        """Deleting the inconvenient checkpoints must not be routine.
+
+        It is still possible for someone who can drop the trigger — the
+        export exists for exactly that residual case — but it is not
+        something the application role can do.
+        """
+        settings = self._configured(db_settings, tmp_path)
+        await self._an_entry(session)
+        await session.flush()
+        checkpoint = await AuditCheckpointService(session, settings).create()
+        await session.flush()
+
+        schema = db_settings.postgres_schema
+        with pytest.raises(DBAPIError, match="append-only"):
+            await session.execute(
+                text(f'DELETE FROM "{schema}".audit_checkpoints WHERE id = :id'),  # noqa: S608
+                {"id": checkpoint.id},
+            )
+        await session.rollback()
+
+    async def test_signing_without_a_key_is_refused(self, session, db_settings):
+        service = AuditCheckpointService(session, db_settings)
+        assert not service.is_configured
+        with pytest.raises(ConfigurationError, match="AUDIT_CHECKPOINT_KEY_PATH"):
+            await service.create()
+
+    async def test_the_export_is_self_contained(self, session, db_settings, tmp_path):
+        """Verifiable by someone holding only the file.
+
+        Each record carries its own public key, the fields the signature
+        covers are named, and the canonicalisation rule is written down —
+        so the verification is a dozen lines in any language rather than a
+        reading of this codebase.
+        """
+        settings = self._configured(db_settings, tmp_path)
+        await self._an_entry(session)
+        await session.flush()
+        service = AuditCheckpointService(session, settings)
+        await service.create()
+        await session.flush()
+
+        document = await service.export()
+        assert document["algorithm"] == "ed25519"
+        assert document["signed_fields"] == [
+            "sequence",
+            "chain_head_hash",
+            "signed_at",
+            "environment",
+        ]
+        record = document["checkpoints"][0]  # type: ignore[index]
+        assert "BEGIN PUBLIC KEY" in record["public_key_pem"]
+
+        # And it actually verifies, offline, from the file alone.
+        verifier = CheckpointSigner.from_public_key_pem(record["public_key_pem"])
+        payload = CheckpointPayload(
+            sequence=record["sequence"],
+            chain_head_hash=record["chain_head_hash"],
+            signed_at=record["signed_at"],
+            environment=record["environment"],
+        )
+        assert verifier.verify(payload, record["signature"])

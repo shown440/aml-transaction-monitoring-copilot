@@ -126,6 +126,9 @@ NARRATIVE_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:narrative"
 IDEMPOTENCY_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:idem"
 RATE_LIMIT_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:rl"
 LOGIN_ATTEMPT_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:login"
+#: Separate key space from the per-identity counter above: both keys are
+#: a 64-character digest and would otherwise be impossible to tell apart.
+LOGIN_SOURCE_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:login-src"
 REFRESH_DENYLIST_PREFIX: Final[str] = f"{CACHE_PREFIX}:revoked"
 
 # ── Worker ────────────────────────────────────────────────────────────

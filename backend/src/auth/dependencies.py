@@ -15,13 +15,14 @@ from typing import Annotated, Any
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from src.audit.checkpoint_service import AuditCheckpointService
 from src.audit.service import AuditService
 from src.auth.constants import UserRole
 from src.auth.models import User
 from src.auth.repository import UserRepository
 from src.auth.service import AuthService
 from src.auth.tokens import decode_token
-from src.common.cache import LoginThrottle, TokenDenylist
+from src.common.cache import LoginSourceThrottle, LoginThrottle, TokenDenylist
 from src.common.dependencies import SessionDep, SettingsDep
 from src.common.logging import actor_id_ctx
 from src.exceptions import AuthenticationError, AuthorizationError
@@ -39,6 +40,20 @@ def audit_service(session: SessionDep) -> AuditService:
 AuditDep = Annotated[AuditService, Depends(audit_service)]
 
 
+def audit_checkpoint_service(session: SessionDep, settings: SettingsDep) -> AuditCheckpointService:
+    """The checkpoint service, built per request.
+
+    Separate from ``audit_service`` because it needs settings and reads a
+    key file, and because the audit service is a dependency of nearly
+    every router — a key load on that path would be a file read per
+    request for a feature almost none of them use.
+    """
+    return AuditCheckpointService(session, settings)
+
+
+AuditCheckpointDep = Annotated[AuditCheckpointService, Depends(audit_checkpoint_service)]
+
+
 def auth_service(
     request: Request, session: SessionDep, settings: SettingsDep, audit: AuditDep
 ) -> AuthService:
@@ -47,6 +62,7 @@ def auth_service(
         session=session,
         settings=settings,
         throttle=LoginThrottle(redis, settings),
+        source_throttle=LoginSourceThrottle(redis, settings),
         denylist=TokenDenylist(redis),
         audit=audit,
     )

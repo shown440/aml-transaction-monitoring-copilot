@@ -49,7 +49,7 @@ from src.alerts.repository import AlertRepository
 from src.alerts.schemas import NarrativeOut
 from src.audit.constants import AuditAction
 from src.audit.service import AuditService
-from src.common.clock import utc_now
+from src.common.clock import day_bucket, ensure_utc, utc_now
 from src.common.hashing import sha256_hex
 from src.common.logging import get_logger
 from src.config import Settings
@@ -58,6 +58,7 @@ from src.network.graph import NetworkSnapshot
 from src.notifications.constants import NOTIFY_MAX_ALERTS_PER_RUN, NotificationEvent
 from src.notifications.emitter import NotificationEmitter
 from src.observability import record_screening_run
+from src.screening.baseline import BaselineSnapshot
 from src.screening.models import ScreeningRun
 from src.screening.repository import CustomerRepository, TransactionRepository
 from src.screening.rule_repository import RuleRepository
@@ -164,6 +165,9 @@ class ScreeningService:
             # stored window is what lets this path see a ring whose other
             # legs were ingested yesterday.
             network=await self._network_for(reference_time, transactions),
+            # Behavioural velocity needs the account's history, which the
+            # batch alone does not carry.
+            baseline=await self._baseline_for(reference_time, transactions),
         )
 
     async def _profiles_for(
@@ -256,6 +260,80 @@ class ScreeningService:
             stored = []
         return NetworkSnapshot.from_transactions(chain(stored, batch), as_of=as_of)
 
+    async def _baseline_for(
+        self,
+        as_of: datetime,
+        batch: Sequence[TransactionIn] = (),
+        *,
+        accounts: Sequence[str] = (),
+    ) -> BaselineSnapshot:
+        """What an ordinary day looks like for the accounts in this run.
+
+        Built from the same two sources as the counterparty graph, for the
+        same reason: the stored history is where an account's habits
+        actually live, and the batch has not been persisted at the point
+        the rules run. Reading both means a day that arrived in two pieces
+        is one day, and screening the same account twice in a row does not
+        see two different baselines.
+
+        **Re-posted rows are counted once.** A batch whose transactions
+        the table already holds — a retried call, a replayed extract — is
+        de-duplicated against the stored ids before its days are added.
+        Double counting would raise the account's median, and a median
+        raised by accident *loosens* the rule, which is the one direction
+        a detection control must never drift in on its own.
+
+        An unreadable transactions table degrades to the batch alone and
+        is logged at ``error``. R005 still fires on the absolute limit, so
+        detection does not stop; what is lost is the behavioural half, and
+        every alert raised in that state says ``baseline_source: run`` so
+        the degradation is visible in the evidence rather than only in a
+        log nobody reads.
+        """
+        window = self._settings.velocity_baseline_window_days
+        if not self._settings.velocity_baseline_enabled:
+            # An explicit "no baseline", distinct from a failure: R005
+            # reads it as the absolute limit and reports that basis.
+            return BaselineSnapshot.empty(as_of=as_of, window_days=window)
+
+        scope = sorted({*accounts, *(txn.account_no for txn in batch)})
+        if not scope:
+            return BaselineSnapshot.empty(as_of=as_of, window_days=window)
+
+        since = as_of - timedelta(days=window)
+        try:
+            counts = await self._transactions.daily_counts_in_window(
+                accounts=scope, since=since, until=as_of
+            )
+            already_stored = (
+                await self._transactions.stored_ids_in_window(
+                    [txn.txn_id for txn in batch], since=since, until=as_of
+                )
+                if batch
+                else set()
+            )
+        except SQLAlchemyError:
+            log.error(
+                "transaction history unreadable, velocity baseline limited to the batch",
+                as_of=as_of,
+                window_days=window,
+            )
+            return BaselineSnapshot.from_transactions(batch, as_of=as_of, window_days=window)
+
+        fresh = Counter(
+            (txn.account_no, day_bucket(txn.occurred_at))
+            for txn in batch
+            if txn.txn_id not in already_stored and ensure_utc(txn.occurred_at) >= since
+        )
+        return BaselineSnapshot.from_daily_counts(
+            chain(
+                counts,
+                ((account_no, day, count) for (account_no, day), count in fresh.items()),
+            ),
+            as_of=as_of,
+            window_days=window,
+        )
+
     # ── Persisted path ───────────────────────────────────────────────
 
     async def run(
@@ -278,6 +356,7 @@ class ScreeningService:
         profiles = await self._profiles_for(transactions, customers)
         watchlist = await self._watchlist_for(reference_time)
         network = await self._network_for(reference_time, transactions)
+        baseline = await self._baseline_for(reference_time, transactions)
 
         # ── Stage 1: rules ──
         engine = await self.engine_for(reference_time)
@@ -288,6 +367,7 @@ class ScreeningService:
             as_of=reference_time,
             watchlist=watchlist,
             network=network,
+            baseline=baseline,
         )
         rules_ms = (time.perf_counter() - rules_began) * 1000
 
@@ -569,6 +649,12 @@ class ScreeningService:
             # and the alert stores only its own transaction ids. Rebuilt
             # from the same window, anchored on the alert's ``as_of``.
             network=await self._network_for(stored.as_of),
+            # Rebuilt for this one account from the same window. By replay
+            # time the alert's own transactions are stored, so they reach
+            # the baseline through the table rather than through a batch —
+            # the same counts by a different route, which is what keeps
+            # the replay comparable.
+            baseline=await self._baseline_for(stored.as_of, accounts=[stored.account_no]),
         )
 
         matches = replayed is not None and replayed.evidence_hash == stored.evidence_hash
@@ -693,6 +779,6 @@ def _fingerprint_value(spec: ParamSpec, value: Any) -> Any:
     """
     if spec.kind is ParamKind.COUNTRY_LIST:
         return sorted(part.strip().upper() for part in str(value).split(",") if part.strip())
-    if spec.kind is ParamKind.RATIO:
+    if spec.kind in (ParamKind.RATIO, ParamKind.MULTIPLIER):
         return str(value)
     return value

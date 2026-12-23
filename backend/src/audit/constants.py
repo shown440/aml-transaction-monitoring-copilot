@@ -104,3 +104,8 @@ class AuditAction(StrEnum):
     # queries.
     FILING_ACKNOWLEDGEMENT_RECORDED = "filing_acknowledgement_recorded"
     DATA_EXPORTED = "data_exported"
+    # The audit trail auditing itself. Signing a checkpoint is an event in
+    # the chain it pins — which is deliberate: the next checkpoint covers
+    # the record that the previous one was made, so a checkpoint that was
+    # silently skipped leaves a hole the chain itself describes.
+    AUDIT_CHECKPOINT_SIGNED = "audit_checkpoint_signed"

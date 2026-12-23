@@ -37,9 +37,11 @@ from src.audit.models import AuditEntry
 from src.auth.models import User
 from src.casework.models import CaseAttachment
 from src.common.clock import utc_now
+from src.config import get_settings
 from src.notifications.constants import DeliveryStatus
 from src.notifications.models import NotificationChannel, NotificationDelivery
 from src.screening.models import ScreeningRun
+from src.screening.partitions import PartitionMaintenance
 from src.screening.rule_constants import ChangeStatus
 from src.screening.rule_models import RuleChangeRequest, RuleDefinition
 from src.tuning.constants import RecommendationStatus
@@ -71,6 +73,8 @@ class SystemCounts:
     rules_enabled: int
     audit_entries: int
     locked_users: int
+    transaction_partitions_ahead: int
+    transaction_default_partition_rows: int
     last_screening_run: float | None
 
 
@@ -217,6 +221,13 @@ class ObservabilityRepository:
 
         last_run = await self._scalar_or_none(select(func.max(ScreeningRun.finished_at)))
 
+        # Read through the same object the maintenance job uses, so the
+        # dashboard and the job can never disagree about what "months of
+        # runway" means.
+        calendar = await PartitionMaintenance(
+            self._session, schema=get_settings().postgres_schema
+        ).calendar(as_of=now)
+
         return SystemCounts(
             watchlists_screening=screening_lists,
             watchlist_entries=entries,
@@ -237,6 +248,8 @@ class ObservabilityRepository:
             rules_enabled=rules_enabled,
             audit_entries=audit_entries,
             locked_users=locked,
+            transaction_partitions_ahead=calendar.months_ahead,
+            transaction_default_partition_rows=calendar.default_partition_rows,
             last_screening_run=None if last_run is None else last_run.timestamp(),
         )
 

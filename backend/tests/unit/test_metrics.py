@@ -239,5 +239,7 @@ def _snapshot(
         rules_enabled=9,
         audit_entries=42,
         locked_users=0,
+        transaction_partitions_ahead=18,
+        transaction_default_partition_rows=0,
         last_screening_run=None,
     )

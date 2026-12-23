@@ -11,9 +11,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   compareDecimalStrings,
+  parameterRules,
   toSubmittedValue,
   wouldLoosen,
 } from "@/features/rules/validators/rules.validators";
+import type { RuleObject } from "antd/es/form";
+
 import type { RuleParameterSpec } from "@/shared/types/domain";
 
 function spec(overrides: Partial<RuleParameterSpec> = {}): RuleParameterSpec {
@@ -92,6 +95,54 @@ describe("toSubmittedValue", () => {
   it("keeps a ratio as a string too", () => {
     // A ratio is not money, but it is still hashed into the audit chain.
     expect(toSubmittedValue(spec({ kind: "ratio" }), "0.85")).toBe("0.85");
+  });
+
+  it("keeps a multiplier as a string", () => {
+    // Same reason as a ratio: the server holds it as a float and refuses
+    // a JSON number, so the exact text the administrator typed travels.
+    expect(toSubmittedValue(spec({ kind: "multiplier" }), "4.5")).toBe("4.5");
+  });
+});
+
+describe("parameterRules", () => {
+  /** Run the spec's validator and resolve to the message, or null. */
+  async function check(parameter: RuleParameterSpec, value: string): Promise<string | null> {
+    // The second rule is the kind-and-bounds validator; the first is the
+    // required check. Narrowed because AntD's Rule is a union with a
+    // render variant that carries no validator.
+    const [, bounded] = parameterRules(parameter) as RuleObject[];
+    if (bounded?.validator === undefined) return null;
+    try {
+      await bounded.validator({}, value, () => undefined);
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  const multiplier = spec({
+    name: "velocity_baseline_multiplier",
+    label: "Multiple of the median day",
+    kind: "multiplier",
+    minimum: "1",
+    maximum: "50",
+    current: "4.0",
+  });
+
+  it("accepts a whole or fractional multiple", async () => {
+    expect(await check(multiplier, "4")).toBeNull();
+    expect(await check(multiplier, "4.5")).toBeNull();
+  });
+
+  it("refuses a multiplier that is not a number", async () => {
+    expect(await check(multiplier, "four")).toMatch(/positive number/);
+  });
+
+  it("enforces the bounds the server declared", async () => {
+    // Below one would set a detection limit beneath the behaviour it
+    // measures, which fires on every ordinary day.
+    expect(await check(multiplier, "0.5")).toMatch(/cannot be below 1/);
+    expect(await check(multiplier, "60")).toMatch(/cannot be above 50/);
   });
 });
 

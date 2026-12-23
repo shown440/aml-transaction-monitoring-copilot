@@ -93,6 +93,8 @@ from src.observability.constants import (
     SCREENING_DURATION,
     SCREENING_DURATION_BUCKETS,
     SCREENING_RUNS_TOTAL,
+    TRANSACTION_DEFAULT_PARTITION_ROWS,
+    TRANSACTION_PARTITIONS_AHEAD,
     TRANSACTIONS_SCREENED_TOTAL,
     TUNING_RECOMMENDATIONS_OPEN,
     WATCHLIST_ENTRIES_IN_FORCE,
@@ -166,6 +168,8 @@ class MetricSet:
     rules_enabled: Gauge
     audit_entries: Gauge
     locked_users: Gauge
+    transaction_partitions_ahead: Gauge
+    transaction_default_partition_rows: Gauge
     login_failures: Counter
 
     build_info: Gauge
@@ -379,6 +383,16 @@ def build_metric_set(registry: CollectorRegistry | None = None) -> MetricSet:
         locked_users=Gauge(
             LOCKED_USERS,
             "Accounts currently locked out by failed logins.",
+            registry=target,
+        ),
+        transaction_partitions_ahead=Gauge(
+            TRANSACTION_PARTITIONS_AHEAD,
+            "Months of transaction partition calendar ahead of the current month.",
+            registry=target,
+        ),
+        transaction_default_partition_rows=Gauge(
+            TRANSACTION_DEFAULT_PARTITION_ROWS,
+            "Transactions that fell outside every monthly partition.",
             registry=target,
         ),
         login_failures=Counter(
@@ -595,6 +609,8 @@ class GaugeSnapshot:
     rules_enabled: int
     audit_entries: int
     locked_users: int
+    transaction_partitions_ahead: int
+    transaction_default_partition_rows: int
     last_screening_run: float | None
 
 
@@ -627,6 +643,8 @@ def apply_gauge_snapshot(snapshot: GaugeSnapshot) -> None:
     metrics.rules_enabled.set(snapshot.rules_enabled)
     metrics.audit_entries.set(snapshot.audit_entries)
     metrics.locked_users.set(snapshot.locked_users)
+    metrics.transaction_partitions_ahead.set(snapshot.transaction_partitions_ahead)
+    metrics.transaction_default_partition_rows.set(snapshot.transaction_default_partition_rows)
     metrics.oldest_approved_unsent_age.set(snapshot.oldest_approved_unsent_age_seconds)
 
     metrics.alerts.clear()

@@ -32,9 +32,11 @@ from arq.connections import RedisSettings
 from src.alerts.models import NarrativeRecord
 from src.alerts.narrative import NarrativeService
 from src.alerts.repository import AlertRepository
+from src.audit.checkpoint_service import AuditCheckpointService
 from src.audit.constants import AuditAction
 from src.audit.service import AuditService
 from src.common.cache import NarrativeCache, build_redis
+from src.common.clock import utc_now
 from src.common.logging import configure_logging, get_logger
 from src.config import Settings, get_settings
 from src.database import build_engine, build_session_factory
@@ -42,6 +44,7 @@ from src.filing.acknowledgement import AcknowledgementService
 from src.llm import build_http_client, build_provider
 from src.notifications.dispatcher import NotificationDispatcher
 from src.notifications.emitter import NotificationEmitter
+from src.screening.partitions import PartitionMaintenance
 
 log = get_logger(__name__)
 
@@ -187,6 +190,110 @@ async def chase_acknowledgements(ctx: dict[str, Any]) -> dict[str, Any]:
     return {"overdue": raised}
 
 
+async def maintain_partitions(ctx: dict[str, Any]) -> dict[str, Any]:
+    """Keep the transaction partition calendar ahead of the data.
+
+    The job that was missing. ``0001`` pre-creates eighteen months and
+    ships the helper to create more; without something calling it, the
+    calendar expires eighteen months after deployment and every later
+    insert lands in the default partition, where it is invisible to
+    partition pruning and cannot be moved into a real partition until the
+    overlap is cleared by hand.
+
+    Once a day, and on all but one day a month it creates nothing and
+    returns zero. That is the point: the work is cheap, the failure it
+    prevents is a slow one, and a calendar whose expiry is a year and a
+    half away is exactly the kind of thing a human rota forgets.
+
+    ``run_at_startup`` is on. A deployment that has been down past a month
+    boundary should come back with its calendar already extended rather
+    than waiting for the next scheduled slot.
+    """
+    settings: Settings = ctx["settings"]
+    session_factory = ctx["session_factory"]
+
+    if not settings.partition_maintenance_enabled:
+        log.info("partition maintenance disabled by configuration")
+        return {"created": 0, "months_ahead": None, "default_partition_rows": None}
+
+    async with session_factory() as session:
+        maintenance = PartitionMaintenance(session, schema=settings.postgres_schema)
+        created = await maintenance.ensure_calendar(
+            as_of=utc_now(), months_ahead=settings.partition_months_ahead
+        )
+        # DDL in PostgreSQL is transactional, so the new partitions appear
+        # only when this commits — which is what makes a half-finished run
+        # safe to repeat.
+        await session.commit()
+        calendar = await maintenance.calendar(as_of=utc_now())
+
+    if calendar.default_partition_rows:
+        # Loud, and at ``error``: rows here mean the calendar already ran
+        # short once. Creating partitions now does not move them, and the
+        # correct partition cannot be attached while they overlap it.
+        log.error(
+            "rows are sitting in the default transaction partition",
+            rows=calendar.default_partition_rows,
+            first_uncovered_month=(
+                None
+                if calendar.first_uncovered_month is None
+                else calendar.first_uncovered_month.isoformat()
+            ),
+        )
+
+    return {
+        "created": len(created),
+        "months_ahead": calendar.months_ahead,
+        "default_partition_rows": calendar.default_partition_rows,
+    }
+
+
+async def checkpoint_audit_chain(ctx: dict[str, Any]) -> dict[str, Any]:
+    """Sign the audit chain's head, so a rewrite stops being deniable.
+
+    The hash chain makes tampering evident; it cannot tell a chain that
+    was never touched from one that was rewritten and recomputed. A
+    signature over the head, made with a key that is not in the database,
+    is the memory that closes the difference — see
+    :mod:`src.audit.checkpoints`.
+
+    Once a day. The interval *is* the exposure window: entries written
+    between two checkpoints are not yet anchored, so a shorter interval
+    is a smaller window and a larger table. Daily is the trade-off this
+    deployment makes, and the status endpoint reports the current window
+    rather than implying there is none.
+
+    A deployment with no signing key is not an error. The job says so
+    once per run and does nothing, because an audit trail that refused to
+    run without a key would be less available in exchange for a guarantee
+    nobody asked for.
+    """
+    settings: Settings = ctx["settings"]
+    session_factory = ctx["session_factory"]
+
+    async with session_factory() as session:
+        service = AuditCheckpointService(session, settings)
+        if not service.is_configured:
+            log.info("audit checkpointing is not configured, skipping")
+            return {"signed": False, "reason": "no signing key configured"}
+
+        try:
+            checkpoint = await service.create()
+        except ValueError:
+            # An empty chain. A checkpoint over nothing would be a row
+            # that looks like evidence and attests to no state at all.
+            log.info("audit chain is empty, nothing to checkpoint")
+            return {"signed": False, "reason": "empty chain"}
+
+        # The checkpoint and the audit entry recording it commit together.
+        await session.commit()
+        return {
+            "signed": True,
+            "head_sequence": checkpoint.head_sequence,
+            "fingerprint": checkpoint.public_key_fingerprint,
+        }
+
+
 async def startup(ctx: dict[str, Any]) -> None:
     """Build the shared resources once per worker process."""
     settings = get_settings()
@@ -229,7 +336,13 @@ class WorkerSettings:
 
     _settings = get_settings()
 
-    functions = [generate_narrative, deliver_notifications, chase_acknowledgements]
+    functions = [
+        generate_narrative,
+        deliver_notifications,
+        chase_acknowledgements,
+        maintain_partitions,
+        checkpoint_audit_chain,
+    ]
     # Every ten seconds. ``cron`` with a set of seconds rather than a
     # self-rescheduling job: arq's scheduler guarantees one run per slot
     # across every worker process, so two workers do not drain in
@@ -252,6 +365,30 @@ class WorkerSettings:
             chase_acknowledgements,
             hour={6},
             minute={5},
+            max_tries=1,
+            run_at_startup=False,
+            timeout=120,
+        ),
+        # Once a day, and at startup. A month boundary crossed while the
+        # worker was down would otherwise leave the calendar one month
+        # short until the next slot — and the first insert past the
+        # boundary does not wait for a schedule.
+        cron(
+            maintain_partitions,
+            hour={3},
+            minute={15},
+            max_tries=1,
+            run_at_startup=True,
+            timeout=120,
+        ),
+        # Once a day, just after the partition job. Not at startup: a
+        # worker that restarts six times in an afternoon would otherwise
+        # write six checkpoints that pin almost the same head, which
+        # makes the table longer without shortening the window.
+        cron(
+            checkpoint_audit_chain,
+            hour={3},
+            minute={30},
             max_tries=1,
             run_at_startup=False,
             timeout=120,

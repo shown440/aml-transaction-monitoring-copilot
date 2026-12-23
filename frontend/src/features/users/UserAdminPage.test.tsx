@@ -197,7 +197,7 @@ describe("UserAdminPage", () => {
     expect(done).toBeDisabled();
     await user.click(screen.getByRole("checkbox"));
     expect(done).toBeEnabled();
-  }, 20_000);
+  });
 
   it("surfaces the server's refusal rather than inventing one", async () => {
     const user = setupUser();
@@ -228,5 +228,5 @@ describe("UserAdminPage", () => {
     expect(
       await screen.findByText("An account already exists for that email address."),
     ).toBeInTheDocument();
-  }, 20_000);
+  });
 });
