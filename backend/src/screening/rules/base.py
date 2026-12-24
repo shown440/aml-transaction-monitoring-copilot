@@ -38,6 +38,7 @@ from src.common.money import Money, to_minor, total
 from src.config import Settings
 from src.constants import DAYS_PER_MONTH, MAX_EVIDENCE_LIST_ITEMS, RiskLevel, Typology
 from src.network.graph import NetworkSnapshot
+from src.screening.baseline import BaselineSnapshot
 from src.screening.constants import TxnType
 from src.screening.schemas import CustomerIn, RuleDescriptor, RuleHit, TransactionIn
 from src.watchlist.matching import WatchlistSnapshot
@@ -110,6 +111,17 @@ class RuleContext:
     #: and R010/R011 stay silent: no graph is *unknown*, not "no ring".
     network: NetworkSnapshot | None = None
 
+    #: What an ordinary day looks like for the accounts in this run.
+    #:
+    #: Built once per run from one aggregate query, so every account is
+    #: measured against history gathered at the same instant. ``None``
+    #: means the caller screened without a baseline, and R005 then applies
+    #: the configured absolute limit exactly as it did before baselining
+    #: existed — the one rule that reads it degrades to its old behaviour
+    #: rather than falling silent, because an absolute limit is still a
+    #: real control.
+    baseline: BaselineSnapshot | None = None
+
     # ── Derived views ────────────────────────────────────────────────
     cash: tuple[TransactionIn, ...] = field(default=())
     credits: tuple[TransactionIn, ...] = field(default=())
@@ -130,6 +142,7 @@ class RuleContext:
         profile: CustomerIn | None = None,
         watchlist: WatchlistSnapshot | None = None,
         network: NetworkSnapshot | None = None,
+        baseline: BaselineSnapshot | None = None,
     ) -> Self:
         """Compute every shared view in a single pass over the account.
 
@@ -166,6 +179,7 @@ class RuleContext:
             profile=profile,
             watchlist=watchlist,
             network=network,
+            baseline=baseline,
             cash=tuple(cash),
             credits=tuple(credits),
             debits=tuple(debits),
@@ -263,6 +277,12 @@ class ParamKind(StrEnum):
     #: hashed evidence, where a float is refused outright.
     SIMILARITY = "similarity"
     HOURS = "hours"
+    #: A factor applied to a measured figure, such as "five times this
+    #: account's median day". Distinct from ``RATIO``, which is bounded at
+    #: one and is rendered as a percentage: a multiplier of 5 shown as
+    #: "500%" is readable but wrong, and a validator that caps at 1 would
+    #: refuse every value this kind exists to express.
+    MULTIPLIER = "multiplier"
     COUNTRY_LIST = "country_list"
 
 
@@ -446,6 +466,11 @@ class ParamSpec:
             return Decimal("0.0001")
         if self.kind is ParamKind.RATIO:
             return Decimal("0.01")
+        if self.kind is ParamKind.MULTIPLIER:
+            # A tenth. Hundredths of a multiplier are below the precision
+            # a behavioural limit can act on: at a median of 8, 5.00 and
+            # 5.04 ask for the same 40 transactions.
+            return Decimal("0.1")
         return Decimal("0.01")
 
     def quantise(self, value: Decimal) -> Decimal:
@@ -478,9 +503,9 @@ class ParamSpec:
         try:
             if self.kind in (ParamKind.INTEGER, ParamKind.HOURS):
                 parsed: Any = int(value)
-            elif self.kind is ParamKind.RATIO:
-                # A ratio is the one float the settings model keeps, and it
-                # is never money — see RatioField.
+            elif self.kind in (ParamKind.RATIO, ParamKind.MULTIPLIER):
+                # The two floats the settings model keeps, and neither is
+                # ever money — see RatioField and MultiplierField.
                 parsed = float(value)
             elif self.kind is ParamKind.SIMILARITY:
                 # Four places, same as the matcher quantises its scores to.

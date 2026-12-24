@@ -85,6 +85,12 @@ CASE_ATTACHMENT_BYTES_STORED: Final[str] = "aml_case_attachment_bytes_stored"
 CASE_NOTES_TOTAL: Final[str] = "aml_case_notes_total"
 CASE_DOCUMENTS_TOTAL: Final[str] = "aml_case_documents_total"
 RULES_ENABLED: Final[str] = "aml_rules_enabled"
+#: Months of transaction partition calendar still ahead of today. A
+#: calendar that runs out does not fail loudly: inserts start landing in
+#: the default partition, where they are invisible to partition pruning.
+TRANSACTION_PARTITIONS_AHEAD: Final[str] = "aml_transaction_partition_months_ahead"
+#: Rows that missed the calendar. Any non-zero value is a finding.
+TRANSACTION_DEFAULT_PARTITION_ROWS: Final[str] = "aml_transaction_default_partition_rows"
 AUDIT_ENTRIES: Final[str] = "aml_audit_entries"
 LOCKED_USERS: Final[str] = "aml_locked_users"
 LOGIN_FAILURES_TOTAL: Final[str] = "aml_login_failures_total"

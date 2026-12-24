@@ -148,6 +148,86 @@ class TransactionRepository:
         )
         return [_to_dto(row) for row in rows]
 
+    async def daily_counts_in_window(
+        self, *, accounts: Sequence[str], since: datetime, until: datetime
+    ) -> list[tuple[str, str, int]]:
+        """Per-account, per-day transaction counts, for the R005 baseline.
+
+        One aggregate query for the whole run. The alternative — a count
+        per account per day — is thousands of round trips to a partitioned
+        table, each one a planning pass over every partition, to compute a
+        number that is the same for every rule reading it.
+
+        **The day comes back with the count.** The median itself does not
+        care which calendar day produced which count, but the caller does:
+        it has to add the days of a batch that is not persisted yet, and a
+        batch covering a day the table already holds part of has to be
+        *summed* into that day rather than recorded beside it. Two entries
+        of five and seven are a different median from one entry of twelve.
+
+        Grouped on the stored ``occurred_on`` column rather than on
+        ``(occurred_at AT TIME ZONE 'UTC')::date``. The cast is the same
+        value either way, but an expression cannot be indexed usefully
+        here, so grouping on it meant reading every row in the window and
+        recomputing it once per run. ``ix_transactions_account_day``
+        covers ``(account_no, occurred_on)``, which is exactly the shape of
+        this question. The column is maintained by a trigger holding the
+        SQL spelling of :func:`~src.common.clock.day_bucket`, so the
+        baseline and the day a rule compares against it cannot mean
+        different twenty-four hours — see migration ``0017``.
+
+        Both bounds are still expressed over ``occurred_at``, and that is
+        deliberate: ``occurred_at`` is the **partition key**, so those two
+        predicates are what prune the partitions. Filtering on
+        ``occurred_on`` instead would be correct and would read every
+        partition the table holds.
+        """
+        if not accounts:
+            return []
+
+        rows = await self._session.execute(
+            select(
+                Transaction.account_no,
+                Transaction.occurred_on,
+                func.count().label("txn_count"),
+            )
+            .where(
+                Transaction.account_no.in_(accounts),
+                Transaction.occurred_at >= since,
+                Transaction.occurred_at <= until,
+            )
+            .group_by(Transaction.account_no, Transaction.occurred_on)
+        )
+        return [(row.account_no, row.occurred_on.isoformat(), int(row.txn_count)) for row in rows]
+
+    async def stored_ids_in_window(
+        self, txn_ids: Sequence[str], *, since: datetime, until: datetime
+    ) -> set[str]:
+        """Which of these transaction ids the table already holds.
+
+        Why this exists: screening runs *before* the batch is persisted,
+        so the baseline has to add the batch's own days to what the
+        database returned. Re-posting a batch — a retried call, a replayed
+        extract, all normal events this module's upsert is built for —
+        would otherwise count those rows twice and quietly raise the
+        account's median, loosening the very rule the data should have
+        tripped. Loosening a control by accident is the failure mode worth
+        one indexed query to avoid.
+
+        Ids only, bounded by the same window as the counts, so the result
+        is at most the size of the batch.
+        """
+        if not txn_ids:
+            return set()
+        rows = await self._session.scalars(
+            select(Transaction.txn_id).where(
+                Transaction.txn_id.in_(txn_ids),
+                Transaction.occurred_at >= since,
+                Transaction.occurred_at <= until,
+            )
+        )
+        return set(rows)
+
     async def distinct_accounts(self, *, since: datetime | None = None) -> list[str]:
         statement = select(Transaction.account_no).distinct()
         if since:

@@ -29,6 +29,7 @@ from src.config import Settings
 from src.database import build_engine, build_session_factory
 from src.main import create_app
 from src.screening.rules.registry import rule_ids
+from tests.conftest import VELOCITY_DEFAULTS
 
 pytestmark = [
     pytest.mark.integration,
@@ -147,7 +148,7 @@ async def scratch_rule(app, api_admin) -> str:
             "rule_name": "Scratch rule",
             "description": "Created by a test; safe to change.",
             "regulation_ref": "Internal — test",
-            "parameters": {"velocity_max_txn_per_day": 20, "velocity_score": 20},
+            "parameters": {**VELOCITY_DEFAULTS, "velocity_max_txn_per_day": 20},
             "reason": "test fixture",
         },
     )
@@ -310,7 +311,7 @@ class TestWrites:
                 "rule_name": "Velocity at 10 (API)",
                 "description": "Created through the API.",
                 "regulation_ref": "Internal",
-                "parameters": {"velocity_max_txn_per_day": 10, "velocity_score": 20},
+                "parameters": {**VELOCITY_DEFAULTS, "velocity_max_txn_per_day": 10},
                 "reason": "pilot segment",
             },
         )
@@ -323,7 +324,7 @@ class TestWrites:
         response = await admin_client.patch(
             f"{PREFIX}/{scratch_rule}",
             json={
-                "parameters": {"velocity_max_txn_per_day": 12, "velocity_score": 20},
+                "parameters": {**VELOCITY_DEFAULTS, "velocity_max_txn_per_day": 12},
                 "reason": "tightening after review",
             },
         )
@@ -337,7 +338,7 @@ class TestWrites:
         response = await admin_client.patch(
             f"{PREFIX}/{scratch_rule}",
             json={
-                "parameters": {"velocity_max_txn_per_day": 60, "velocity_score": 20},
+                "parameters": {**VELOCITY_DEFAULTS, "velocity_max_txn_per_day": 60},
                 "reason": "too many hits",
             },
         )

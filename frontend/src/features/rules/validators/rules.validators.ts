@@ -47,6 +47,12 @@ const RATIO_PATTERN = /^-?\d+(\.\d+)?$/;
  * administrator type a precision the server silently rounds away.
  */
 const SIMILARITY_PATTERN = /^(0(\.\d{1,4})?|1(\.0{1,4})?)$/;
+/**
+ * A multiplier: a positive decimal with at most two places. Unbounded
+ * here on purpose — how large a multiple is sensible is the parameter's
+ * own `maximum`, checked below against the same bound the server holds.
+ */
+const MULTIPLIER_PATTERN = /^\d+(\.\d{1,2})?$/;
 const COUNTRY_LIST_PATTERN = /^[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*$/;
 
 /**
@@ -95,7 +101,8 @@ export function toSubmittedValue(spec: RuleParameterSpec, raw: unknown): string 
         .filter((code) => code.length > 0)
         .join(",");
     default:
-      // Money, ratios and similarity thresholds: exact strings, untouched.
+      // Money, ratios, multipliers and similarity thresholds: exact
+      // strings, untouched.
       // A JSON number here would arrive as a float, and a float threshold
       // is refused by the server for the same reason money is.
       return text;
@@ -133,6 +140,13 @@ export function parameterRules(spec: RuleParameterSpec): Rule[] {
         case "ratio":
           if (!RATIO_PATTERN.test(text)) {
             return Promise.reject(new Error(`${spec.label} must be a decimal fraction.`));
+          }
+          break;
+        case "multiplier":
+          if (!MULTIPLIER_PATTERN.test(text)) {
+            return Promise.reject(
+              new Error(`${spec.label} must be a positive number, such as 4 or 4.5.`),
+            );
           }
           break;
         case "similarity":

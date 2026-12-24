@@ -25,7 +25,7 @@ alerts a day and hand-writes a report for each. This project automates the
 | **Recall 1.000 · Precision 0.9623** | 510 planted cases: none missed, 20 false alarms<br>**বাংলা:** ৫১০টা পরিকল্পিত কেসের একটাও বাদ যায়নি, ২০টা মিথ্যা সংকেত |
 | **99.68% fewer LLM calls** | Only HIGH-risk alerts reach the model<br>**বাংলা:** শুধু উচ্চ-ঝুঁকির alert মডেল পর্যন্ত যায় |
 | **0.00% false rejection** | The figure-checking guardrail never blocks a correct draft<br>**বাংলা:** সঠিক খসড়া কখনো আটকায় না |
-| **1,122 tests, 89.53% coverage** | 968 backend + 154 frontend<br>**বাংলা:** টেস্টের সংখ্যা ও আওতা |
+| **1,307 tests, 89.47% coverage** | 1,114 backend + 193 frontend<br>**বাংলা:** টেস্টের সংখ্যা ও আওতা |
 
 ### How to read this document - এই ডকুমেন্ট কীভাবে পড়বেন
 
@@ -115,7 +115,7 @@ was **measured**, not what was planned.
 | 6.3 | [How it is enforced](#63-how-it-is-enforced---কীভাবে-কার্যকর-হয়) | কীভাবে কার্যকর হয় |
 | 6.4 | [The case lifecycle, role by role](#64-the-case-lifecycle-role-by-role---কেস-কোন-পথে-এগোয়) | কেস কোন পথে এগোয় |
 | 6.5 | [What RBAC here does not do](#65-what-rbac-here-does-not-do---যা-এই-rbac-করে-না) | যা এই RBAC করে না |
-| 7 | [The Features in Detail](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) | প্রতিটি ফিচার বিস্তারিত<br>**বাংলা:** দশটা ফিচার, প্রতিটা একই ছাঁচে — কী সমস্যার জন্য, কোন সিদ্ধান্ত, কী মাপা হয়েছে, আর কী করে না |
+| 7 | [The Features in Detail](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) | প্রতিটি ফিচার বিস্তারিত<br>**বাংলা:** এগারোটা ফিচার, প্রতিটা একই ছাঁচে — কী সমস্যার জন্য, কোন সিদ্ধান্ত, কী মাপা হয়েছে, আর কী করে না |
 | 7.1 | [User administration](#71-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) | ব্যবহারকারী ব্যবস্থাপনা |
 | 7.2 | [Rule administration](#72-rule-administration---রুল-ব্যবস্থাপনা) | রুল ব্যবস্থাপনা |
 | 7.3 | [Sanctions and watchlist screening](#73-sanctions-and-watchlist-screening---নিষেধাজ্ঞা-তালিকায়-নাম-মেলানো) | নিষেধাজ্ঞা তালিকায় নাম মেলানো |
@@ -126,6 +126,7 @@ was **measured**, not what was planned.
 | 7.8 | [Notification delivery](#78-notification-delivery---সিদ্ধান্ত-মানুষের-কাছে-পৌঁছানো) | সিদ্ধান্ত মানুষের কাছে পৌঁছানো |
 | 7.9 | [The case file](#79-the-case-file---সিদ্ধান্তের-আশেপাশের-নথি) | সিদ্ধান্তের আশেপাশের নথি |
 | 7.10 | [Regulator acknowledgement](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) | পাঠানোর পরে কী হলো |
+| 7.11 | [Audit head anchoring](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই) | audit শিকলের মাথায় সই |
 | | **[Part III - The evidence](#part-iii---the-evidence---প্রমাণ-ও-মূল্যায়ন)** | **প্রমাণ ও মূল্যায়ন** |
 | 8 | [Local Model Benchmarks](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) | লোকাল মডেল বেঞ্চমার্ক |
 | 8.1 | [How to run it yourself](#81-how-to-run-it-yourself---নিজে-কীভাবে-চালাবেন) | নিজে কীভাবে চালাবেন |
@@ -148,6 +149,7 @@ was **measured**, not what was planned.
 | 9.10 | [Interview readiness](#910-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
 | 9.11 | [Standards compliance](#911-standards-compliance---দেওয়া-মান-কতটা-মানা-হয়েছে) | দেওয়া মান কতটা মানা হয়েছে |
 | 9.12 | [Closing assessment](#912-closing-assessment---শেষ-কথা) | শেষ কথা |
+| 9.13 | [Production readiness](#913-production-readiness---প্রোডাকশনে-নেওয়া-যাবে-কি-না) | প্রোডাকশনে নেওয়া যাবে কি না, কী আটকাচ্ছে |
 | 10 | [Full Project Analysis](#10-full-project-analysis---পুরো-প্রজেক্টের-বিশ্লেষণ) | পুরো প্রজেক্টের বিশ্লেষণ<br>**বাংলা:** কী আছে, কী নেই, কোন প্রশ্ন আসবে, কোথায় স্কেল আটকাবে, আর কী বানানো উচিত নয় |
 | 10.1 | [The complete inventory](#101-the-complete-inventory---কী-আছে-আর-কী-নেই) | কী আছে আর কী নেই |
 | 10.2 | [Interview questions, feature by feature](#102-interview-questions-feature-by-feature---প্রতিটা-ফিচারের-প্রশ্ন-ও-উত্তর) | প্রতিটা ফিচারের প্রশ্ন ও উত্তর |
@@ -179,7 +181,7 @@ was **measured**, not what was planned.
 |---|---|
 | [`README.md`](README.md) | The project's README — what actually exists |
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Code tour in English, file by file |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 ADRs, each with the cost accepted |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 33 ADRs, each with the cost accepted |
 | [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard<br>**বাংলা:** কোড কোথায় দেওয়া backend স্ট্যান্ডার্ড থেকে সরেছে, আর কেন |
 
 ---
@@ -566,7 +568,7 @@ than a release.
 | **R002** | Structuring, also called smurfing<br>**ভাগ করে জমা দেওয়া** | **3 or more** cash transactions inside **[800,000, 1,000,000)** within any **48h** window<br>**বাংলা:** যেকোনো **৪৮ ঘণ্টায় ৩টি বা বেশি** নগদ লেনদেন, প্রতিটি ৮ লাখ থেকে ১০ লাখের মধ্যে — সীমার ঠিক নিচে থেকে বাঁচার চেষ্টা | high | 45 | [r002_structuring.py](backend/src/screening/rules/r002_structuring.py) |
 | **R003** | High-risk jurisdiction<br>**উচ্চঝুঁকির দেশ** | The counterparty sits in **AF, IR, KP, MM or SY**<br>**বাংলা:** লেনদেনের অন্য প্রান্তটি উচ্চঝুঁকির তালিকাভুক্ত দেশে | high | 40 | [r003_high_risk_jurisdiction.py](backend/src/screening/rules/r003_high_risk_jurisdiction.py) |
 | **R004** | Rapid movement, or pass-through<br>**টাকা ঢুকেই বেরিয়ে যাওয়া** | **85% or more** of a credit of **≥ 500,000** leaves again within **24h**<br>**বাংলা:** ৫ লাখ বা বেশি টাকা ঢোকার **২৪ ঘণ্টার মধ্যেই ৮৫%+ বেরিয়ে যায়** — অ্যাকাউন্টটা আসলে কেবল একটা সেতু | high | 40 | [r004_rapid_movement.py](backend/src/screening/rules/r004_rapid_movement.py) |
-| **R005** | Velocity spike<br>**হঠাৎ লেনদেনের ঝড়** | **More than 15** transactions on any UTC calendar day<br>**বাংলা:** এক দিনে **১৫টির বেশি** লেনদেন | medium | 25 | [r005_velocity_spike.py](backend/src/screening/rules/r005_velocity_spike.py) |
+| **R005** | Velocity spike<br>**হঠাৎ লেনদেনের ঝড়** | More transactions on one UTC calendar day than **both** limits allow: the absolute floor (**15** by default) **and** the account's own learned limit — the median active-day count over the last 90 days times a multiplier (4× by default). An account with too little history falls back to the floor alone<br>**বাংলা:** এক দিনে এমন সংখ্যক লেনদেন, যা **দুটো সীমাই** পেরোয় — পরম সীমা (ধরা থাক ১৫) আর অ্যাকাউন্টের নিজের শেখা সীমা (৯০ দিনের সক্রিয় দিনের median × ৪) | medium | 25 | [r005_velocity_spike.py](backend/src/screening/rules/r005_velocity_spike.py) |
 | **R006** | Round amounts<br>**ছকে বাঁধা গোল অঙ্ক** | **4 or more** transactions of ≥ 100,000 that are exact multiples of **100,000**<br>**বাংলা:** **৪টি বা বেশি** লেনদেন, প্রতিটিই ঠিক লাখের গুণিতক — স্বাভাবিক ব্যবসায় এত নিখুঁত গোল অঙ্ক বিরল | low | 15 | [r006_round_amounts.py](backend/src/screening/rules/r006_round_amounts.py) |
 | **R007** | Income mismatch<br>**আয়ের সাথে অমিল** | Turnover is **10 times or more** the declared monthly income multiplied by the months observed<br>**বাংলা:** ঘোষিত মাসিক আয়ের তুলনায় লেনদেনের পরিমাণ **১০ গুণ বা বেশি** | medium | 30 | [r007_income_mismatch.py](backend/src/screening/rules/r007_income_mismatch.py) |
 | **R008** | PEP (Politically Exposed Person) Material Activity<br>**প্রভাবশালী ব্যক্তির উল্লেখযোগ্য নগদ লেনদেন** | The account holder is a PEP **and** their cash activity reaches **≥ BDT 1,000,000** inside a sliding **720h** window. PEP status alone never fires it — status is the amplifier, the cash is the trigger<br>**বাংলা:** গ্রাহক প্রভাবশালী ব্যক্তি, **এবং** ৭২০ ঘণ্টার চলমান জানালায় তাঁর নগদ লেনদেন **১০ লাখ টাকা বা বেশি**। শুধু পদ থাকলেই alert ওঠে না — পদ কেবল গুরুত্ব বাড়ায়, ওঠায় টাকার অঙ্ক | high | 35 | [r008_pep_exposure.py](backend/src/screening/rules/r008_pep_exposure.py) |
@@ -690,25 +692,27 @@ alert_id      = derive_alert_id(account_no, evidence_hash)  # NOT uuid4()
 
 ## 4.5 The database - ডেটাবেস - ERD
 
-**বাংলা:** ২৭টা ডোমেইন টেবিল (+ Alembic-এর নিজের `alembic_version`)।
+**বাংলা:** ২৮টা ডোমেইন টেবিল (+ Alembic-এর নিজের `alembic_version`)।
 `transactions` মাসভিত্তিক RANGE-partitioned, `audit_log` শুধু-যোগ-হয় ও
-hash-শিকলে বাঁধা। একটা বিশাল ছবিতে ২৭টা টেবিল দেখালে কেউ পড়তে পারে না — তাই
+hash-শিকলে বাঁধা। একটা বিশাল ছবিতে ২৮টা টেবিল দেখালে কেউ পড়তে পারে না — তাই
 নিচে **পাঁচটা দলে ভাগ করে** দেখানো হয়েছে। প্রতিটা দল একটা করে প্রশ্নের উত্তর
 দেয়।
 
-**English:** Twenty-seven domain tables plus Alembic's own `alembic_version`.
+**English:** Twenty-eight domain tables plus Alembic's own `alembic_version`.
 Two carry the design: `transactions` is RANGE-partitioned by month, and
-`audit_log` is append-only and hash-chained.
+`audit_log` is append-only and hash-chained — with `audit_checkpoints` holding
+the signatures that make a rewrite of that chain detectable from outside the
+database.
 
-A single diagram with twenty-seven tables is a diagram nobody reads. The
+A single diagram with twenty-eight tables is a diagram nobody reads. The
 schema is shown below in **five clusters**, each answering one question.
 Column counts are from the live database, not from memory.
 
 | Cluster<br>**দল** | Tables<br>**টেবিল** | The question it answers<br>**যে প্রশ্নের উত্তর দেয়** |
 |---|---|---|
-| **1. Detection**<br>**শনাক্তকরণ** | `customers` (15), `transactions` (15, partitioned), `screening_runs` (17), `alerts` (17), `rule_hits` (11), `narratives` (15), `alert_dispositions` (9) | *What was flagged, on what evidence, and who decided what?*<br>**বাংলা:** কী ধরা পড়ল, কোন প্রমাণে, আর কে কী সিদ্ধান্ত নিল? |
+| **1. Detection**<br>**শনাক্তকরণ** | `customers` (15), `transactions` (16, partitioned), `screening_runs` (17), `alerts` (17), `rule_hits` (11), `narratives` (15), `alert_dispositions` (9) | *What was flagged, on what evidence, and who decided what?*<br>**বাংলা:** কী ধরা পড়ল, কোন প্রমাণে, আর কে কী সিদ্ধান্ত নিল? |
 | **2. Reporting**<br>**নথি জমা** | `filings` (20), `filing_templates` (10), `filing_template_versions` (14), `filing_exports` (10), `filing_acknowledgements` (8) | *What went to the regulator, in what shape, and what came back?*<br>**বাংলা:** নিয়ন্ত্রকের কাছে কী গেল, কোন ছাঁচে, আর উত্তরে কী এল? |
-| **3. Governance**<br>**শাসন ও নিরীক্ষা** | `users` (13), `rule_definitions` (16), `rule_definition_versions` (11), `rule_change_requests` (15), `tuning_recommendations` (16), `audit_log` (14) | *Who is allowed to change the thresholds, and what did they change?*<br>**বাংলা:** সীমা বদলানোর অধিকার কার, আর কে কী বদলাল? |
+| **3. Governance**<br>**শাসন ও নিরীক্ষা** | `users` (13), `rule_definitions` (16), `rule_definition_versions` (11), `rule_change_requests` (15), `tuning_recommendations` (16), `audit_log` (14), `audit_checkpoints` (10) | *Who is allowed to change the thresholds, and what did they change?*<br>**বাংলা:** সীমা বদলানোর অধিকার কার, আর কে কী বদলাল? |
 | **4. Reference data**<br>**তালিকা ও নাম মেলানো** | `watchlists` (10), `watchlist_versions` (18), `watchlist_entries` (12), `watchlist_exemptions` (13) | *Which list was in force on the day the screening ran?*<br>**বাংলা:** যেদিন স্ক্রিনিং চলেছিল, সেদিন কোন তালিকাটা কার্যকর ছিল? |
 | **5. Casework and delivery**<br>**কেস ফাইল ও বার্তা** | `case_notes` (10), `case_attachments` (14), `case_attachment_blobs` (2), `notification_channels` (13), `notification_deliveries` (14) | *What else does the case file hold, and who was told?*<br>**বাংলা:** কেস ফাইলে আর কী আছে, আর কাকে জানানো হলো? |
 
@@ -739,6 +743,7 @@ erDiagram
         string txn_id PK
         string account_no FK
         timestamptz occurred_at "RANGE partition key"
+        date occurred_on "derived, trigger-maintained - indexed with account_no"
         numeric amount "NUMERIC(20,2)"
         string txn_type
         string counterparty_country
@@ -872,6 +877,7 @@ erDiagram
     USERS                 ||--o{ RULE_CHANGE_REQUESTS     : "raises / approves"
     RULE_CHANGE_REQUESTS  ||--o| TUNING_RECOMMENDATIONS   : "acted on by"
     USERS                 ||--o{ AUDIT_LOG                : "acts in"
+    AUDIT_LOG             ||--o| AUDIT_CHECKPOINTS         : "head signed by"
 
     RULE_DEFINITIONS {
         string rule_id PK "R001 - R011"
@@ -907,7 +913,14 @@ erDiagram
         bigint sequence PK
         string row_hash "sha256(content || prev_hash)"
         string prev_hash
-        string action "61 distinct actions"
+        string action "62 distinct actions"
+    }
+    AUDIT_CHECKPOINTS {
+        string id PK
+        bigint head_sequence "deliberately NOT a foreign key"
+        string chain_head_hash "the head this signature covers"
+        string signature "Ed25519, base64"
+        string public_key_fingerprint "sha256 of the raw key, 16 hex"
     }
 ```
 
@@ -1087,6 +1100,9 @@ the parent; a row that is itself a fact refuses to die.*
 | **CPU/GPU selection**<br>**CPU না GPU বাছাই** | [config.py](backend/src/config.py) → §8.7 · verify with `make llm-info` |
 | **The guardrail that catches invented figures**<br>**বানানো অঙ্ক ধরার guardrail** | [guardrails/service.py](backend/src/guardrails/service.py) |
 | **Audit chain + tamper check**<br>**অডিট চেইন ও কারচুপি যাচাই** | [audit/service.py](backend/src/audit/service.py) · `make verify-audit` |
+| **Signing the chain head, and verifying a signature**<br>**শিকলের মাথায় সই ও তার যাচাই** | [audit/checkpoints.py](backend/src/audit/checkpoints.py) · [checkpoint_service.py](backend/src/audit/checkpoint_service.py) · `make audit-checkpoint-key` · §7.11 |
+| **The account's own velocity baseline**<br>**অ্যাকাউন্টের নিজের স্বাভাবিক গতি** | [screening/baseline.py](backend/src/screening/baseline.py) |
+| **Partition calendar and its runway**<br>**পার্টিশনের পঞ্জিকা ও কত মাস বাকি** | [screening/partitions.py](backend/src/screening/partitions.py) |
 | **Who may do what — roles & tokens**<br>**কার কী অধিকার — ভূমিকা ও টোকেন** | [auth/dependencies.py](backend/src/auth/dependencies.py) · [auth/security.py](backend/src/auth/security.py) · §6 |
 | **Editing a rule's thresholds, with approval**<br>**রুলের সীমা বদলানো, অনুমোদনসহ** | [rule_service.py](backend/src/screening/rule_service.py) · [rule_admin_router.py](backend/src/screening/rule_admin_router.py) · §7.2 |
 | **Watchlists — upload, version, match**<br>**তালিকা — আপলোড, সংস্করণ, নাম মেলানো** | [watchlist/service.py](backend/src/watchlist/service.py) · [matching.py](backend/src/watchlist/matching.py) · [parsers.py](backend/src/watchlist/parsers.py) · §7.3 |
@@ -1097,10 +1113,10 @@ the parent; a row that is itself a fact refuses to die.*
 | **Webhook / email delivery and the outbox**<br>**webhook ও ইমেইল পাঠানো, outbox** | [notifications/emitter.py](backend/src/notifications/emitter.py) · [dispatcher.py](backend/src/notifications/dispatcher.py) · §7.8 |
 | **Case notes and attachments**<br>**কেস নোট ও সংযুক্তি** | [casework/service.py](backend/src/casework/service.py) · [upload.py](backend/src/casework/upload.py) · §7.9 |
 | **Everything that runs on a schedule**<br>**যা নির্দিষ্ট সময়ে নিজে চলে** | [background_worker.py](backend/src/execution/background_worker.py) |
-| **HTTP surface**<br>**HTTP এন্ডপয়েন্ট** | [api/v1/router.py](backend/src/api/v1/router.py) — 98 operations across 84 paths |
+| **HTTP surface**<br>**HTTP এন্ডপয়েন্ট** | [api/v1/router.py](backend/src/api/v1/router.py) — 103 operations across 88 paths |
 | **Schema & migrations**<br>**ডেটাবেস স্কিমা ও migration** | [backend/alembic/versions/](backend/alembic/versions/) |
 | **The UI**<br>**ইউজার ইন্টারফেস** | [frontend/src/features/](frontend/src/features/) |
-| **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 968 backend + 154 frontend |
+| **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 1,114 backend + 193 frontend |
 | **Honest self-assessment, 47 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 
 ## 4.7 How it scales - স্কেল কীভাবে করা হলো
@@ -1206,7 +1222,7 @@ drafts on a Mac *with the GPU*, run `ollama serve` on the host and set
 
 | Verify | Command | Proves |
 |---|---|---|
-| Tests<br>**টেস্ট** | `make test` | 968 backend + 154 frontend<br>**বাংলা:** সব টেস্ট পাশ করছে কি না |
+| Tests<br>**টেস্ট** | `make test` | 1,114 backend + 193 frontend<br>**বাংলা:** সব টেস্ট পাশ করছে কি না |
 | Audit integrity<br>**অডিট অখণ্ডতা** | `make verify-audit` | Hash chain INTACT, tampering located<br>**বাংলা:** hash চেইন অটুট কি না, আর কেউ ঘাঁটলে ঠিক কোন সারিতে — সেটা দেখায় |
 | Determinism<br>**পুনরাবৃত্তিযোগ্যতা** | `POST /api/v1/screening/verify/{alert_id}` | Stored verdict reproduces exactly<br>**বাংলা:** সংরক্ষিত সিদ্ধান্ত হুবহু আবার তৈরি হয় কি না |
 | Accelerator<br>**CPU না GPU** | `make llm-info` | Requested *vs* actually used<br>**বাংলা:** আপনি যা চেয়েছেন আর সার্ভার আসলে যা ব্যবহার করছে — দুটো মিলছে কি না |
@@ -1352,7 +1368,7 @@ pure waste. Everything below is about the layers around it.
 | # | Limit hit first / যা আগে ভাঙবে | Symptom / লক্ষণ | The fix / সমাধান |
 |---|---|---|---|
 | **1** | **Ingestion: HTTP, JSON and row-by-row inserts**<br>**ডেটা ঢোকানো — এক সারি করে** | Rules sit idle while inserts queue up<br>**বাংলা:** insert-এর সারি জমে, আর rule engine বসে থাকে | `COPY`-based bulk ingest instead of `INSERT`, and batch the upsert. The single biggest win available, because it attacks the actual bottleneck<br>**বাংলা:** `INSERT`-এর বদলে `COPY` দিয়ে একসাথে ঢোকানো। সবচেয়ে বড় লাভ এখানেই — কারণ এটাই আসল আটকে যাওয়ার জায়গা |
-| **2** | **The partition calendar runs out**<br>**পার্টিশনের পঞ্জিকা ফুরিয়ে যায়** | Rows silently land in the unindexed `transactions_default`; queries get slow and **nothing errors**<br>**বাংলা:** সারিগুলো নীরবে index-হীন `transactions_default`-এ পড়তে থাকে; query ধীর হয়, কিন্তু **কোনো ত্রুটি দেখায় না** | Migration `0001` pre-creates **−24 to +18 months** and ships a `create_transaction_partition(date)` helper — but **nothing calls it at runtime**. Add a scheduled job, or `pg_partman`. A fuse with an eighteen-month delay and no alarm on it<br>**বাংলা:** যন্ত্রটা আগেই বানানো আছে, শুধু কেউ চালায় না। প্রায় ১৮ মাসের একটা নীরব ফিউজ — বাজবে না, শুধু ধীরে ধীরে ধীর হবে |
+| **2** | **The partition calendar runs out — closed**<br>**পার্টিশনের পঞ্জিকা ফুরিয়ে যায় — সমাধান হয়েছে** | Rows would silently land in the unindexed `transactions_default`; queries get slow and **nothing errors**<br>**বাংলা:** সারিগুলো নীরবে index-হীন `transactions_default`-এ পড়ত; query ধীর হতো, কিন্তু **কোনো ত্রুটি দেখাত না** | Migration `0001` pre-creates **−24 to +18 months**, and a daily worker job now extends the calendar, runs at startup as well, and publishes two gauges — months of contiguous runway (alerting below three) and rows that landed outside the calendar (critical above zero). `pg_partman` remains the option at a scale where this job's `CREATE TABLE` loop is itself the problem<br>**বাংলা:** এখন প্রতিদিন নিজে থেকেই বাড়ে, আর দুটো gauge পাহারা দেয় — ফিউজটা আর নীরব নয় |
 | **3** | **One Postgres serving both writes and the dashboard**<br>**লেখা আর ড্যাশবোর্ড একই ডেটাবেসে** | Queue and statistics queries compete with ingestion<br>**বাংলা:** queue আর পরিসংখ্যানের query ডেটা ঢোকানোর সাথে প্রতিযোগিতা করে | A read replica for the queue and dashboard, plus `BRIN` on `occurred_at` alongside partition pruning<br>**বাংলা:** পড়ার জন্য আলাদা replica, আর `occurred_at`-এ `BRIN` index |
 | **4** | **Stateful rules need the account's history**<br>**কিছু rule-এর অ্যাকাউন্টের ইতিহাস লাগে** | R002, R004 and R005 load a window per account; memory and query cost grow with history<br>**বাংলা:** প্রতি অ্যাকাউন্টে একটা সময়-জানালা পড়তে হয়; ইতিহাস বাড়লে মেমরি আর query-র খরচও বাড়ে | Move from "load the account's transactions" to incremental state — Redis sorted sets per account, or Kafka with a streaming windower. **The rules stay pure functions**; only how their input is assembled changes<br>**বাংলা:** পুরো ইতিহাস পড়ার বদলে চলমান অবস্থা রাখা। **rule-গুলো বিশুদ্ধ ফাংশনই থাকে** — শুধু তাদের ইনপুট জোগাড়ের পদ্ধতি বদলায় |
 | **5** | **LLM throughput**<br>**LLM-এর ক্ষমতা** | A narrative backlog builds up under an alert spike<br>**বাংলা:** alert-এর ঢল নামলে খসড়ার সারি জমে যায় | Already restricted to HIGH and above, a 99.68% reduction. Beyond that: more worker replicas, more Ollama replicas, or a hosted provider. The ~19 s per draft is irreducible<br>**বাংলা:** আগে থেকেই শুধু HIGH+ — ৯৯.৬৮% কম। এর পরে একটাই পথ: আরও worker, আরও Ollama, বা cloud provider। প্রতি খসড়ার ~১৯ সেকেন্ড কমানোর উপায় নেই |
@@ -1413,7 +1429,7 @@ estimating.
 | **The compliance officer**<br>**কমপ্লায়েন্স অফিসার** | Chases the regulator by memory and spreadsheet<br>**বাংলা:** নিয়ন্ত্রকের উত্তর স্মৃতি আর স্প্রেডশিটে খোঁজেন | Has one worklist of everything still unanswered, sorted by how long it has waited, with overdue items raised by a daily job<br>**বাংলা:** উত্তর না-আসা সব নথির একটাই তালিকা, কত দিন অপেক্ষা করছে সেই ক্রমে, আর সময়সীমা পেরোলে প্রতিদিনের কাজ সেটা তুলে ধরে | `GET /filings/outstanding` + the 06:05 cron (§7.10) |
 | **The administrator**<br>**প্রশাসক** | A threshold change is a code change, a review, a deploy<br>**বাংলা:** সীমা বদলানো মানে কোড বদল, রিভিউ, ডিপ্লয় | Changes a threshold in the console; it takes effect only after a **second** person approves, and every past alert still explains itself against the version in force that day<br>**বাংলা:** কনসোল থেকেই সীমা বদলান; কিন্তু **দ্বিতীয়** একজনের অনুমোদনের আগে সেটা কার্যকর হয় না, আর পুরনো alert-গুলো সেদিনের সংস্করণ ধরেই ব্যাখ্যা দেয় | `rule_definition_versions` + `rule_change_requests` (§7.2); `rule_set_fingerprint` on every run |
 | **The examiner**<br>**নিরীক্ষক** | "Why was this flagged?" is answered by a person's recollection<br>**বাংলা:** "এটা কেন ধরা হলো?" — উত্তর আসে মানুষের স্মৃতি থেকে | The same question is answered by replaying the alert: the same evidence yields the same `alert_id`, and the audit chain shows every hand it passed through<br>**বাংলা:** একই প্রশ্নের উত্তর আসে alert আবার চালিয়ে: একই প্রমাণে একই `alert_id`, আর অডিট-শিকলে কার হাত কখন লেগেছে সবই লেখা | `verify_alert()` in [screening/service.py](backend/src/screening/service.py) · `make verify-audit` |
-| **The engineer on call**<br>**অন-কলে থাকা ইঞ্জিনিয়ার** | Finds out something broke when a user says so<br>**বাংলা:** কিছু ভাঙলে জানা যায় ব্যবহারকারীর অভিযোগে | 38 metric families, 34 dashboard panels and 20 alert rules, including ones for a stalled outbox and an unanswered filing<br>**বাংলা:** ৩৮টা metric পরিবার, ৩৪টা প্যানেল, ২০টা alert নিয়ম — আটকে থাকা outbox বা উত্তরহীন নথির জন্যও | `promtool check rules` → 20 rules; Grafana API → 34 panels (§9.3) |
+| **The engineer on call**<br>**অন-কলে থাকা ইঞ্জিনিয়ার** | Finds out something broke when a user says so<br>**বাংলা:** কিছু ভাঙলে জানা যায় ব্যবহারকারীর অভিযোগে | 40 metric families, 36 dashboard panels and 22 alert rules, including ones for a stalled outbox and an unanswered filing<br>**বাংলা:** ৪০টা metric পরিবার, ৩৬টা প্যানেল, ২২টা alert নিয়ম — আটকে থাকা outbox বা উত্তরহীন নথির জন্যও | `promtool check rules` → 22 rules; Grafana API → 36 panels (§9.3) |
 | **The institution**<br>**প্রতিষ্ঠান** | Every alert costs a model call<br>**বাংলা:** প্রতিটা alert-এ একটা মডেল কল | **99.68% fewer** model calls, because only HIGH and above are narrated and identical evidence is served from cache<br>**বাংলা:** মডেল কল **৯৯.৬৮% কম** — শুধু HIGH ও তার উপরে খসড়া হয়, আর একই প্রমাণ cache থেকেই আসে | Measured against narrating every alert (§4.7) |
 | **The customer**<br>**গ্রাহক** | — | Precision 0.9623 means roughly **4 in 100 alerts are on an innocent account**. A human reads every one before anything is filed; that is the point of the review step, not a formality<br>**বাংলা:** precision ০.৯৬২৩ মানে প্রতি ১০০টা alert-এর মধ্যে প্রায় **৪টা নিরীহ অ্যাকাউন্টের**। নথি জমার আগে প্রতিটা মানুষ পড়ে — এই ধাপটা আনুষ্ঠানিকতা নয়, এজন্যই আছে | 20 false positives of 530 alerts, on synthetic data (§4.7) |
 
@@ -1923,6 +1939,9 @@ adding a senior role silently locks out your most privileged users.
 | **Browse the audit trail**<br>**অডিট ট্রেইল দেখা** | ❌ | ✅ | ✅ | ✅ |
 | **File to the regulator**<br>**নিয়ন্ত্রকের কাছে পাঠানো** | ❌ | ❌ | ✅ | ✅ |
 | **Verify the audit hash chain**<br>**অডিট শিকল যাচাই করা** | ❌ | ❌ | ✅ | ✅ |
+| **See the anchoring status and the checkpoints**<br>**checkpoint-গুলো ও কত সারি এখনো সই হয়নি দেখা** | ❌ | ✅ | ✅ | ✅ |
+| **Verify and export the signed checkpoints**<br>**সই যাচাই করা ও রপ্তানি করা** | ❌ | ❌ | ✅ | ✅ |
+| **Sign the chain head on demand**<br>**এখনই শিকলের মাথায় সই করা** | ❌ | ❌ | ❌ | ✅ |
 | **Manage users** (create, rename, change role)<br>**ব্যবহারকারী ব্যবস্থাপনা** | ❌ | ❌ | ❌ | ✅ |
 | **Deactivate / reactivate an account**<br>**অ্যাকাউন্ট নিষ্ক্রিয় বা সক্রিয় করা** | ❌ | ❌ | ❌ | ✅ |
 | **Reset a forgotten password · clear a lockout**<br>**ভুলে যাওয়া পাসওয়ার্ড রিসেট · তালা খোলা** | ❌ | ❌ | ❌ | ✅ |
@@ -2087,7 +2106,7 @@ than re-implementing the rules — duplicated rules drift apart.
 exists for, the decisions taken and what each one cost, what was measured,
 and what it deliberately does not do. These were a continuation of
 [§6](#6-roles-and-permissions---rbac---কে-কী-করতে-পারবে) while there were
-only one or two of them; they are a section of their own now because ten
+only one or two of them; they are a section of their own now because eleven
 feature chapters are not a footnote to a chapter about roles — somebody
 looking for how filing export works would never think to look under "Roles
 and Permissions".
@@ -2097,16 +2116,17 @@ read in that order rather than independently.
 
 | # | Feature | What it answers | বাংলা |
 |---|---|---|---|
-| 23.1 | [User administration](#71-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) | Who may use the system at all | ব্যবহারকারী ব্যবস্থাপনা |
-| 23.2 | [Rule administration](#72-rule-administration---রুল-ব্যবস্থাপনা) | Changing a threshold without a deployment | রুল ব্যবস্থাপনা |
-| 23.3 | [Sanctions and watchlist screening](#73-sanctions-and-watchlist-screening---নিষেধাজ্ঞা-তালিকায়-নাম-মেলানো) | Is this name on a list? | নিষেধাজ্ঞা তালিকায় নাম মেলানো |
-| 23.4 | [Filing export](#74-filing-export---ctr-ও-str-নথি-তৈরি) | Producing the document a regulator receives | CTR ও STR নথি তৈরি |
-| 23.5 | [Observability](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম) | How would you know it stopped working? | মেট্রিক, ড্যাশবোর্ড ও alert নিয়ম |
-| 23.6 | [Counterparty network detection](#76-counterparty-network-detection---লেনদেনের-জাল-থেকে-ধরা) | Layering spread across accounts | লেনদেনের জাল থেকে ধরা |
-| 23.7 | [Threshold tuning](#77-threshold-tuning-from-analyst-dispositions---বিশ্লেষকের-সিদ্ধান্ত-থেকে-সীমা-শেখা) | Learning from the analysts' own verdicts | বিশ্লেষকের সিদ্ধান্ত থেকে সীমা শেখা |
-| 23.8 | [Notification delivery](#78-notification-delivery---সিদ্ধান্ত-মানুষের-কাছে-পৌঁছানো) | Getting a decision to the person responsible | সিদ্ধান্ত মানুষের কাছে পৌঁছানো |
-| 23.9 | [The case file](#79-the-case-file---সিদ্ধান্তের-আশেপাশের-নথি) | The work around a decision | সিদ্ধান্তের আশেপাশের নথি |
-| 23.10 | [Regulator acknowledgement](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) | What happened after it was sent | পাঠানোর পরে কী হলো |
+| 7.1 | [User administration](#71-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) | Who may use the system at all | ব্যবহারকারী ব্যবস্থাপনা |
+| 7.2 | [Rule administration](#72-rule-administration---রুল-ব্যবস্থাপনা) | Changing a threshold without a deployment | রুল ব্যবস্থাপনা |
+| 7.3 | [Sanctions and watchlist screening](#73-sanctions-and-watchlist-screening---নিষেধাজ্ঞা-তালিকায়-নাম-মেলানো) | Is this name on a list? | নিষেধাজ্ঞা তালিকায় নাম মেলানো |
+| 7.4 | [Filing export](#74-filing-export---ctr-ও-str-নথি-তৈরি) | Producing the document a regulator receives | CTR ও STR নথি তৈরি |
+| 7.5 | [Observability](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম) | How would you know it stopped working? | মেট্রিক, ড্যাশবোর্ড ও alert নিয়ম |
+| 7.6 | [Counterparty network detection](#76-counterparty-network-detection---লেনদেনের-জাল-থেকে-ধরা) | Layering spread across accounts | লেনদেনের জাল থেকে ধরা |
+| 7.7 | [Threshold tuning](#77-threshold-tuning-from-analyst-dispositions---বিশ্লেষকের-সিদ্ধান্ত-থেকে-সীমা-শেখা) | Learning from the analysts' own verdicts | বিশ্লেষকের সিদ্ধান্ত থেকে সীমা শেখা |
+| 7.8 | [Notification delivery](#78-notification-delivery---সিদ্ধান্ত-মানুষের-কাছে-পৌঁছানো) | Getting a decision to the person responsible | সিদ্ধান্ত মানুষের কাছে পৌঁছানো |
+| 7.9 | [The case file](#79-the-case-file---সিদ্ধান্তের-আশেপাশের-নথি) | The work around a decision | সিদ্ধান্তের আশেপাশের নথি |
+| 7.10 | [Regulator acknowledgement](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) | What happened after it was sent | পাঠানোর পরে কী হলো |
+| 7.11 | [Audit head anchoring](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই) | Proving the audit chain was not rewritten from inside the database | audit শিকলের মাথায় সই |
 
 ## 7.1 User administration - ব্যবহারকারী ব্যবস্থাপনা
 
@@ -2302,7 +2322,7 @@ logic itself — stays in Python.
 | **R002** Structuring | `structuring_window_hours`, `structuring_min_count`, `structuring_band_pct` (ratio), `structuring_score` | 1 – 720 h · 2 – 100 · 0.01 – 0.99 · 0 – 100 |
 | **R003** High-risk jurisdiction | `high_risk_countries` (ISO 3166-1 alpha-2 list), `high_risk_score` | list · 0 – 100 |
 | **R004** Rapid movement | `rapid_movement_min_credit`, `rapid_movement_outflow_ratio`, `rapid_movement_window_hours`, `rapid_movement_score` | 1,000 – 1e9 · 0.10 – 1.00 · 1 – 168 h · 0 – 100 |
-| **R005** Velocity spike | `velocity_max_txn_per_day`, `velocity_score` | 1 – 10,000 · 0 – 100 |
+| **R005** Velocity spike | `velocity_max_txn_per_day`, `velocity_score`, `velocity_baseline_window_days`, `velocity_baseline_min_days`, `velocity_baseline_multiplier` | 1 – 10,000 · 0 – 100 · 7 – 365 days · 3 – 90 days · 1.0 – 50.0× |
 | **R006** Round amounts | `round_amount_min`, `round_amount_multiple`, `round_amount_min_count`, `round_amount_score` | 1,000 – 1e9 · 100 – 1e9 · 2 – 100 · 0 – 100 |
 | **R007** Income mismatch | `income_mismatch_multiplier`, `income_mismatch_score` | 2 – 1,000 × · 0 – 100 |
 | **R008** PEP exposure | `pep_activity_floor` (money), `pep_window_hours`, `pep_score` | 1,000 – 1e9 · 1 – 8,760 h · 0 – 100 |
@@ -3005,7 +3025,7 @@ the dashboard is provisioned from a file rather than clicked together.
 
 ### The exposition, and the discipline behind the names - নামকরণের নিয়ম
 
-38 metric families, each named `aml_<subject>_<unit>`, durations in seconds
+40 metric families, each named `aml_<subject>_<unit>`, durations in seconds
 rather than milliseconds, and `_total` left to the client library to append.
 
 | Convention / নিয়ম | Why / কেন |
@@ -3031,6 +3051,7 @@ rather than milliseconds, and `_total` left to the client library to append.
 | Notifications | 3 | Destinations enabled, outbox entries waiting, deliveries given up on |
 | Case file | 3 | Document bytes held in the database, notes written by kind, documents added, read and withdrawn |
 | Acknowledgement | 2 | Submitted filings awaiting a regulator response by state, and how long the oldest has waited |
+| Storage | 2 | Months of partition runway remaining, and rows that landed outside the partition calendar |
 | Self-monitoring | 4 | Build identity, gauge refresh outcome and duration, login failures by reason |
 
 **বাংলা:** `aml_build_info`-তে version, environment আর rule-set fingerprint-এর
@@ -3045,14 +3066,14 @@ filing অনুমোদনের অপেক্ষায়" জানতে 
 **scrape-এর সময়ে** — অর্থাৎ বাইরের একটা যন্ত্র ঠিক করে দেয় কখন আপনার ডেটাবেসে
 query চলবে। চারটা সিদ্ধান্ত এই ঝুঁকিটা সামলায়।
 
-**English:** Counters are cheap: they move when the thing happens. The eighteen
+**English:** Counters are cheap: they move when the thing happens. The twenty
 queue numbers are not — they are aggregates over the database, collected
 while a scrape waits, which means an external process decides when your
 database is queried. Four decisions contain that:
 
 | Decision / সিদ্ধান্ত | Why / কেন |
 |---|---|
-| A TTL cache, default 15s (`METRICS_GAUGE_TTL_SECONDS`) | A scraper polling every second would otherwise run eighteen aggregates every second. Monitoring must not become load |
+| A TTL cache, default 15s (`METRICS_GAUGE_TTL_SECONDS`) | A scraper polling every second would otherwise run twenty aggregates every second. Monitoring must not become load |
 | One `asyncio.Lock` around the refresh | Two scrapers arriving together would otherwise both miss the cache and both query |
 | `asyncio.timeout(METRICS_COLLECT_TIMEOUT_SECONDS)` | A scrape that hangs takes the alerting down with it, precisely when something is already wrong |
 | On failure, **keep the previous values** and count the failure | Zeroing the gauges would fire every "queue is empty" alert at once and clear every real one. Instead `aml_gauge_refresh_total{outcome="failure"}` increments, the error is logged, and a dashboard panel plus the `MetricsGaugesStale` rule say the queue panels are frozen — because a frozen queue depth reads exactly like a quiet day |
@@ -3097,12 +3118,13 @@ remains is still operational intelligence about a financial institution, so:
 |---|---|
 | Every metric name, label and bucket set, as constants | [constants.py](backend/src/observability/constants.py) |
 | The instrument set, the recording functions, gauge application | [metrics.py](backend/src/observability/metrics.py) |
-| The eighteen queue aggregates | [repository.py](backend/src/observability/repository.py) |
+| The twenty queue aggregates | [repository.py](backend/src/observability/repository.py) |
+| The partition calendar the storage gauges read | [partitions.py](backend/src/screening/partitions.py) |
 | TTL cache, lock, timeout, keep-previous-on-failure | [service.py](backend/src/observability/service.py) |
 | `GET /metrics`, token check, 404 when disabled | [router.py](backend/src/observability/router.py) |
 | `MetricsMiddleware` and the route-template label | [middleware.py](backend/src/middleware.py) |
-| Scrape config and 20 alert rules | [infra/prometheus/](infra/prometheus/) |
-| Datasource, dashboard provider, 34 panels in 4 rows | [infra/grafana/](infra/grafana/) |
+| Scrape config and 22 alert rules | [infra/prometheus/](infra/prometheus/) |
+| Datasource, dashboard provider, 36 panels in 4 rows | [infra/grafana/](infra/grafana/) |
 | The two containers | [docker-compose.yml](docker-compose.yml) |
 
 Instrumentation sits at the point the thing happens, not in a wrapper:
@@ -3117,7 +3139,7 @@ claims to describe.
 | Check / যাচাই | Result / ফল |
 |---|---|
 | Both scrape targets, live | `aml-api` **up**, `prometheus` **up** |
-| Rule files, `promtool check rules` | **SUCCESS: 20 rules found** |
+| Rule files, `promtool check rules` | **SUCCESS: 22 rules found** |
 | Scrape config, `promtool check config` | valid |
 | Gauges against the real database | `aml_alerts{status="open"}` **38**, `{status="in_review"}` **4**; `aml_filings` **1 CTR + 1 STR approved**; `aml_audit_entries` **192**; `aml_watchlists_screening` **1**; oldest approved-unsent filing **37,790 s** |
 | Build identity published | `version="1.0.0"`, `environment="development"`, `rule_set_fingerprint="1f278e46e6bb"` |
@@ -3308,7 +3330,7 @@ tuning_observations = (
 | R001 | `ctr_threshold` | `amount` | at or above |
 | R002 | `structuring_min_count` | `txn_count` | at or above |
 | R004 | `rapid_movement_min_credit`, `rapid_movement_outflow_ratio` | `credit_amount`, `outflow_ratio` | at or above |
-| R005 | `velocity_max_txn_per_day` | `txn_count` | **above** — strictly |
+| R005 | `velocity_max_txn_per_day` | `txn_count` | **above** — strictly, and above the learned limit as well |
 | R006 | `round_amount_min_count` | `count` | at or above |
 | R007 | `income_mismatch_multiplier` | `ratio` | at or above |
 | R008 | `pep_activity_floor` | `cash_moved` | at or above |
@@ -3915,12 +3937,12 @@ rather than aggregating the log for every row.
 | Unit tests on the deadline and the refusals | **37 passed**, including that the same submission yields a five-day and a ten-day deadline under two settings, that `awaiting` is refused as a response, that the submission instant itself is an allowed received date, and that a filing with no stored deadline is never reported late |
 | Integration tests on the three endpoints | **19 passed** against a real PostgreSQL — the deadline written by `POST /submitted`, an analyst reading the thread and being refused the write, the `CHECK` constraint refusing a referenceless outcome inserted by raw SQL, a rejection leaving `status = submitted` while `ack_state` becomes `rejected`, and the daily job run twice producing one notification |
 | Frontend tests | **14 passed** — ten on the panel and modal (no "Record response" before transmission, no `awaiting` among the choices, the two refusals the database also enforces, both letters kept after a query follows an acceptance) and four on the chase list |
-| Full backend suite | **968 passed**, coverage **89.53%** (gate 80%) |
+| Full backend suite | **1,114 passed**, coverage **89.47%** (gate 80%) |
 | Full frontend suite | **154 passed** |
 | Schema, live | `filings` 20 columns; `filing_acknowledgements` 8 columns / 6 constraints / 3 indexes |
 | Migration round trip | `0016 → 0015 → head` clean on PostgreSQL 16 |
 | Live HTTP probe | Transmission wrote `awaiting` and a deadline five days out; analyst write **403**; `awaiting` **422**; missing reference **422**; future date **422**; pre-submission date **422**; short query **422**; a query **201** then an acknowledgement **201**, leaving `ack_state=acknowledged`, `is_outstanding=false` and the reference promoted onto the filing |
-| Metrics and rules | `aml_filings_by_acknowledgement_state` and `aml_oldest_unacknowledged_filing_age_seconds` on `/metrics`, **38 families** total; `promtool check rules` **SUCCESS: 20 rules found**; **34 panels** provisioned, three of them new |
+| Metrics and rules | `aml_filings_by_acknowledgement_state` and `aml_oldest_unacknowledged_filing_age_seconds` on `/metrics`, **40 families** total; `promtool check rules` **SUCCESS: 22 rules found**; **36 panels** provisioned, three of them new |
 | Audit | Two `filing_acknowledgement_recorded` entries, each carrying the state and `logged_after_days` |
 
 ### What this does not do - যা এই ব্যবস্থা করে না
@@ -3931,6 +3953,140 @@ rather than aggregating the log for every row.
 | No automatic re-filing<br>**স্বয়ংক্রিয় পুনঃফাইলিং নেই** | A rejection ends the thread and a replacement is drafted on the same alert through the ordinary maker-checker path. Copying the refused narrative into a new filing automatically would reproduce whatever the regulator refused |
 | The SLA is one number for every filing type<br>**সব ধরনের জন্য একটাই সময়সীমা** | CTR and STR may well carry different windows in a real jurisdiction. The column stores an instant rather than a rule, so per-type windows are a change to one function and no change at all to the data |
 | No escalation ladder<br>**ধাপে ধাপে উঁচুতে ওঠার ব্যবস্থা নেই** | An overdue filing notifies the same destinations on day six and on day sixty. Routing by age needs per-user routing, which the notification chapter already names as its own open gap |
+
+## 7.11 Audit head anchoring - audit শিকলের মাথায় সই
+
+**বাংলা:** audit log আগে থেকেই শুধু-যোগ-হয় আর hash-শিকলে বাঁধা। কিন্তু একটা
+দুর্বলতা থেকে যেত: যার ডেটাবেসে superuser অধিকার আছে, সে একটা সারি বদলে তারপর
+পরের সব সারির hash আবার হিসাব করে ফেলতে পারত — ভেতর থেকে দেখলে শিকলটা তখনো
+নিখুঁত। সমাধান হলো শিকলের মাথাটা **ডেটাবেসের বাইরে রাখা একটা চাবি দিয়ে সই করা**।
+ডেটাবেস ওই চাবিটা কখনো দেখে না, তাই নতুন করে hash হিসাব করলেও সইটা আর মিলবে না।
+
+**English:** The audit log was already append-only and hash-chained, which
+catches an edit — but only from inside. A database superuser could rewrite a
+row and recompute every hash after it, and the chain would verify perfectly
+against itself. Anchoring closes that: a scheduled job signs the chain head
+with a key the database has never held, so recomputing the tail now
+contradicts a signature it cannot reproduce.
+
+### What a checkpoint says, and what it deliberately does not - একটা checkpoint কী বলে
+
+A checkpoint is the smallest statement that is useful: **at this instant, in
+this environment, the chain's head was sequence N with hash H, and somebody
+holding this key said so.** It carries no entry contents, because a signature
+over the head already covers every entry before it — that is what a hash chain
+is for — and copying entries into it would create a second place where the
+record lives.
+
+| Signed field | Why it is in the signature |
+|---|---|
+| `sequence` | Without it a signature over a hash alone could be replayed against a different point in the chain |
+| `chain_head_hash` | The claim itself |
+| `signed_at` | A checkpoint without a time cannot bound *when* the chain was intact |
+| `environment` | A checkpoint from a staging database must not verify against production. Cross-environment replay is the cheapest attack on a scheme like this, and it costs one field to close |
+
+The payload is serialised with the same `canonical_json` the evidence hash
+uses — sorted keys, no spaces, floats refused — so the bytes that were signed
+can be rebuilt byte for byte years later by anybody reading the field list.
+
+**বাংলা:** সইয়ের ভেতরে চারটা জিনিস — ক্রম, মাথার hash, সময় আর পরিবেশ। পরিবেশটা
+থাকে বলেই staging-এর একটা checkpoint production-এর বিরুদ্ধে মেলে না।
+
+### Three facts, never one boolean - তিনটা তথ্য, একটা হ্যাঁ-না নয়
+
+Verification reports three independent answers, and collapsing them would hide
+which one failed:
+
+| Fact | What a failure means |
+|---|---|
+| `signature_valid` | The stored row was altered, or it was never signed by the key it names |
+| `key_is_trusted` | The signature is sound but the fingerprint is not the one configuration pins — a second, unknown key has been used |
+| `chain_matches` | The signature and the key are fine, **and the chain no longer agrees with the head that was signed** — this is the tamper case |
+
+A rewritten audit row produces exactly `signature_valid = true`,
+`key_is_trusted = true`, `chain_matches = false`, and an integration test
+asserts that combination by disabling the append-only trigger, rewriting a
+row, re-enabling it and verifying. One boolean would have said only "not
+sound".
+
+**বাংলা:** তিনটা উত্তর আলাদা রাখা হয়েছে, কারণ "মেলেনি" বললে কোনটা মেলেনি সেটা
+জানা যায় না — আর তদন্তে ওই পার্থক্যটাই গুরুত্বপূর্ণ।
+
+### The decisions behind it - কেন এইভাবে
+
+| Decision / সিদ্ধান্ত | Why / কেন |
+|---|---|
+| **Ed25519**, not RSA or HMAC | A shared secret (HMAC) would let whoever can verify also forge; signing needs a key that verification does not. Ed25519 keys and signatures are small, the implementation has no parameter choices to get wrong, and the signature is a fixed 64 bytes |
+| The key is a **path**, never the key itself in an environment variable | An environment variable appears in process listings, crash dumps, container inspect output and every debug page that prints the environment. A path leaks the location, which is already assumed |
+| The public key is stored on the row **and** pinned in configuration | On the row, so an exported checkpoint verifies with no access to this system. In configuration, so a signature made with some *other* key is reported as untrusted rather than quietly accepted |
+| `head_sequence` is deliberately **not** a foreign key | A checkpoint must keep describing a row that has been deleted. A foreign key would either block the delete or cascade the evidence away — and the whole point is that a deletion shows up as a gap |
+| Checkpoints are append-only in their own right | Their own `forbid_checkpoint_mutation()` trigger plus `REVOKE UPDATE, DELETE, TRUNCATE`. A checkpoint table that could be edited would be a longer way of trusting the database again |
+| **No outbound call** to a notary or a blockchain | It would make the audit trail depend on a third party being reachable, and send a hash of this deployment's activity outside it. The exportable file is the part of third-party anchoring that is actually useful: copies live elsewhere, verified by anybody, with nothing leaving on a schedule |
+| Not run at worker startup | A worker restarting six times in an afternoon would write six checkpoints pinning almost the same head — a longer table, and not a shorter unanchored window |
+
+### The window nothing covers - যে সময়টুকু ঢাকা পড়ে না
+
+A checkpoint says the chain was intact *at that instant*. It says nothing
+about the entries written since, so the status endpoint reports
+`entries_since_latest` — the unanchored window — and the console shows it as a
+number rather than leaving it to be inferred from two timestamps. Signing more
+often shortens the window; it never removes it.
+
+**বাংলা:** শেষ checkpoint-এর পরে যত সারি লেখা হয়েছে, সেটুকু এখনো সই করা নয়।
+সংখ্যাটা কনসোলেই দেখানো হয়, যাতে কেউ অনুমান না করে।
+
+### The endpoints - এন্ডপয়েন্টগুলো
+
+| Method and path | Role | What it does |
+|---|---|---|
+| `GET /api/v1/audit/checkpoints/status` | supervisor | Whether signing is configured, the latest checkpoint, and `entries_since_latest` |
+| `GET /api/v1/audit/checkpoints` | supervisor | The checkpoints, newest first |
+| `POST /api/v1/audit/checkpoints` | **admin** | Sign the current head now. 500 naming `AUDIT_CHECKPOINT_KEY_PATH` when no key is configured, rather than a silent no-op |
+| `POST /api/v1/audit/checkpoints/verify` | compliance officer | The three facts, per checkpoint |
+| `GET /api/v1/audit/checkpoints/export` | compliance officer | A self-contained JSON download — public keys, the signed field list and the canonicalisation rule. The download is itself audited as `DATA_EXPORTED` |
+
+### The screen - পর্দা
+
+The audit page gained a **Head anchoring** card above the entries: the
+anchored sequence, when it was signed, the unanchored window, the trusted
+fingerprint, and a table whose verdict column renders the three tags
+separately. An unexpected fingerprint is flagged in place. The empty state
+distinguishes "signing is not configured" from "configured, nothing signed
+yet" — two situations that need different actions from whoever is reading.
+
+### Where the code lives - কোডটা কোথায়
+
+| Piece | File |
+|---|---|
+| Key loading, the signed payload, sign and verify | [checkpoints.py](backend/src/audit/checkpoints.py) |
+| Create, list, verify-all, export, and the three-fact verdict | [checkpoint_service.py](backend/src/audit/checkpoint_service.py) |
+| The append-only table | [models.py](backend/src/audit/models.py), migration [0018](backend/alembic/versions/0018_audit_checkpoints.py) |
+| The five endpoints | [router.py](backend/src/audit/router.py) |
+| The daily job, 03:30, not at startup | [background_worker.py](backend/src/execution/background_worker.py) |
+| Key generation, 0600, refuses to overwrite | [audit_checkpoint_key.py](backend/scripts/audit_checkpoint_key.py) — `make audit-checkpoint-key` |
+| Offline verification from the chain and the checkpoints | [verify_audit.py](backend/scripts/verify_audit.py) — `make verify-audit` |
+| The console card | [CheckpointPanel.tsx](frontend/src/features/audit/components/CheckpointPanel.tsx) |
+
+### What was measured - যা মাপা হয়েছে
+
+| Check / যাচাই | Result / ফল |
+|---|---|
+| Signed bytes | Asserted byte for byte against `canonical_json`, every field covered |
+| Cross-environment and cross-key replay | Both rejected |
+| A rewritten chain row | `signature_valid` true, `key_is_trusted` true, `chain_matches` **false** |
+| An altered checkpoint row | Fails its own signature |
+| Append-only | `UPDATE` and `DELETE` both refused by trigger |
+| Signing with no key | Refused with the variable named, not silently skipped |
+| Offline verification | An exported file verifies with no access to this system |
+| Tests | **20** unit, **12** API, **8** persistence, **8** frontend |
+
+### What this does not do - যা এই ব্যবস্থা করে না
+
+| Not done / যা নেই | Why / কেন |
+|---|---|
+| Filesystem access still yields the key<br>**হোস্টে ঢুকতে পারলে চাবিও পাওয়া যায়** | Stated rather than hidden. A hardware module or a KMS is the next step, and both are deployment decisions rather than code this project can demonstrate honestly |
+| Nothing is said about the interval between checkpoints<br>**দুই checkpoint-এর মাঝের সময়টুকু** | A checkpoint bounds the chain at an instant. Signing more often shortens the unanchored window; it never closes it |
+| No third-party notary<br>**বাইরের notary নেই** | Deliberate — see the decisions table. The export is what makes an independent copy possible without an outbound call |
 
 # Part III - The evidence - প্রমাণ ও মূল্যায়ন
 
@@ -4465,7 +4621,7 @@ gaps in it is marketing rather than engineering.
 | Would it survive a senior review?<br>**সিনিয়র রিভিউ টিকবে কি** | Yes on architecture and testing. Expect challenge on operational maturity<br>**বাংলা:** আর্কিটেকচার আর টেস্টিংয়ে হ্যাঁ। অপারেশনাল পরিপক্বতা নিয়ে প্রশ্ন আসবে | Medium |
 
 **The single best thing about it / সবচেয়ে ভালো দিক:** the tests,
-benchmarks, query plans and live API sweeps found **45 real defects** during
+benchmarks, query plans and live API sweeps found **47 real defects** during
 the build, several of which would each have been a genuine production fault —
 one of them a control that silently rejected **71% of correct filings**, and
 another a metric whose name contradicted the series it published. That is
@@ -4508,12 +4664,13 @@ knows better.
 | `make up` works | Done | Three blocking bugs fixed and verified<br>**বাংলা:** তিনটা আটকে-দেওয়া বাগ সারানো ও যাচাই করা |
 | At least 5 local models benchmarked | Done | **13 models**, `.env`-driven, results in [§8.3](#83-results---ফলাফল) |
 | Benchmarking configurable from `.env` | Done | `BENCHMARK_MODELS` and five companion variables<br>**বাংলা:** `BENCHMARK_MODELS` আর তার পাঁচটা সঙ্গী ভ্যারিয়েবল |
-| A written self-assessment | Done | This chapter, §9.1 to §9.12 |
+| A written self-assessment | Done | This chapter, §9.1 to §9.13 |
 | Build §4.10 Tier 1 items 1–4 and Tier 2 items 5–9, full stack, every parameter administrable from the frontend | Done | All nine built, each with backend, migration, frontend, tests, metrics, alert rules and a chapter in [§7](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত)<br>**বাংলা:** নয়টাই বানানো — প্রতিটার backend, migration, frontend, টেস্ট, metric, alert নিয়ম আর §7-এ একটা করে অধ্যায় |
 | A full-project analysis: what exists, what does not, what to improve, what must not be built, and the interview questions each feature invites | Done | [§10](#10-full-project-analysis---পুরো-প্রজেক্টের-বিশ্লেষণ), and the feature chapters were moved out of the RBAC section into §7 so they can be found<br>**বাংলা:** §10; আর ফিচার-অধ্যায়গুলো RBAC-এর ভেতর থেকে সরিয়ে §7-এ আনা হয়েছে, যাতে খুঁজে পাওয়া যায় |
-| An accurate ERD of the system as it stands | Done | §4.5 rewritten from the live schema: 27 domain tables in five clustered diagrams, plus the delete policy behind all 43 foreign keys<br>**বাংলা:** চলমান ডেটাবেস থেকেই নতুন করে লেখা — ২৭টা টেবিল, পাঁচটা দলে, আর ৪৩টা foreign key-এর মোছার নিয়ম |
+| An accurate ERD of the system as it stands | Done | §4.5 rewritten from the live schema: 28 domain tables in five clustered diagrams, plus the delete policy behind all 43 foreign keys<br>**বাংলা:** চলমান ডেটাবেস থেকেই নতুন করে লেখা — ২৮টা টেবিল, পাঁচটা দলে, আর ৪৩টা foreign key-এর মোছার নিয়ম |
 | The impact of the system, stated per role | Done | §4.12, with the measured numbers where they exist and an explicit list of what it does **not** change<br>**বাংলা:** §4.১২ — যেখানে মাপা আছে সেখানে সংখ্যা, আর যা বদলায় **না** তার স্পষ্ট তালিকা |
 | A code walk a novice can follow in one reading | Done | §4.13: one structured deposit, thirteen stops, one file per stop, in the order the data moves<br>**বাংলা:** §4.১৩ — একটা লেনদেন, তেরোটা ধাপ, প্রতি ধাপে একটা ফাইল |
+| Close the gaps named in §9.5, full stack, every parameter administrable | Done | Seven of the nine open gaps closed in one pass — prompt tests (2), a migration that evolves the partitioned table (3), the three missing frontend screens (4), R005's learned baseline (5), a source-keyed login throttle (6), signed audit checkpoints (8) and the partition calendar job (11). Gap 9 is deferred with the reason stated, gap 10 is a documented cost rather than a defect<br>**বাংলা:** নয়টার মধ্যে সাতটা এক দফাতেই বন্ধ। ৯ নম্বর ইচ্ছে করে পরে, ১০ নম্বর ত্রুটি নয় — মেনে নেওয়া একটা দাম |
 
 Two things were **added** that nobody asked for, and they should be judged on
 their own merit rather than counted as requirements met: the hash-chained
@@ -4532,14 +4689,14 @@ is given so a reader can reproduce it rather than trust it.
 
 | Check | Result | Command |
 |---|---|---|
-| Backend tests | **968 passing**, 89.53% coverage (gate 80%) | `cd backend && pytest` |
-| Frontend tests | **154 passing** | `cd frontend && npm test -- --run` |
+| Backend tests | **1,114 passing**, 89.47% coverage (gate 80%) | `cd backend && pytest` |
+| Frontend tests | **193 passing** | `cd frontend && npm test -- --run` |
 | Every endpoint the UI calls, against the running stack | **57 checks, all four roles** | `make up && make seed`, then each request replayed with the frontend's own method, path, parameters and body<br>**বাংলা:** স্ট্যাক চালু করে frontend-এর হুবহু অনুরোধগুলো চারটা পদ দিয়ে |
 | Backend lint | `ruff check` clean, 105 files formatted | `cd backend && ruff check .`<br>**বাংলা:** `ruff check` পরিষ্কার, ১০৫টা ফাইল ফরম্যাট করা |
 | Frontend lint | `eslint --max-warnings 0` clean | `cd frontend && npm run lint`<br>**বাংলা:** একটাও সতর্কবার্তা ছাড়া পরিষ্কার |
 | Frontend types | `tsc -b` clean under `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` | `npm run typecheck`<br>**বাংলা:** তিনটা কড়া flag চালু রেখেও টাইপ-পরীক্ষা পরিষ্কার |
 | Frontend build | 3.1 s, route-level code splitting | `npm run build`<br>**বাংলা:** ৩.১ সেকেন্ড, route ধরে ধরে কোড ভাগ করা |
-| Migrations | up, down, up clean on real PostgreSQL 16, all sixteen revisions | `alembic upgrade head`<br>**বাংলা:** আসল PostgreSQL 16-এ উপরে-নিচে-উপরে, ষোলোটা revision-ই |
+| Migrations | up, down, up clean on real PostgreSQL 16, all eighteen revisions | `alembic upgrade head`<br>**বাংলা:** আসল PostgreSQL 16-এ উপরে-নিচে-উপরে, আঠারোটা revision-ই |
 | Partitioning | 43 monthly partitions plus a default, bounds at UTC midnight | `make psql`<br>**বাংলা:** ৪৩টা মাসিক পার্টিশন আর একটা default, সীমানা UTC মধ্যরাতে |
 | Seed idempotency | Second run reports `alerts_new=0` | `make seed` twice<br>**বাংলা:** দ্বিতীয়বার চালালে নতুন alert শূন্য — অর্থাৎ দুইবার ঢোকে না |
 | Audit immutability | `UPDATE` and `DELETE` both rejected by trigger | integration tests |
@@ -4552,6 +4709,13 @@ is given so a reader can reproduce it rather than trust it.
 | Guardrail | **0.00%** false reject; 91.70% and 60.94% of fakes caught, 530 cases each | `make bench-deterministic`<br>**বাংলা:** প্রতিটা ক্ষেত্রে ৫৩০টা কেস; সঠিক খসড়া একটাও ভুল করে বাতিল হয়নি |
 | Determinism | 530 alert ids and evidence hashes identical across runs | `make bench-deterministic`<br>**বাংলা:** ৫৩০টা alert id আর প্রমাণের hash বারবার চালিয়েও হুবহু এক |
 | Wheel build | Succeeds, which is the Docker build step | `pip wheel .`<br>**বাংলা:** সফল — Docker build এই ধাপটাই চালায় |
+| Partitioned-table migration | `0017` applied on PostgreSQL **16.16**: `occurred_on` present, the `NOT VALID` → `VALIDATE` constraint in place, the trigger on the parent, and `ix_transactions_account_day` reporting `indisvalid = true` | `alembic upgrade head` on a throwaway database, then `\d aml_core.transactions`<br>**বাংলা:** চালু partitioned টেবিলে কলাম, constraint, trigger আর index — সবই আসল ডেটাবেসে প্রয়োগ করে দেখা |
+| Alert rules | **SUCCESS: 22 rules found** across 6 groups | `promtool check rules infra/prometheus/alerts.yml`<br>**বাংলা:** ৬টা দলে ২২টা নিয়ম |
+| Dashboard panels | **36 panels** in 4 rows, provisioned from the repository | the dashboard JSON, counted excluding row headers<br>**বাংলা:** ৪টা সারিতে ৩৬টা প্যানেল |
+| Audit checkpoint signing | A rewritten chain row is caught with `signature_valid` and `key_is_trusted` true and `chain_matches` **false** — the three facts stay separate | integration tests that disable the append-only trigger, rewrite a row, re-enable it, then verify<br>**বাংলা:** সই ঠিক, চাবি বিশ্বাসযোগ্য, কিন্তু chain মেলেনি — তিনটা তথ্য আলাদা করেই বলা হয় |
+| Offline checkpoint verification | An exported file verifies with no access to this system or its database | `GET /audit/checkpoints/export`, then verification from the file alone<br>**বাংলা:** রপ্তানি করা ফাইলটা সিস্টেম ছাড়াই যাচাই হয় |
+| Login source throttle | A sweep of distinct identities from one address locks **no account**, the address is refused even with a correct password, and a second address still gets in | integration tests<br>**বাংলা:** এক ঠিকানা থেকে অনেক পরিচয়ে চেষ্টা — কোনো অ্যাকাউন্ট লক হয় না, ঠিকানাটাই আটকায় |
+| Velocity baseline | 30 days × 40 transactions ingested, today's 40 raises **no** R005 hit; the snapshot reports `basis=baseline`, median 40 over 31 active days, read from stored history | integration tests<br>**বাংলা:** ইতিহাস থেকে শেখা সীমা — ৪০টা লেনদেনের দিন আর alert তোলে না |
 
 **What is NOT verified / যা যাচাই করা হয়নি:** `docker compose up` end to end.
 See [§9.9](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি).
@@ -4581,17 +4745,17 @@ form of dishonesty.
 
 | # | Gap | Severity | What it means, and what is already in place |
 |---|---|---|---|
-| 1 | **No observability beyond logs — resolved**<br>**লগ ছাড়া কিছু ছিল না — সমাধান হয়েছে** | resolved | Structured logs with request correlation existed; Prometheus metrics, dashboards and health alerting did not. Asked "how would you know in production that it was mis-screening?", the honest answer was "read the logs", which is not an answer.<br>**Resolved:** 38 metric families on `GET /metrics`, a provisioned Grafana dashboard of 34 panels and 20 alert rules, including the three questions a log cannot answer — has screening stopped, is any list in force, is an approved filing sitting unsent — [§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম). **Still open:** no OpenTelemetry traces, so a request crossing into the worker queue is still followed by correlation id rather than by span<br>**বাংলা:** এখন মেট্রিক, ড্যাশবোর্ড আর alert নিয়ম আছে; trace এখনো নেই |
-| 2 | **The LLM layer is thinly tested**<br>**LLM স্তরে টেস্ট পাতলা** | medium | Adapters, retries and JSON extraction are well covered with a mock transport. The **prompt** is not: no test asserts that the evidence block renders correctly for each rule type, and no automated check runs against a live model. The model sweep is a manual, offline run<br>**বাংলা:** adapter আর retry ভালোভাবে টেস্ট করা; **prompt** করা নয় |
-| 3 | **Migration discipline is partly proven**<br>**migration-এর অভিজ্ঞতা আংশিক দেখানো হয়েছে** | medium | There are sixteen revisions now — enums, audit labels, backfills, partial indexes and two notification enum values added in place, each with a clean up-down-up round trip — but none evolves a **partitioned** table, backfills data, or performs a zero-downtime rename. In a banking context that discipline on live data is much of the job<br>**বাংলা:** দুটো revision আছে, কিন্তু partitioned টেবিল বদলানো বা backfill — কোনোটাই দেখানো হয়নি |
-| 4 | **Frontend tests cover the risky screens, not every screen**<br>**frontend টেস্ট আছে, তবে সব পর্দায় নয়** | medium | 154 frontend tests: the money utilities, the role guard, the user-administration flows and password rotation — the last two against MSW, so the request the UI really builds is what is asserted. Still untested: the alert queue's rendering, the disposition form, and the screening paste box beyond its validator. Where a mistake would be expensive there are tests; where it would merely look wrong, there are not yet<br>**বাংলা:** ৪১টা টেস্ট — টাকার হিসাব, RoleGuard, ব্যবহারকারী ব্যবস্থাপনা আর পাসওয়ার্ড বদল (শেষ দুটো MSW দিয়ে, অর্থাৎ UI সত্যিই যে অনুরোধ বানায় সেটাই যাচাই হয়)। এখনো নেই: alert queue রেন্ডার, disposition ফর্ম, আর screening পর্দার বাকিটা |
-| 5 | **The velocity rule uses an absolute limit**<br>**R005-এ ব্যক্তিগত বেসলাইন নেই** | medium | R005 fires above a configured transactions-per-day count with no per-customer baseline, so a corporate account legitimately transacting 40 times a day trips it daily. The code says this plainly and the roadmap names baselining. Deliberately accepted rather than half-built<br>**বাংলা:** ইচ্ছাকৃতভাবে অসম্পূর্ণ রাখা হয়েছে, আধাআধি বানানো হয়নি |
-| 6 | **No IP-level rate limit on login**<br>**login-এ IP-ভিত্তিক সীমা নেই** | medium-low | There is an identity-keyed login throttle (Redis plus a persisted counter), but no IP-level limit on `POST /auth/login`. A distributed attacker enumerating many identities is throttled per identity, not in aggregate<br>**বাংলা:** পরিচয়-ভিত্তিক throttle আছে, মোট হিসেবে নেই |
+| 1 | **No observability beyond logs — resolved**<br>**লগ ছাড়া কিছু ছিল না — সমাধান হয়েছে** | resolved | Structured logs with request correlation existed; Prometheus metrics, dashboards and health alerting did not. Asked "how would you know in production that it was mis-screening?", the honest answer was "read the logs", which is not an answer.<br>**Resolved:** 40 metric families on `GET /metrics`, a provisioned Grafana dashboard of 36 panels and 22 alert rules, including the three questions a log cannot answer — has screening stopped, is any list in force, is an approved filing sitting unsent — [§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম). **Still open:** no OpenTelemetry traces, so a request crossing into the worker queue is still followed by correlation id rather than by span<br>**বাংলা:** এখন মেট্রিক, ড্যাশবোর্ড আর alert নিয়ম আছে; trace এখনো নেই |
+| 2 | **The LLM layer was thinly tested — resolved**<br>**LLM স্তরে টেস্ট পাতলা ছিল — সমাধান হয়েছে** | resolved | Adapters, retries and JSON extraction were well covered with a mock transport. The **prompt** was not: no test asserted that the evidence block renders correctly for each rule type, so a change to a rule's evidence contract could silently stop reaching the model.<br>**Resolved:** 64 prompt-layer tests in [backend/tests/unit/test_narrative_prompt.py](backend/tests/unit/test_narrative_prompt.py), built on one hand-written evidence payload per rule R001–R011 — hand-written on purpose, so a change to the contract is a deliberate edit to this file and not a silently-passing test — with a guard test asserting that the payload set equals `rule_ids()`, which fails the day a twelfth rule ships without one. They assert that every figure reaches the prompt verbatim through `canonical_json`, that no float repr leaks into it, that the system prompt keeps the "the verdict is **ALREADY** decided" framing, the figure prohibition and the non-accusatory language, that jurisdiction, regulator and currency come from configuration (re-rendered for Kenya/FRC/KES to prove it), and that all four response keys and the fixed (a)/(b)/(c) ordering survive for every rule type. **Still open:** no automated check against a live model — the sweep in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) is still a manual, offline run<br>**বাংলা:** prompt-এর জন্য ৬৪টা টেস্ট যোগ হয়েছে — প্রতিটা রুলের evidence prompt-এ হুবহু পৌঁছায় কি না, এখন তা যাচাই হয়। চালু মডেলের বিরুদ্ধে স্বয়ংক্রিয় টেস্ট এখনো নেই |
+| 3 | **Migration discipline was partly proven — resolved**<br>**migration-এর অভিজ্ঞতা আংশিক ছিল — সমাধান হয়েছে** | resolved | There were sixteen revisions — enums, audit labels, backfills, partial indexes — each with a clean up-down-up round trip, but **none evolved a partitioned table or backfilled data**. In a banking context that discipline on live data is much of the job.<br>**Resolved:** `0017_transaction_occurred_on` adds a derived `occurred_on DATE` to the month-partitioned `transactions` table in five steps, each chosen for what it does **not** lock: (1) a metadata-only `ADD COLUMN` with no default, which does not rewrite the table; (2) a `BEFORE INSERT OR UPDATE OF occurred_at` trigger on the **parent**, created *before* the backfill, so no row written during the backfill is missed; (3) a ctid-batched backfill of 20,000 rows per statement inside `op.get_context().autocommit_block()`, so a long backfill never holds one transaction open against vacuum; (4) `CHECK (occurred_on IS NOT NULL) NOT VALID` followed by `VALIDATE CONSTRAINT`, which takes `SHARE UPDATE EXCLUSIVE` where `SET NOT NULL` would take `ACCESS EXCLUSIVE` and block every writer; (5) `CREATE INDEX … ON ONLY` the parent, then `CREATE INDEX CONCURRENTLY` on each partition and `ALTER INDEX … ATTACH PARTITION`, which is the only way to build an index across a partitioned table without locking out writes — the parent index flips to `indisvalid` once the last partition attaches. Eighteen revisions now, and `upgrade head → downgrade base → upgrade head` is clean on PostgreSQL 16.16. **Still open:** no zero-downtime **rename**; a rename needs a view or a dual-write window, and inventing one with no caller would be a demonstration rather than a migration<br>**বাংলা:** `0017` এখন চালু partitioned টেবিলেই কলাম যোগ করে — trigger আগে, তারপর ব্যাচে backfill, তারপর `NOT VALID` CHECK আর প্রতিটা partition-এ `CONCURRENTLY` index। rename এখনো দেখানো হয়নি |
+| 4 | **Frontend tests covered the risky screens, not every screen — resolved**<br>**frontend টেস্ট ছিল, তবে সব পর্দায় নয় — সমাধান হয়েছে** | resolved | 154 tests covered the money utilities, the role guard, the user-administration flows and password rotation — but the three screens an analyst spends the working day in had none: the queue's rendering, the disposition form, and the screening paste box beyond its validator.<br>**Resolved:** 193 frontend tests. [AlertQueuePage.test.tsx](frontend/src/features/alerts/AlertQueuePage.test.tsx) (11) asserts that every filter named in the URL reaches the API as a query parameter and that nothing is narrowed in the browser, that an absent filter is **absent** rather than sent as `false` ("not filtered on" and "only alerts with no STR obligation" are different questions), that `?page=not-a-number` falls back to page 1 instead of sending `offset=NaN` and rendering an empty queue that reads as "nothing is open", that any filter change returns to page 1, and that CTR and STR stay two independent badges. [AlertDetailPage.test.tsx](frontend/src/features/alerts/AlertDetailPage.test.tsx) (9) covers the disposition form: all three fields required with nothing inferred, a rationale under ten characters refused before the request leaves the browser (the database enforces the same floor), the conclusion and the status change sent as **one** request, only the server's `allowed_transitions` offered so the UI never shows an action the API would answer with a 403, and the typed rationale kept when the server refuses — retyping a hundred words of reasoning is how an analyst ends up writing ten. [ScreeningPage.test.tsx](frontend/src/features/screening/ScreeningPage.test.tsx) (7) asserts that a float amount is refused in the browser with the reason rather than by a 422, that the deterministic route is posted to with no `narrate` or `persist` key at all, that both flags default to false and the warning precedes the run, and that a failed run surfaces as an error instead of as "no alerts found"<br>**বাংলা:** ১৯৩টা টেস্ট — queue, disposition ফর্ম আর screening পর্দা, তিনটাই এখন ঢাকা পড়েছে |
+| 5 | **The velocity rule used an absolute limit — resolved**<br>**R005-এ ব্যক্তিগত বেসলাইন ছিল না — সমাধান হয়েছে** | resolved | R005 fired above a configured transactions-per-day count with no per-customer baseline, so a corporate account legitimately transacting 40 times a day tripped it daily.<br>**Resolved:** R005 now carries **two** limits and the day must clear both — the learned one and the absolute floor. [backend/src/screening/baseline.py](backend/src/screening/baseline.py) builds a per-account snapshot of the **median** active-day transaction count over a configurable look-back window (90 days by default), and the applied limit is `max(floor, ceil(median × multiplier))`. The median rather than the mean, because one 300-transaction day in ninety lifts a mean by more than three and a handful of such days would raise the limit until the behaviour being investigated becomes "normal"; a median does not move until half the days move, which is what makes it safe to compute over a window that contains the batch. Only active days count — idle days would collapse every retail baseline to zero — and `median_low` is used so a tie rounds to the **lower**, more sensitive limit. An account with less history than `VELOCITY_BASELINE_MIN_DAYS` falls back to the absolute limit, and the evidence records which basis applied, the median, the active-day count, the window and the multiplier, so an alert can always be read back. The snapshot is read once per run and passed down as an argument, the same discipline as `as_of` and the watchlist snapshot, and a re-posted batch is excluded from its own baseline — counting it twice would raise the median and **loosen** the rule. Covered by 27 unit tests and three integration tests over stored history<br>**বাংলা:** এখন দুটো সীমা — শেখা সীমা (৯০ দিনের সক্রিয় দিনের median × গুণক) আর পরম সীমা; দিনটিকে দুটোই পেরোতে হয়। গড় নয়, median — কারণ একটা বড় দিন গড়কে টেনে তোলে |
+| 6 | **No IP-level rate limit on login — resolved**<br>**login-এ IP-ভিত্তিক সীমা ছিল না — সমাধান হয়েছে** | resolved | There was an identity-keyed login throttle (Redis plus a persisted counter), but no limit on the **source**. One password tried against a thousand accounts trips no identity ceiling at all, which is exactly how password spraying is designed to work.<br>**Resolved:** a second counter, `LoginSourceThrottle`, keyed on the request's source address, sharing one `_AttemptThrottle` base with the identity throttle so the lock, expiry and degrade-on-Redis-failure behaviour exist once. The source check runs **before** the Argon2id verification, so a spray is refused cheaply and — the point of the ordering — does not lock out the accounts it sweeps. Its ceiling is deliberately higher (30 in 15 minutes by default) because an address may be a whole office behind one NAT, and a success deliberately does **not** clear it: one correct guess in a sweep is not evidence that the sweep was legitimate. The limit is stated honestly in the code and here — a distributed botnet with one attempt per address defeats per-address counting, and nothing short of device or behavioural signals changes that<br>**বাংলা:** এখন দুটো গোনা হয় — পরিচয় আর উৎস। উৎসের হিসাব Argon2id যাচাইয়ের **আগে** চলে, তাই spray সস্তায় আটকায় এবং যে অ্যাকাউন্টগুলোর উপর দিয়ে যায় সেগুলো লক হয় না |
 | 7 | **The filing workflow was incomplete — resolved**<br>**filing-এর API ছিল না — সমাধান হয়েছে** | resolved | `Filing` carries full schema-level maker-checker, but there is no API surface to draft, approve, reject or submit one. The constraints are tested directly against the database; the workflow has no routes. Visible as an asymmetry — the schema promised more than the API delivered.<br>**Resolved:** 18 operations, the full `draft → pending_approval → approved → submitted` lifecycle, three rendered formats and administrable versioned templates — [§7.4](#74-filing-export---ctr-ও-str-নথি-তৈরি)<br>**বাংলা:** schema যা প্রতিশ্রুতি দিত, API তা দিত না। এখন পুরো জীবনচক্র, তিনটা ফরম্যাট আর সম্পাদনাযোগ্য template আছে |
-| 8 | **The audit chain is tamper-evident, not tamper-resistant**<br>**টেম্পার ধরা পড়ে, ঠেকানো যায় না** | low | A database superuser can rewrite a row and recompute the tail. Disclosed repeatedly and the roadmap names external anchoring. Restated here because it is the claim most likely to be over-read by someone skimming<br>**বাংলা:** কম তীব্র — কারণ লুকানো হয়নি, বলা হয়েছে |
+| 8 | **The audit chain was tamper-evident within one database — hardened**<br>**টেম্পার ধরা পড়ত, কিন্তু শুধু একই ডেটাবেসের ভেতরে — শক্ত করা হয়েছে** | resolved | A database superuser could rewrite a row and recompute the tail, and nothing outside the database disagreed. Disclosed repeatedly, with external anchoring on the roadmap.<br>**Resolved:** signed, exportable checkpoints. A daily job signs the chain head — sequence, head hash, instant and environment, canonicalised through `canonical_json` — with an **Ed25519** private key held on the filesystem outside the database, and stores the signature with the public key's fingerprint. Recomputing the tail no longer suffices: an in-database rewrite now contradicts a signature the database never held the key for, and `POST /audit/checkpoints/verify` reports the three facts separately — is the signature valid, is the key the one configuration trusts, does the head still match the chain — because collapsing them into one boolean would hide which of the three failed. `GET /audit/checkpoints/export` emits a self-contained file (public keys, the signed field list and the canonicalisation rule) that verifies offline with no access to this system, and the export is itself audited. Checkpoints are append-only with their own trigger and `REVOKE UPDATE, DELETE, TRUNCATE`, and the status endpoint reports `entries_since_latest`, the window no checkpoint yet covers. **No outbound call to a notary or a blockchain:** anchoring to a third party would make an audit trail depend on a service being reachable, and the project's rule is that nothing leaves the deployment. **Still open, and stated plainly:** filesystem access to the host yields the signing key, and a checkpoint says nothing about the interval between checkpoints<br>**বাংলা:** প্রতিদিন chain-এর মাথা Ed25519 দিয়ে সই হয়, চাবি ডেটাবেসের বাইরে। শুধু tail নতুন করে হিসাব করলে আর মিলবে না। বাইরে কোনো call যায় না |
 | 9 | **The narrative length band is not met**<br>**শব্দসীমা মানা হচ্ছে না** | medium-high | Ten of thirteen models missed the 120–320 word band, medians 62–130 words. This is a defect in **this system**, not in the models: the prompt says "be concise" and then, three constraints later, "write at least 120 words". Fix and evidence in [§8.4](#84-what-the-numbers-say---সংখ্যাগুলো-কী-বলছে)<br>**বাংলা:** মডেলের দোষ নয় — prompt-এর ভেতরেই দুইটা পরস্পরবিরোধী নির্দেশ |
 | 10 | **`src` as the importable package name**<br>**প্যাকেজের নাম `src`** | low | The backend standard prescribes `from src.auth import ...`, so the package is literally `src`. Unusual outside that standard, and the distribution cannot be published to PyPI as-is without a rename. Chosen for compliance; noted as a cost<br>**বাংলা:** মান মেনে নেওয়া হয়েছে, আর তার দামটাও লেখা আছে |
-| 11 | **The partition calendar has a silent expiry**<br>**পার্টিশনের নীরব মেয়াদ** | medium | Migration `0001` pre-creates monthly partitions for −24 to +18 months and ships a `create_transaction_partition(date)` helper that **nothing calls**. Roughly eighteen months after deployment new rows land in `transactions_default`, which is indexed only on its primary key. Nothing errors and no alert fires — queries simply stop pruning and get slower. The `DEFAULT` partition turns an outage into a silent regression, which is right for data quality and wrong to leave unmonitored<br>**বাংলা:** কিছু ভাঙবে না, কোনো alert আসবে না — শুধু query ধীরে ধীরে ধীর হতে থাকবে |
+| 11 | **The partition calendar had a silent expiry — resolved**<br>**পার্টিশনের নীরব মেয়াদ — সমাধান হয়েছে** | resolved | Migration `0001` pre-created monthly partitions for −24 to +18 months and shipped a `create_transaction_partition(date)` helper that **nothing called**. Roughly eighteen months after deployment new rows would land in `transactions_default`, indexed only on its primary key — nothing errors, no alert fires, queries simply stop pruning and get slower.<br>**Resolved:** [backend/src/screening/partitions.py](backend/src/screening/partitions.py) reads the live calendar from `pg_inherits` and extends it idempotently, and a worker cron job runs it daily at 03:15 **and at startup**, because a month boundary crossed while the worker was down must not leave the calendar short until the next slot. Runway is measured by **contiguity, not by the furthest partition**: a hole next month means zero months of runway however far the calendar reaches past it, and a maximum would report eighteen. Two gauges make the expiry impossible to miss — `aml_transaction_partition_months_ahead`, alerting below three months, and `aml_transaction_default_partition_rows`, alerting **above zero** and treated as critical, because a row in the default partition means the correct partition can no longer be attached while that row sits there. The dashboard and the job read the same calendar through the same class, so "runway" has one definition<br>**বাংলা:** এখন প্রতিদিন (এবং worker চালু হওয়ার সময়) calendar বাড়ানো হয়, আর দুটো gauge পাহারা দেয় — কত মাস বাকি, আর default partition-এ কোনো সারি ঢুকল কি না |
 | 12 | **The PEP flag was collected, indexed and never used — resolved**<br>**PEP কলাম ছিল, রুল ছিল না — সমাধান হয়েছে** | resolved | `customers.is_pep` is modelled, populated by the generator (~2% of customers) and covered by the composite index `ix_customers_risk_pep` — an index that exists for a query no code runs. A politically exposed person transacting at volume is a standard BFIU indicator, so this is a **detection gap**, not just dead schema. Also the cheapest feature in the repository: column, index and synthetic data all exist, so the work is one rule module<br>**Resolved:** R008 now reads it, with the deliberate restriction that PEP status alone never fires the rule — the cash movement is the trigger and the status is the amplifier. Migration `0006_seed_pep_rule` seeds it; see [§4.4](#44-the-business-logic---all-eleven-rules---এগারোটি-রুল)<br>**বাংলা:** schema দেখে মনে হতো কাজ শেষ — আসলে কোনো রুল কলামটা পড়ত না। এখন R008 পড়ে, আর শুধু পদ থাকলেই alert ওঠে না |
 | 13 | **The `admin` role had no capability of its own — resolved**<br>**`admin` পদের কাজ ছিল না — সমাধান হয়েছে** | resolved | `RequireAdmin` existed and no endpoint declared it: a rank that guarded nothing. Now nine endpoints, three invariants and 18 integration tests, plus a password epoch and a temporary-credential gate the original note did not anticipate. Full write-up in [§7.1](#71-user-administration---ব্যবহারকারী-ব্যবস্থাপনা). **Still open:** role changes are not maker-checked — a deliberate decision, and a defensible place to push back<br>**বাংলা:** সমাধান হয়েছে, কিন্তু role বদলানোয় four-eyes নেই — এটা ইচ্ছাকৃত সিদ্ধান্ত |
 | 14 | **Layering spread across accounts was undetectable — resolved**<br>**অনেক অ্যাকাউন্টে ছড়ানো layering ধরা যেত না — সমাধান হয়েছে** | resolved | Every rule read one account's own transactions, so a ring of accounts each staying below every threshold was invisible **by construction**, not by oversight. No amount of threshold tuning reaches it: the evidence is the relationship, and no rule could see one.<br>**Resolved:** a directed transfer graph is derived per run from counterparty account numbers, and two deterministic, administrable rules read it — R010 funnel account and R011 circular funds — [§7.6](#76-counterparty-network-detection---লেনদেনের-জাল-থেকে-ধরা). **Still open:** the graph is only as wide as the screening window, and nothing links accounts by name<br>**বাংলা:** প্রতিটা রুল দেখত একটামাত্র অ্যাকাউন্টের লেনদেন, তাই সীমার নিচে থাকা একদল অ্যাকাউন্ট **গঠনগতভাবেই** অদৃশ্য ছিল। এখন প্রতি রানে লেনদেনের গ্রাফ তৈরি হয়, আর R010/R011 সেটা পড়ে |
@@ -4611,27 +4775,30 @@ order.
 | # | Work | Effort | Why here |
 |---|---|---|---|
 | 1 | **Prometheus metrics and one Grafana dashboard — done**<br>**মেট্রিক ও একটা ড্যাশবোর্ড — হয়ে গেছে** | done | Closed gap 1. Screening throughput, alerts by rule and risk level, narrative latency and outcome, guardrail verdicts, queue depth by status, request latency and error rate — plus the metric the original note did not think to ask for: *how long since a screening run finished at all*. Ships with the Prometheus and Grafana containers, the dashboard JSON and the alert rules in the repository, so a clone starts with the dashboard rather than with instructions for building one — [§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম)<br>**বাংলা:** সবচেয়ে বড় ফাঁকটা বন্ধ হয়েছে, আর মাপগুলো একবারের বেঞ্চমার্ক থেকে চলমান দৃশ্যে বদলেছে |
-| 2 | **A second migration that evolves the schema**<br>**schema বদলানোর migration** | half a day | Something real: add `alerts.sla_due_at`, backfill it from `created_at` plus a configured window, index it, and make the queue sort by it. Demonstrates partitioned-table evolution, backfill and a reversible downgrade<br>**বাংলা:** partitioned টেবিল বদলানো, backfill আর ফেরানো যায় এমন downgrade — তিনটাই একসাথে দেখায় |
-| 3 | **Frontend flow tests with MSW**<br>**MSW দিয়ে flow টেস্ট** | 1 day | Three tests change the ratio: the queue renders and filters; the disposition form blocks a short rationale and submits a valid one; a guardrail-rejected narrative shows its warning<br>**বাংলা:** তিনটা টেস্টেই অনুপাতটা বদলে যায় |
+| 2 | **A migration that evolves a partitioned table — done**<br>**partitioned টেবিল বদলানোর migration — হয়ে গেছে** | done | Closed gap 3, and it turned out to be the one item on this list with a caller already waiting: R005's learned baseline needs a per-account, per-day count, and grouping on `date(occurred_at)` cannot use an index. `0017` adds `occurred_on DATE`, maintained by a trigger, backfilled in ctid batches, constrained with `CHECK … NOT VALID` then `VALIDATE`, and indexed per partition with `CONCURRENTLY` before attaching to the parent — [§9.5 gap 3](#95-the-gaps---আঠারোটি-ফাঁক)<br>**বাংলা:** কলাম যোগ, backfill, আর partition-ভিত্তিক index — তিনটাই আসল কাজে লেগেছে, শুধু দেখানোর জন্য নয় |
+| 3 | **Frontend flow tests with MSW — done**<br>**MSW দিয়ে flow টেস্ট — হয়ে গেছে** | done | Closed gap 4. The queue's URL-driven filters and server-side paging, the disposition form's three refusals, and the screening screen's float-amount rejection and opt-in flags — 27 tests across the three screens an analyst actually works in, 193 frontend tests in all<br>**বাংলা:** তিনটা পর্দাতেই টেস্ট বসেছে, মোট ১৯৩টা |
 | 4 | **Build the filing API**<br>**filing-এর API** | 1 day | Draft, approve, reject, submit — maker-checker enforced at the service layer with the constraint behind it, each step audited. Completes the compliance story the schema already tells<br>**বাংলা:** schema-র প্রতিশ্রুতিটা API দিয়ে পূরণ করা |
-| 5 | **Fix the narrative word band, then re-sweep**<br>**শব্দসীমা ঠিক করে আবার মাপা** | 2 hours plus a sweep | State the band as the first constraint, pass the rule-hit count so the model can scale, lower `NARRATIVE_MIN_WORDS` to a figure two rule hits can honestly fill, then re-run `make bench-models` and replace [§8.3](#83-results---ফলাফল). Demonstrates a benchmark closing a loop rather than just producing a table<br>**বাংলা:** বেঞ্চমার্ক শুধু টেবিল বানায় না, লুপটা বন্ধও করে — সেটা দেখানো |
-| 6 | **Prompt-rendering tests**<br>**prompt রেন্ডার টেস্ট** | 2 hours | Assert the evidence block for each of the seven rule types: every figure present, no float, CTR and STR flags stated. Cheap, and it protects the guardrail's input contract<br>**বাংলা:** সস্তা, আর guardrail-এর ইনপুট চুক্তিটা রক্ষা করে |
+| 5 | **Fix the narrative word band, then re-sweep**<br>**শব্দসীমা ঠিক করে আবার মাপা** | 2 hours plus a sweep | **The one item deliberately left open.** State the band as the first constraint, pass the rule-hit count so the model can scale, lower `NARRATIVE_MIN_WORDS` to a figure two rule hits can honestly fill, then re-run `make bench-models` and replace [§8.3](#83-results---ফলাফল). Deferred rather than forgotten: changing the prompt invalidates every number in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক), and a thirteen-model sweep has to be re-run in the same session as the fix or the chapter becomes a mixture of two prompts. Gap 9 stays open until that sweep happens<br>**বাংলা:** ইচ্ছে করেই বাকি রাখা। prompt বদলালে §৮-এর সব সংখ্যা অচল হয়ে যায়, তাই ঠিক করা আর নতুন করে মাপা — দুটো একসাথেই করতে হবে |
+| 6 | **Prompt-rendering tests — done**<br>**prompt রেন্ডার টেস্ট — হয়ে গেছে** | done | Closed gap 2. 64 tests, one evidence payload per rule R001–R011, with a guard test that fails the day a rule ships without one — so the guardrail's input contract is now held in place by something other than care<br>**বাংলা:** ৬৪টা টেস্ট, প্রতিটা রুলের জন্য একটা করে evidence |
 | 7 | **OpenTelemetry traces across API, worker and database**<br>**প্রান্ত থেকে প্রান্ত trace** | 1–2 days | Shows a request crossing the async boundary into the queue. Strong signal, more setup than metrics<br>**বাংলা:** শক্তিশালী, তবে metrics-এর চেয়ে বেশি খাটুনি |
 | 8 | **A disposition-driven threshold recommendation — done**<br>**নিষ্পত্তি থেকে থ্রেশহোল্ড সুপারিশ — হয়ে গেছে** | done | Closed gap 15. Per-rule precision over a window, a proposed value for the parameter the evidence can be measured against, and the effect stated as what **would have happened** to the alerts already judged — never as a forecast. The loop ends at a human: the recommendation is applied through the same maker-checker path as any other rule change, so an administrator proposes and an officer approves — [§7.7](#77-threshold-tuning-from-analyst-dispositions---বিশ্লেষকের-সিদ্ধান্ত-থেকে-সীমা-শেখা)<br>**বাংলা:** মানুষ deterministic রুল টিউন করছে — এটাই এখানকার সবচেয়ে আকর্ষণীয় ভাবনা ছিল, আর এখন এটা বানানো; সুপারিশ নিজে থেকে কিছু বদলায় না |
 | 9 | **A live demo deployment**<br>**চালু ডেমো** | half a day | A public URL does more for a recruiter than any README paragraph. Fly.io or Render free tier with `LLM_PROVIDER=gemini`, because a 4.7 GB local model will not fit a free-tier VM<br>**বাংলা:** ফ্রি VM-এ ৪.৭ GB মডেল ঢুকবে না, তাই cloud provider |
 | 10 | **Implement the PEP rule R008 — done**<br>**R008 বানানো — হয়ে গেছে** | done | Closed gap 12. The column, the composite index and the synthetic data already exist, so this is one rule module and its tests — **the best value-to-effort ratio in this list**. It sits last only because it was found after the ranking was written, and silently reordering published findings would hide that<br>**বাংলা:** আসলে এটার অনুপাত সবচেয়ে ভালো; শেষে আছে শুধু এই কারণে যে ক্রমটা লেখার পরে এটা ধরা পড়েছে |
 | 11 | **Counterparty network detection — done**<br>**লেনদেনের জাল থেকে ধরা — হয়ে গেছে** | done | Closed gap 14, and the only item on this list that adds a *new class* of detection rather than improving an existing one. A graph derived per run, two rules reading it, bounded search with an explicit `search_truncated` flag, and evidence that names the accounts and amounts it was built from — [§7.6](#76-counterparty-network-detection---লেনদেনের-জাল-থেকে-ধরা)<br>**বাংলা:** এই তালিকার একমাত্র কাজ যা **নতুন ধরনের** শনাক্তকরণ যোগ করে, পুরোনোটা উন্নত করে না |
 | 13 | **Alerting on the events that matter — done**<br>**যে ঘটনাগুলো জানানো দরকার — হয়ে গেছে** | done | Closed gap 16, and the cheapest item on the list to get subtly wrong. The interesting part is not the HTTP call, it is that the notification row is written by the caller's own session, so "the filing was approved" and "somebody will be told" commit or roll back together; and that the message carries an identifier and a link rather than the case, because a webhook endpoint and an SMTP relay are not places customer data belongs — [§7.8](#78-notification-delivery---সিদ্ধান্ত-মানুষের-কাছে-পৌঁছানো)<br>**বাংলা:** আসল কাজটা HTTP ডাকা নয় — বার্তাটা কাজের সাথেই একই লেনদেনে লেখা, আর বার্তায় কেসের তথ্য না দিয়ে শুধু লিংক দেওয়া |
-| 12 | **Schedule the partition helper**<br>**পার্টিশন helper-কে সময়মতো চালানো** | 2 hours | Closes gap 11. A cron or arq job calling the existing `create_transaction_partition(date)`, plus one metric for "months of partition runway remaining" so the fuse is visible rather than silent<br>**বাংলা:** যন্ত্রটা আগেই বানানো — শুধু চালানোর ব্যবস্থা নেই |
+| 12 | **Schedule the partition helper — done**<br>**পার্টিশন helper-কে সময়মতো চালানো — হয়ে গেছে** | done | Closed gap 11. A daily arq cron job that also runs at startup, a calendar read from `pg_inherits` and measured by contiguity rather than by the furthest partition, and two gauges — months of runway, and rows that landed outside the calendar — so the fuse is visible rather than silent<br>**বাংলা:** এখন প্রতিদিন চলে, আর দুটো gauge পাহারা দেয় |
 
 | 14 | **The case file — done**<br>**কেসের নথি — হয়ে গেছে** | done | Closed gap 17. The interesting decisions are not the CRUD: the record is append-only with no edit or delete endpoint at all, so "a case file cannot be rewritten" is a property of the API rather than a convention of the interface; the document bytes sit in their own table so that withdrawing one destroys the bytes and keeps the record; and a *download* is audited, which is the only read this system records — [§7.9](#79-the-case-file---সিদ্ধান্তের-আশেপাশের-নথি)<br>**বাংলা:** আকর্ষণীয় অংশটা CRUD নয় — সম্পাদনার কোনো endpoint-ই নেই, নথির bytes আলাদা টেবিলে, আর নথি **পড়লেও** সেটা audit-এ ওঠে |
 | 15 | **Regulator acknowledgement — done**<br>**নিয়ন্ত্রক কী বলল — হয়ে গেছে** | done | Closed gap 18, and the last Tier 2 item. Two decisions carry it. The response deadline is **stored at transmission** rather than derived on read, so changing the configured window cannot retroactively make last month's filings late or punctual — a deadline is an agreement made at a point in time. And the overdue notification comes from a daily job rather than a request, because a filing that was sent and never answered is precisely *nothing happening*, which no request can observe — [§7.10](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো)<br>**বাংলা:** সময়সীমা পাঠানোর সময়েই লেখা হয় — সেটিংস বদলালেও পুরনো filing-এর হিসাব বদলায় না; আর "কিছুই ঘটেনি" কোনো অনুরোধ খেয়াল করতে পারে না, তাই দৈনিক একটা কাজ সেটা জানায় |
 
-Item 1 is done; item 2 is the one left of the pair that closed most of what a
-senior reviewer would push on.
+Thirteen of the fifteen are done. What is left is item 5, the narrative word
+band — held back on purpose, because the fix invalidates every number in §8 and
+the sweep has to be re-run with it — and items 7 and 9, traces and a live demo,
+which are additions rather than repairs.
 
-**বাংলা:** ১ নম্বর শেষ। জোড়ার বাকিটা — ২ নম্বর — এখনো বাকি, আর ওই দুটোতেই
-সিনিয়র রিভিউয়ারের বেশিরভাগ আপত্তি মিটে যায়।
+**বাংলা:** পনেরোটার মধ্যে তেরোটা শেষ। বাকি আছে ৫ নম্বর (শব্দসীমা — ইচ্ছে করেই,
+কারণ ঠিক করলেই §৮-এর সব সংখ্যা আবার মাপতে হবে), আর ৭ ও ৯ নম্বর — trace আর চালু
+ডেমো, যেগুলো মেরামত নয়, বাড়তি সংযোজন।
 
 ## 9.7 Risks for a public showcase - পাবলিক repo-র ঝুঁকি
 
@@ -4947,6 +5114,7 @@ admitted gap, so each one is named with what was done instead.
 | Cloud LLM providers | No API keys | Adapters tested against a mock transport exercising each provider's real request builder and response parser<br>**বাংলা:** API key ছিল না। প্রতিটা provider-এর আসল request আর response-এর কোড mock transport দিয়ে পরীক্ষা করা |
 | A multipart upload's parts, in the browser tests | Neither `request.formData()` nor `request.text()` resolves for a multipart body under jsdom — the stream never completes | The frontend test asserts the request went out as `multipart/form-data` with a browser-generated boundary; that the parts themselves arrive intact is asserted against the real API in `tests/integration/test_casework_api.py`<br>**বাংলা:** jsdom-এ multipart body পড়া যায় না। তাই ব্রাউজার টেস্ট শুধু দেখে যে অনুরোধটা ঠিক ধরনের, আর অংশগুলো ঠিকঠাক পৌঁছেছে কি না সেটা আসল API-র বিরুদ্ধে integration টেস্টে যাচাই হয় |
 | The daily overdue job firing on its own schedule | It runs at 06:05 and nothing was going to wait for that | The job's body was called directly, twice in a row, against the real database — which is what the test needed to prove anyway: that the dedupe key makes a second run a no-op. The `cron()` registration itself is read, not observed<br>**বাংলা:** কাজটা ভোর ৬:০৫-এ চলে, এতক্ষণ অপেক্ষা করা হয়নি। বদলে কাজটার ভেতরের অংশ পরপর দুইবার আসল ডেটাবেসে চালিয়ে দেখা হয়েছে — দুইবার চালালেও একটাই খবর যায় |
+| The nightly partition and checkpoint jobs firing on their own schedule | They run at 03:15 and 03:30 and nothing was going to wait for that | Both job bodies were called directly against the real database — extending the calendar twice to prove the second run is a no-op, and signing a head whose signature is then verified from an exported file. The `cron()` registrations themselves are read, not observed<br>**বাংলা:** কাজ দুটো রাত ৩টার পরে চলে, এতক্ষণ অপেক্ষা করা হয়নি। বদলে কাজগুলোর ভেতরের অংশ আসল ডেটাবেসে চালিয়ে দেখা হয়েছে |
 | Multi-worker concurrency | Single process locally | The audit chain's `FOR UPDATE` serialisation is reasoned about and documented, not load-proven<br>**বাংলা:** লোকালি একটাই প্রসেস। audit শেকলের `FOR UPDATE` ক্রমায়ন যুক্তি দিয়ে ব্যাখ্যা করা, load দিয়ে প্রমাণ করা নয় |
 | `mypy` type checking | `mypy` is not installed in the local virtual environment, so `make lint`'s type step has never run here | `ruff` and `ruff format` run clean over `src`, `tests`, `scripts` and `evaluation`; the frontend's `tsc -b` runs clean under three strictness flags<br>**বাংলা:** venv-এ `mypy` নেই, তাই `make lint`-এর টাইপ-ধাপটা এখানে কখনো চলেনি। বদলে `ruff` সব জায়গায় পরিষ্কার, আর frontend-এ `tsc -b` তিনটা কড়া flag নিয়ে পরিষ্কার |
 
@@ -4975,9 +5143,9 @@ verified at the component level; the assembled stack is not.
 | Question | Honest answer |
 |---|---|
 | "How would you know in production that it was mis-screening?" | **Answerable now**, and the strongest version of the answer is the three failures a log cannot show — screening stopped, no list in force, an approved filing unsent — each with its metric and its alert rule, in all three of which the API stays perfectly healthy ([§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম))<br>**বাংলা:** এখন উত্তরটা আছে। সবচেয়ে শক্ত উত্তর হলো সেই তিনটা ব্যর্থতা যেগুলো লগে দেখা যায় না — আর তিনটাতেই API একদম সুস্থ থাকে |
-| "Show me a migration that changed a live partitioned table." | Still the honest no. There are sixteen revisions now — enums, backfills, partial indexes, two notification enum values added in place — and a clean up-down-up round trip on each, but **none alters a partitioned table under load**. Say that, then say what you would do: add the column nullable, backfill in batches, then set `NOT NULL`<br>**বাংলা:** এখনো সৎ উত্তর হলো "না"। ষোলোটা revision আছে, প্রতিটার round trip পরিষ্কার — কিন্তু চালু অবস্থায় partitioned টেবিল বদলায়নি কোনোটাই |
+| "Show me a migration that changed a live partitioned table." | `0017_transaction_occurred_on`. Walk the five steps and say what each one avoids: a metadata-only `ADD COLUMN`; a trigger on the **parent** created *before* the backfill, so nothing written during the backfill is missed; a ctid-batched backfill inside an `autocommit_block`, so no single transaction stays open against vacuum; `CHECK … NOT VALID` then `VALIDATE CONSTRAINT`, which takes `SHARE UPDATE EXCLUSIVE` where `SET NOT NULL` would take `ACCESS EXCLUSIVE`; and `CREATE INDEX ON ONLY` the parent plus `CONCURRENTLY` per partition and `ATTACH PARTITION`. The remaining honest no is a zero-downtime **rename**, which needs a view or a dual-write window and has no caller here<br>**বাংলা:** এখন উত্তরটা আছে — `0017`। পাঁচটা ধাপ আর প্রতিটা ধাপ কোন lock এড়ায়, সেটাই বলুন। বাকি সৎ "না" হলো rename |
 | "What is your frontend test coverage?" | **154 tests across 15 files**, every one of them through MSW so the request asserted is the request the UI really builds. They are concentrated where a mistake is expensive — the money utilities, the role guard, password issuance and rotation, and each admin flow where a wrong body means a 422 nobody sees. Then name what is still missing and why that order: no e2e browser tests, no visual regression<br>**বাংলা:** ১৫টা ফাইলে ১৫৪টা টেস্ট, সবগুলোই MSW দিয়ে — অর্থাৎ UI আসলে যে অনুরোধটা বানায়, সেটাই যাচাই হয়। তারপর বলুন কী নেই: e2e ব্রাউজার টেস্ট নেই |
-| "Is the audit log tamper-proof?" | **No. Tamper-evident.** A superuser can rewrite a row and recompute the tail; external anchoring is the fix. Getting this one wrong would undo the credibility the rest of the project earns<br>**বাংলা:** **না। tamper-evident।** superuser একটা সারি বদলে শেকলটা আবার হিসাব করে ফেলতে পারে; সমাধান হলো বাইরে anchor করা। এই একটা প্রশ্নে ভুল উত্তর দিলে বাকি সবটুকু দিয়ে অর্জিত বিশ্বাস নষ্ট হয়ে যায় |
+| "Is the audit log tamper-proof?" | **No — tamper-evident, and now anchored.** Inside one database a superuser could rewrite a row and recompute the tail. The head is therefore signed daily with an Ed25519 key the database has never held, and the signatures are exportable, so a recomputed tail contradicts a signature nobody can reproduce — see [§7.11](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই). What is still true: filesystem access to the host yields the signing key, and a checkpoint says nothing about the interval between checkpoints. Claiming "immutable" is the answer that undoes the credibility the rest of the project earns<br>**বাংলা:** **না — ধরা পড়ে, আর এখন সই করাও হয়।** চাবিটা ডেটাবেসের বাইরে, তাই tail নতুন করে হিসাব করলেও সই মেলে না। তবু হোস্টে ঢুকতে পারলে চাবি পাওয়া যায় — সেটাও বলা আছে |
 
 **Never claim / কখনো দাবি করবেন না:** production deployment, real transaction
 volumes, use by a compliance team, or any accuracy figure that is not in
@@ -5087,7 +5255,7 @@ deterministic, মডেল কেবল খসড়ায় সীমাব�
 What held it back when this chapter was first written was operational
 maturity: no way to observe the running system beyond reading logs, and a
 frontend tested only where the arithmetic lived. Both are now closed —
-38 metric families, 34 provisioned panels, 20 alert rules, and 154 frontend
+40 metric families, 36 provisioned panels, 22 alert rules, and 193 frontend
 tests driven through MSW — so the honest weakness has moved.
 
 **বাংলা:** এই অধ্যায়টা প্রথমে যা দুর্বলতা বলেছিল — observability আর frontend
@@ -5116,6 +5284,145 @@ test; both are items in
 **Confidence in this assessment:** high on anything executed, medium on the
 compose stack, and deliberately conservative on anything that could not be
 run.
+
+---
+
+## 9.13 Production readiness - প্রোডাকশনে নেওয়া যাবে কি না
+
+**বাংলা:** এই অধ্যায়ের প্রশ্ন একটাই — এই সিস্টেম কি সত্যিকারের ব্যাংকে, সত্যিকারের
+লেনদেনের উপর চালানো সম্ভব? উত্তর: **সম্ভব, এবং কঠিন অংশটা ইতিমধ্যেই করা আছে** —
+determinism, audit শিকল, ডেটাবেস-স্তরের কর্তৃত্ব, migration, metrics। যা বাকি তা
+মূলত অ্যাপ্লিকেশন লজিক নয়, বরং **অপারেশন আর ডেটা-গভর্ন্যান্স**। নিচে তিন স্তরে
+ভাগ করা আছে: কোনটা আসল ডেটার আগে ঠিক করতেই হবে, কোনটা চালানোর জন্য লাগবে, আর
+কোনটা আসলে নিয়ন্ত্রকের কাছে পাস করার শর্ত।
+
+**English:** One question: can this run in a real bank, on real transactions?
+**Yes — and the hard part is already done.** What is missing is mostly not
+application logic; it is operations and data governance. Three tiers below:
+what must be fixed before any real data touches it, what is needed to operate
+it, and what a regulator will actually block on.
+
+| # | Section | What it answers | বাংলা |
+|---|---|---|---|
+| 1 | [What is already production-shaped](#what-is-already-production-shaped---যা-ইতিমধ্যেই-প্রোডাকশন-মানের) | What a security review would already pass, with the file that proves it | যা ইতিমধ্যেই প্রোডাকশন-মানের |
+| 2 | [Tier A - fix before any real data](#tier-a---fix-before-any-real-data---আসল-ডেটার-আগেই-ঠিক-করতে-হবে) | The five things to fix before real customer data touches it | আসল ডেটার আগেই ঠিক করতে হবে |
+| 3 | [Tier B - needed to operate it](#tier-b---needed-to-operate-it---চালানোর-জন্য-যা-লাগবে) | What is missing to run it, rather than to demonstrate it | চালানোর জন্য যা লাগবে |
+| 4 | [Tier C - what a regulator blocks on](#tier-c---what-a-regulator-blocks-on---নিয়ন্ত্রক-যেখানে-আটকাবে) | The approvals engineering effort cannot shorten | নিয়ন্ত্রক যেখানে আটকাবে |
+| 5 | [What must NOT be done to get there](#what-must-not-be-done-to-get-there---যা-করা-যাবে-না) | Shortcuts that would cost more than they save | যা করা যাবে না |
+| 6 | [The sequence, and what it honestly costs](#the-sequence-and-what-it-honestly-costs---কোন-কাজ-কোন-ক্রমে) | The order of the work, and the honest effort behind each phase | কোন কাজ কোন ক্রমে |
+| 7 | [The decisions that change this plan](#the-decisions-that-change-this-plan---যে-সিদ্ধান্তগুলো-আগে-দরকার) | Three answers needed from the owner before any of it starts | যে সিদ্ধান্তগুলো আগে দরকার |
+
+### What is already production-shaped - যা ইতিমধ্যেই প্রোডাকশন-মানের
+
+**বাংলা:** এগুলো দাবি নয়, কোডে আছে এবং CI-তে যাচাই হয়।
+
+| Property | Where it is, and why it counts |
+|---|---|
+| Refresh-token rotation with reuse detection | `src/auth/router.py`, `src/auth/service.py` — the refresh token is an httpOnly, path-scoped cookie, rotated on every use; a reused token burns the session. This is the shape a bank's security review asks for |
+| Session revocation | `TokenDenylist` keyed by session id, checked on every request (`src/auth/dependencies.py`) |
+| Throttling with a deliberate asymmetry | The rate limiter fails **open** and the login throttle fails **closed** when Redis is down, each documented in `src/common/cache.py`. Both identity and source are throttled, and the source check runs before the Argon2id verify |
+| Two health endpoints, not one | `/health/live` answers without a database so a database blip cannot restart containers; `/health/ready` gates traffic (`src/api/meta.py`) |
+| Connection pooling that survives a fork | `pool_pre_ping`, `pool_recycle`, and `NullPool` in the worker because a pooled connection inherited across a fork is shared by two processes (`src/database.py`) |
+| Migrations that round-trip | CI runs upgrade → downgrade base → upgrade before the suite. A one-way migration fails the build |
+| Authority in the database | Maker-checker as CHECK constraints, append-only audit as triggers. Service code cannot bypass them |
+| A signed audit head | Ed25519 key held outside the database; verification reports chain consistency, signature validity and the unanchored window separately ([§7.11](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই)) |
+| Idempotent ingest | Alert ids derive from the evidence hash; CI seeds twice and asserts zero new alerts |
+| Observability that exists rather than is promised | 40 metric families, 36 panels, 22 alert rules, `promtool`-verified |
+| Scheduled work does not duplicate across workers | Checked rather than assumed: arq's `cron` defaults to `unique=True`, so one worker's enqueue wins each slot even with several replicas running, and the code comment in `src/execution/background_worker.py` already says so. The one job that also runs at startup is `CREATE TABLE ... IF NOT EXISTS` partition DDL, which is idempotent, so two workers booting together cost a wasted call and nothing else |
+| Non-root images, scanned for secrets | CI asserts the container user and greps for key-shaped strings and tracked `.env` files |
+
+### Tier A - fix before any real data - আসল ডেটার আগেই ঠিক করতে হবে
+
+**বাংলা:** এই পাঁচটার যেকোনো একটা না সারলে আসল গ্রাহকের ডেটা ঢোকানো উচিত নয়।
+এগুলোর কোনোটাই অ্যাপ্লিকেশন লজিকের ভুল নয় — প্রতিটাই "গ্রাহকের ডেটা কোথায় থাকতে
+পারবে" সংক্রান্ত সিদ্ধান্ত বা অপারেশনের ঘাটতি।
+
+**English:** None of the five is a logic error. Each is either a decision about
+where customer data is allowed to exist, or an operational capability that was
+never built because a portfolio project never needed it.
+
+| | Problem | What actually happens | Fix | Effort |
+|---|---|---|---|---|
+| **A1** | **No TLS anywhere.** No reverse proxy, no certificates, no HSTS in the compose stack | The refresh cookie is `Secure` and `SameSite`, but nothing carries it over HTTPS. Tokens and customer data cross the wire in clear text | A terminating proxy (nginx/Traefik/ALB), HSTS, and a production config that refuses to boot without `Secure` cookies | 1–2 days |
+| **A2** | **Case-file attachments are unencrypted `bytea`.** Notification credentials are Fernet-encrypted (`src/notifications/crypto.py`); customer documents are not | A database dump, a replica or a stolen backup exposes every uploaded KYC document and bank statement | Either envelope-encrypt the `content` column with the pattern already written for credentials, or move attachments to object storage with server-side encryption and signed URLs. The digest and size columns already exist, so the integrity story survives either choice | 3–5 days |
+| **A3** | **Customer identifiers are sent to the model.** `render_evidence_block` includes `ACCOUNT` and `CUSTOMER` (`src/llm/prompts/narrative.py`) | With the bundled local model nothing leaves the host, which is why the Ollama profile exists. With a hosted provider this is a cross-border disclosure of customer data — the single most likely reason a compliance function refuses the whole system | A decision before it is a code change: on-premise inference only, **or** pseudonymised evidence where the account and customer are opaque tokens resolved server-side after the narrative returns. The guardrail checks figures, not identifiers, so pseudonymisation does not weaken it | 1 day of code; the decision is the long pole |
+| **A4** | **No backup, no point-in-time recovery, no restore drill.** One PostgreSQL container with a volume | AML records carry a five-year statutory retention. A lost volume is a reportable regulatory failure, not an outage | Managed PostgreSQL with PITR, or WAL archiving plus a scheduled restore test that is actually run and timed | 2–3 days, then recurring |
+| **A5** | **No retention or purge path.** The schema calls retention "metadata" (`src/screening/models.py`) and nothing enforces it; the only erasure path is the case-file one, which keeps the metadata and drops the bytes | After five years the data must be disposed of under policy; before then a subject-access or erasure request has no answer. Append-only audit and a right to erasure are in genuine tension and must be reconciled on paper first | Write the records-management policy, then a purge job driven by partition drops (the partitioning was chosen for exactly this) and a documented erasure stance for audit rows | 1 week, mostly policy |
+
+### Tier B - needed to operate it - চালানোর জন্য যা লাগবে
+
+**বাংলা:** এগুলো ডেটা-ঝুঁকি নয়, কিন্তু এগুলো ছাড়া সিস্টেমটা চালানো যায় না —
+শুধু ডেমো করা যায়।
+
+| | Gap | Consequence | Fix |
+|---|---|---|---|
+| **B1** | No deployment manifests. `docker-compose.yml` is a development stack: one database, one Redis, one worker, no resource limits, no rolling update | There is no zero-downtime deploy and no way to run two API replicas. The two health endpoints exist precisely for an orchestrator that is not there yet | Kubernetes or a managed platform: probes wired to the existing endpoints, a migration job that completes before the new image serves traffic, resource requests and limits, a pod disruption budget |
+| **B2** | No high availability on any stateful component | PostgreSQL and Redis are each a single point of failure. Because the rate limiter fails open and the login throttle fails closed, a Redis outage loosens one control and locks logins at the same time — survivable for minutes, not for an afternoon | Replica with automated failover for PostgreSQL; Redis with persistence and a replica. Revisit the two fail-open/fail-closed choices once an outage lasts longer than a blip |
+| **B3** | `mypy` runs with `continue-on-error: true` | A type error has already passed the local check and failed the image build, where the project-reference settings are stricter. An advisory gate is a gate nobody notices | Finish the annotations and make it blocking. It is deliberately visible rather than removed, which is the right interim state — but not a production one |
+| **B4** | No alert routing | 22 Prometheus rules fire into a server with nobody on the other end. An unanswered filing or a stalled outbox alerts into the void | Alertmanager with an on-call destination and a documented severity-to-channel mapping |
+| **B5** | No distributed tracing | structlog with a correlation id answers "what happened in this request"; it does not answer "where did the 4 seconds go" across API, worker and database | OpenTelemetry spans across the three, exported to whatever the bank already runs |
+| **B6** | Never load-tested | The throughput figures come from a single-machine benchmark over synthetic data, not a soak test with concurrent analysts and a month of transactions | A load profile built from the real portfolio size, run against a production-shaped deployment, with the partition count that implies |
+| **B7** | No SSO, no LDAP, no MFA | Local password authentication as the only factor for `compliance_officer` and `admin` will not pass a bank identity review, whatever the password policy is | OIDC against the institution's identity provider, with the four ranked roles mapped to groups. The RBAC model does not need to change — only where identity comes from |
+
+### Tier C - what a regulator blocks on - নিয়ন্ত্রক যেখানে আটকাবে
+
+**বাংলা:** টেকনিক্যাল কাজ শেষ হলেও এই চারটা বাকি থাকলে অনুমোদন আসবে না। এগুলো
+কোড দিয়ে সারা যায় না।
+
+| | Item | Honest status |
+|---|---|---|
+| **C1** | **Model and rule validation against real data** | The system has never seen a real transaction. Every figure in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) comes from data this repository generated. Regulatory sign-off needs a parallel run against the incumbent system, a false-negative review over known cases, and a documented validation report. None of that has begun — and no amount of synthetic testing substitutes for it |
+| **C2** | **Threshold calibration** | Thresholds are the published regulator defaults. Real calibration comes from dispositions on real alerts; the tuning recommender is built and waiting for that input, and it deliberately only recommends |
+| **C3** | **The institutional paperwork** | No penetration test, no disaster-recovery drill, no user acceptance testing with real analysts, no signed segregation-of-duties matrix, no records-management policy, no vendor assessment for whichever model is chosen |
+| **C4** | **Single tenant, single currency, single regulator vocabulary** | One institution, BDT, BFIU forms. A second currency or a second regulator is a schema and template change, not a configuration change |
+
+### What must NOT be done to get there - যা করা যাবে না
+
+**বাংলা:** প্রোডাকশনের নামে এই জিনিসগুলো করলে সিস্টেমের মূল দাবিটাই নষ্ট হবে।
+
+| Tempting shortcut | Why it is refused |
+|---|---|
+| Let the model triage, score or pre-close alerts to cut analyst load | The whole defence of this system in front of a regulator is that a model never decides. Breaking that saves hours and costs the licence to operate it ([§4.2](#42-why-rules-decide-and-the-model-only-writes---কেন-ai-সিদ্ধান্ত-নেয়-না)) |
+| Relax the audit triggers so a mistyped entry can be corrected | An append-only log with an exception is not append-only. Corrections are compensating entries |
+| Make the login throttle fail open so a Redis outage is quieter | That converts an availability problem into an authentication bypass. The asymmetry is the design |
+| Add live calls to OFAC/UN/EU lists because screening "should be current" | Without a vendor contract, a caching policy and a pinned-version story, a list that changes mid-run makes two identical screenings disagree — and an alert that cannot be reproduced cannot be defended ([§7.3](#73-sanctions-and-watchlist-screening---নিষেধাজ্ঞা-তালিকায়-নাম-মেলানো)) |
+| Raise the 1,800 KB bundle ceiling to clear a red build | The ceiling is a measurement with a recorded breakdown, not a preference |
+| Put the account number or customer id in a log line or a metric label | Logs outlive incidents and metric labels are stored forever at low cardinality cost to the attacker, not to you |
+| Rename the `src` package "while we are in there" | Every import, test path and coverage path moves for a cosmetic gain, during the one change where a diff must stay readable |
+| Cache narratives across rule-set versions to save model calls | A narrative describes the thresholds in force the day it was written |
+
+### The sequence, and what it honestly costs - কোন কাজ কোন ক্রমে
+
+**বাংলা:** নিচের ক্রমটা ইচ্ছামতো সাজানো নয় — আগেরটা না হলে পরেরটার কোনো মানে নেই।
+
+| Phase | Work | Why in this position | Rough effort |
+|---|---|---|---|
+| 0 | A1 TLS termination, B3 blocking mypy | Cheapest, and both are exposure or correctness problems rather than features. Nothing above them depends on a decision | ~1 week |
+| 1 | A3 model-egress decision, A2 attachment encryption | Both are about where customer data is allowed to exist. Doing them before the platform work means the platform is built around the right answer | 1–2 weeks after the egress decision |
+| 2 | A4 backups with a tested restore, A5 retention policy and purge | The first thing an auditor asks for, and the thing nobody builds until they need it | 2 weeks |
+| 3 | B1 deployment manifests, B2 HA, B4 alert routing | Now the thing can be operated, and the controls above are already in it | 3–4 weeks |
+| 4 | B7 SSO/MFA, B5 tracing, B6 load testing | Integration with what the institution already runs | 3–4 weeks |
+| 5 | C1–C3 validation, parallel run, pen test, UAT, paperwork | The longest phase, and the only one that cannot be compressed by engineering effort | A quarter at least |
+
+**বাংলা:** মোটের উপর — ইঞ্জিনিয়ারিং কাজ **৮–১৪ সপ্তাহ** একজন নির্দিষ্ট মালিক
+ধরে, আর তার পরে validation ও অনুমোদনের জন্য অন্তত এক কোয়ার্টার। কোনো rewrite
+লাগছে না, এটাই আসল খবর।
+
+**English:** Roughly **8–14 weeks of engineering** with a named owner, then at
+least a quarter of validation and approval that engineering cannot shorten.
+Nothing here is a rewrite — the architecture holds, which is the finding that
+matters. What stands between this and production is operational maturity and
+institutional evidence, not application code.
+
+### The decisions that change this plan - যে সিদ্ধান্তগুলো আগে দরকার
+
+**বাংলা:** এই তিনটার উত্তর না জানলে উপরের ক্রম বদলে যেতে পারে।
+
+| Decision | Why it changes the plan |
+|---|---|
+| Hosted model or on-premise inference? | Decides whether A3 is one day of pseudonymisation work or a hard "local only" constraint on the whole deployment, and whether a vendor assessment joins Tier C |
+| Kubernetes, or a managed platform? | Decides whether B1 is manifests and a migration job, or a platform migration with its own constraints |
+| One institution, or a product for several? | Multi-tenancy is a schema decision. Taken late it is a rewrite of every query's `WHERE`; taken now it is a column and a dependency |
 
 ---
 
@@ -5152,16 +5459,16 @@ is real, tested, and its limits are stated".
 
 | Domain / ক্ষেত্র | What exists / যা আছে | What does not / যা নেই |
 |---|---|---|
-| **Detection**<br>**শনাক্তকরণ** | 11 deterministic rules (R001–R011) in a registry, each versioned and administrable; per-rule scoring that cannot be inflated by repetition; a transfer graph derived per run for R010/R011; `as_of` passed as an argument so the clock is never read inside a rule | No behavioural baselining per customer, no peer-group comparison, no ML scoring of any kind — [§9.5 gap](#95-the-gaps---আঠারোটি-ফাঁক) and the refusal in [§4.10](#410-what-else-could-be-built---আর-কী-কী-ফিচার-যোগ-করা-যেত) |
+| **Detection**<br>**শনাক্তকরণ** | 11 deterministic rules (R001–R011) in a registry, each versioned and administrable; per-rule scoring that cannot be inflated by repetition; a transfer graph derived per run for R010/R011; `as_of` passed as an argument so the clock is never read inside a rule | R005 learns a per-account median from its own history, but there is no peer-group comparison and no ML scoring of any kind — [§9.5 gap](#95-the-gaps---আঠারোটি-ফাঁক) and the refusal in [§4.10](#410-what-else-could-be-built---আর-কী-কী-ফিচার-যোগ-করা-যেত) |
 | **The model's role**<br>**মডেলের কাজ** | Narrative drafting only, behind a guardrail that re-checks every figure against the evidence; 13 local models benchmarked; cache, fallback template, timeout and a provider abstraction | The model never scores, never classifies an alert, never closes one. There is no RAG over policy documents and no agentic tool use — both would make the output non-reproducible |
-| **Data**<br>**ডেটা** | PostgreSQL 16, 43 monthly partitions on `transactions`, `NUMERIC(20,2)` end to end, a synthetic generator with labelled typologies, Alembic through `0016` | No real customer data of any kind, and no ingestion from a core banking system — the generator is the only source |
-| **API**<br>**API** | FastAPI: **98 operations across 84 paths** in twelve tagged groups, counted from the served OpenAPI document rather than estimated; Pydantic v2 in and out, structured errors carrying a request id | No GraphQL, no API versioning beyond the `/api/v1` prefix, no per-tenant isolation, no rate limiting per user (only per IP at the edge in the compose file) |
+| **Data**<br>**ডেটা** | PostgreSQL 16, 43 monthly partitions on `transactions`, `NUMERIC(20,2)` end to end, a synthetic generator with labelled typologies, Alembic through `0018` | No real customer data of any kind, and no ingestion from a core banking system — the generator is the only source |
+| **API**<br>**API** | FastAPI: **103 operations across 88 paths** in twelve tagged groups, counted from the served OpenAPI document rather than estimated; Pydantic v2 in and out, structured errors carrying a request id | No GraphQL, no API versioning beyond the `/api/v1` prefix, no per-tenant isolation, no rate limiting per user (only per IP at the edge in the compose file) |
 | **Frontend**<br>**ফ্রন্টএন্ড** | React 18 + TypeScript strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), 13 feature areas, TanStack Query, Zod at the boundary, branded `Paisa`, 154 tests with MSW | No e2e browser tests (Playwright/Cypress), no visual regression, no i18n framework — the console is English only, deliberately, because a half-translated compliance UI is worse than one language |
-| **Governance**<br>**শাসন** | 4 ranked roles, maker-checker as three database `CHECK` constraints, a hash-chained audit log with a `BEFORE UPDATE` trigger and a `REVOKE`, 61 audit actions, append-only case file and correspondence log | The audit chain is tamper-**evident**, not tamper-resistant: a superuser can rewrite a row and recompute the tail. External anchoring is named in the roadmap, not built |
-| **Operations**<br>**পরিচালনা** | Docker Compose with nine services — postgres, redis, a one-shot `migrate`, api, worker, web, prometheus, grafana, mailhog — 38 metric families, a provisioned Grafana dashboard of 34 panels, 20 alert rules, an arq worker with two cron jobs, MailHog for mail | No Kubernetes manifests, no Terraform, no real alertmanager routing, no SLO definitions, no on-call runbook beyond the troubleshooting chapter |
+| **Governance**<br>**শাসন** | 4 ranked roles, maker-checker as three database `CHECK` constraints, a hash-chained audit log with a `BEFORE UPDATE` trigger and a `REVOKE`, 62 audit actions, append-only case file and correspondence log, and daily Ed25519-signed, exportable checkpoints over the chain head | The signing key lives on the host filesystem rather than in an HSM or a KMS, and nothing is anchored with a third party — deliberately, since that would make the audit trail depend on an outbound call — [§7.11](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই) |
+| **Operations**<br>**পরিচালনা** | Docker Compose with nine services — postgres, redis, a one-shot `migrate`, api, worker, web, prometheus, grafana, mailhog — 40 metric families, a provisioned Grafana dashboard of 36 panels, 22 alert rules, an arq worker with four cron jobs, MailHog for mail | No Kubernetes manifests, no Terraform, no real alertmanager routing, no SLO definitions, no on-call runbook beyond the troubleshooting chapter |
 | **Security**<br>**নিরাপত্তা** | Argon2id, JWT with a password epoch, forced rotation of any credential an admin has seen, upload magic-number checks, Fernet for channel secrets, a `METRICS_TOKEN` compared with `hmac.compare_digest` | No MFA, no SSO/OIDC, no secrets manager (the compose stack reads `.env`), no virus scanning on uploads, no WAF |
-| **Testing**<br>**টেস্ট** | 968 backend tests at 89.53% coverage, 154 frontend tests, benchmarks for throughput, detection quality, guardrail and determinism, plus a 57-request endpoint sweep across all four roles | No load test with a real generator, no chaos testing, no multi-worker concurrency proof — [§9.9](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) |
-| **Documentation**<br>**ডকুমেন্ট** | This guide, a README, 28 ADRs each with the cost accepted, a file-by-file walkthrough, a standards-deviation log | No API client SDK, no architecture decision *records for the frontend*, no diagrams beyond ASCII |
+| **Testing**<br>**টেস্ট** | 1,114 backend tests at 89.47% coverage, 193 frontend tests, benchmarks for throughput, detection quality, guardrail and determinism, plus a 57-request endpoint sweep across all four roles | No load test with a real generator, no chaos testing, no multi-worker concurrency proof — [§9.9](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) |
+| **Documentation**<br>**ডকুমেন্ট** | This guide, a README, 33 ADRs each with the cost accepted, a file-by-file walkthrough, a standards-deviation log | No API client SDK, no architecture decision *records for the frontend*, no diagrams beyond ASCII |
 
 ---
 
@@ -5215,7 +5522,7 @@ rehearsed, the second one is not.
 
 | Question | Answer | Follow-up |
 |---|---|---|
-| *"How would you know in production that it was mis-screening?"* | Three questions a log cannot answer, each with a metric and a rule: has screening stopped (`aml_last_screening_run_timestamp_seconds`), is any list in force (`aml_watchlists_screening`), is an approved filing sitting unsent (`aml_oldest_approved_unsent_filing_age_seconds`). In all three the API is perfectly healthy | *"What does your scrape do to the database?"* — eighteen aggregates behind a 15-second TTL cache, one lock around the refresh, a timeout, and on failure the previous values are **kept** rather than zeroed, because zeroing would fire every "queue empty" alert at once and clear every real one |
+| *"How would you know in production that it was mis-screening?"* | Three questions a log cannot answer, each with a metric and a rule: has screening stopped (`aml_last_screening_run_timestamp_seconds`), is any list in force (`aml_watchlists_screening`), is an approved filing sitting unsent (`aml_oldest_approved_unsent_filing_age_seconds`). In all three the API is perfectly healthy | *"What does your scrape do to the database?"* — twenty aggregates behind a 15-second TTL cache, one lock around the refresh, a timeout, and on failure the previous values are **kept** rather than zeroed, because zeroing would fire every "queue empty" alert at once and clear every real one |
 | *"Why no customer data in the metrics?"* | An alert id in a label is a customer identifier in a system that keeps it for fifteen days, and a path scanner would create a series per probe. Route **templates** only, one `<unmatched>` sentinel, and an integration test asserts no name, account, amount or email appears | — |
 
 ### Network detection (§7.6) - লেনদেনের জাল
@@ -5260,7 +5567,7 @@ rehearsed, the second one is not.
 | Question | Answer | Follow-up |
 |---|---|---|
 | *"Where is permission actually enforced?"* | In three places on purpose: a FastAPI dependency per route, the state machine in the service, and the database. The frontend guard is a courtesy that stops a user pressing a button that was always going to 403; it is not what stops them | *"Which one would you remove?"* — none, but if forced, the frontend one. The database constraint is the only one a new script, a migration or a future service cannot bypass |
-| *"Your audit log is hash-chained. Is it immutable?"* | It is tamper-**evident**, not tamper-resistant, and the difference is stated wherever the claim appears. `UPDATE` and `DELETE` are refused by a trigger and a `REVOKE`; a superuser can still rewrite a row and recompute the tail. `make verify-audit` pinpoints an edited row by sequence number | *"How would you make it resistant?"* — periodically anchor the chain head somewhere this database cannot write: an append-only object store with retention lock, or a second system's log. That is named in the roadmap and not built, and saying so is better than claiming immutability |
+| *"Your audit log is hash-chained. Is it immutable?"* | It is tamper-**evident**, and the head is anchored. `UPDATE` and `DELETE` are refused by a trigger and a `REVOKE`, and `make verify-audit` pinpoints an edited row by sequence number. Because a superuser could rewrite a row and recompute the tail, a daily job signs the head — sequence, hash, instant, environment — with an Ed25519 key held outside the database, and verification reports three separate facts so a tampered chain is distinguishable from an untrusted key | *"What is still open?"* — filesystem access to the host yields the signing key, and nothing bounds the interval between checkpoints. *"Why not a blockchain?"* — it would make an audit trail depend on a third party being reachable and send a hash of this deployment's activity outside it; the exportable file gives the useful half, which is an independent copy anybody can verify |
 
 ---
 
@@ -5305,7 +5612,7 @@ table is per component.
 | **Rule engine** | 150,104 txn/sec single-process, rules-only | CPU on one core; the graph rules are the expensive ones | Shard by account number across processes — the rules are pure functions of one account's transactions plus a graph snapshot, so there is nothing to coordinate |
 | **Screening run** | One run reads a window of transactions into memory | Memory, at a window wide enough to matter for R010/R011 | Stream the window and build the graph incrementally; the graph is already derived per run rather than stored, so only the builder changes |
 | **PostgreSQL writes** | Single primary, 43 monthly partitions on `transactions` | Write throughput on one primary, and the partition calendar expiring ~18 months after deployment — a **named gap**, because nothing calls the helper that extends it | Schedule the existing `create_transaction_partition(date)` helper (two hours of work, [§9.6](#96-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে)), then read replicas for the console's queries |
-| **PostgreSQL reads** | Every console query hits the primary | The metrics scrape's eighteen aggregates, which is why they sit behind a TTL cache | Move the aggregates to a materialised view refreshed by the worker, or point the scrape at a replica |
+| **PostgreSQL reads** | Every console query hits the primary | The metrics scrape's twenty aggregates, which is why they sit behind a TTL cache | Move the aggregates to a materialised view refreshed by the worker, or point the scrape at a replica |
 | **Case documents** | `bytea`, 5 MB per document, 20 per case | Backup and restore time, stated as `aml_case_attachment_bytes_stored` with an alert at 2 GiB | Move the blob table to an object store behind the same service interface; the metadata table, the audit entry and the digest check do not change |
 | **Narrative generation** | One local model, cached, with a fallback template | Model latency under concurrent alerts — the 99.68% call reduction is what makes it viable at all | A queue in front of the provider with a concurrency limit, and a cloud provider for burst; the provider abstraction already exists |
 | **Notification outbox** | One worker, 10-second drain, `FOR UPDATE SKIP LOCKED` | Not throughput — `SKIP LOCKED` already allows many workers — but a noisy rule producing up to 25 messages from one run | Digest and per-user routing, which is the open half of [§9.5 gap 16](#95-the-gaps---আঠারোটি-ফাঁক) |
@@ -5477,7 +5784,7 @@ compliance reviewer are looking for different things.
 >
 > | Area | Planned here | Built |
 > |---|---|---|
-> | Persistence | none (roadmap item) | PostgreSQL 16, month-partitioned, 27 domain tables |
+> | Persistence | none (roadmap item) | PostgreSQL 16, month-partitioned, 28 domain tables |
 > | Audit | none | append-only, SHA-256 hash-chained, trigger-enforced |
 > | Auth | none | JWT (JSON Web Token) + Argon2id, 4 roles, refresh rotation with reuse detection |
 > | User administration | none | 9 admin endpoints; forced rotation of any password an admin has seen |
@@ -5487,7 +5794,7 @@ compliance reviewer are looking for different things.
 > | Rule structure | one method per rule in one class | one file per rule + a registry |
 > | `/rules` | hand-written list | generated from the live rules and settings |
 > | Money | `float` | `Decimal` / `NUMERIC(20,2)` / integer paisa end to end |
-> | Tests | ~40 | 1,122, with a real PostgreSQL integration suite |
+> | Tests | ~40 | 1,307, with a real PostgreSQL integration suite |
 >
 > **Eleven bugs in the code on this page were found by the test suite during
 > the build.** They are listed in [`README.md`](README.md#testing). Four worth

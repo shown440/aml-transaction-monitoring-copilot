@@ -32,7 +32,7 @@ transaction data is used anywhere.
 | 5 | [Quick start](#quick-start) | Running it, at zero cost |
 | 6 | [The eleven rules](#the-eleven-rules) | Each rule, its severity, score and trigger |
 | 7 | [Engineering decisions worth reading](#engineering-decisions-worth-reading) | Ten decisions, each with its cost |
-| 8 | [Testing](#testing) | 968 backend and 154 frontend tests, and the bugs they caught |
+| 8 | [Testing](#testing) | 1,114 backend and 193 frontend tests, and the bugs they caught |
 | 9 | [Stack](#stack) | Every technology, and why |
 | 10 | [Everything configurable is configuration](#everything-configurable-is-configuration) | What lives in `.env`, and why nothing is hardcoded |
 | 11 | [Scope and honesty](#scope-and-honesty) | What this is not, and what is deliberately unbuilt |
@@ -44,10 +44,11 @@ transaction data is used anywhere.
 | Document | What it is |
 |---|---|
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 architecture decisions, each with the alternative rejected and the cost accepted |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to set the project up, the invariants a change must not break, and what has to be true before a pull request |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 33 architecture decisions, each with the alternative rejected and the cost accepted |
 | [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the supplied backend standard, and why |
 | [`ENGINEERING-GUIDE.md` §4.13](ENGINEERING-GUIDE.md#413-follow-one-transaction-end-to-end---একটা-লেনদেনের-পুরো-যাত্রা) | A guided walk: one structured deposit followed from the HTTP route to the regulator's answer, thirteen stops, one file each |
-| [`ENGINEERING-GUIDE.md` §4.5](ENGINEERING-GUIDE.md#45-the-database---ডেটাবেস---erd) | The schema: 27 domain tables in five clustered ER diagrams, and why each foreign key deletes the way it does |
+| [`ENGINEERING-GUIDE.md` §4.5](ENGINEERING-GUIDE.md#45-the-database---ডেটাবেস---erd) | The schema: 28 domain tables in five clustered ER diagrams, and why each foreign key deletes the way it does |
 | [`ENGINEERING-GUIDE.md` §9](ENGINEERING-GUIDE.md#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | Honest self-assessment: what is solid, all eighteen gaps, the 47 defects found during the build, and what could not be verified |
 | [`ENGINEERING-GUIDE.md` §7](ENGINEERING-GUIDE.md#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) | One chapter per feature — the problem it exists for, the decisions and their costs, what was measured, and what it deliberately does not do |
 | [`ENGINEERING-GUIDE.md` §10](ENGINEERING-GUIDE.md#10-full-project-analysis---পুরো-প্রজেক্টের-বিশ্লেষণ) | Full analysis: a complete inventory of what exists and what does not, the question each feature invites and its answer, where each component stops scaling, and what must not be built |
@@ -126,14 +127,15 @@ are not copied from anywhere.
 | Rule administration | **11 endpoints** | Create, retune, enable and disable all eleven rules from the console; blocking pre-activation checks, maker-checker on every loosening, versioned with `as_of` replay — [§7.2](ENGINEERING-GUIDE.md#72-rule-administration---রুল-ব্যবস্থাপনা) |
 | Filing export | **18 operations** | Draft a CTR or STR on an alert, maker-checker approval, then goAML-style XML, CSV and PDF from administrable versioned templates with a preview; a produced document is stored once and returned unchanged thereafter — [§7.4](ENGINEERING-GUIDE.md#74-filing-export---ctr-ও-str-নথি-তৈরি) |
 | Watchlist screening | **11 operations** | Register a list, upload CSV/OFAC-XML/UN-XML, activate under maker-checker, test a name, exempt a discounted match; versions resolved by the run's reference time — [§7.3](ENGINEERING-GUIDE.md#73-sanctions-and-watchlist-screening---নিষেধাজ্ঞা-তালিকায়-নাম-মেলানো) |
-| Observability | **38 metric families** | `GET /metrics` in Prometheus exposition, a provisioned Grafana dashboard of 34 panels and 20 alert rules — including the three failures a log cannot show: screening stopped, no watchlist in force, an approved filing unsent — [`ENGINEERING-GUIDE.md` §7.5](ENGINEERING-GUIDE.md#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম) |
+| Observability | **40 metric families** | `GET /metrics` in Prometheus exposition, a provisioned Grafana dashboard of 36 panels and 22 alert rules — including the three failures a log cannot show: screening stopped, no watchlist in force, an approved filing unsent — [`ENGINEERING-GUIDE.md` §7.5](ENGINEERING-GUIDE.md#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম) |
 | Network detection | **2 graph rules** | A directed transfer graph derived per screening run from counterparty account numbers — never names — read by R010 (funnel) and R011 (circular funds); bounded cycle search that reports when it stopped looking — [`ENGINEERING-GUIDE.md` §7.6](ENGINEERING-GUIDE.md#76-counterparty-network-detection---লেনদেনের-জাল-থেকে-ধরা) |
 | Threshold tuning | **4 endpoints** | Analyst dispositions read back as a per-rule precision and a proposed threshold, with the effect stated as what would have happened to the alerts already judged. A proposal may never exclude a confirmed true positive, and is applied only through the existing maker-checker path — [`ENGINEERING-GUIDE.md` §7.7](ENGINEERING-GUIDE.md#77-threshold-tuning-from-analyst-dispositions---বিশ্লেষকের-সিদ্ধান্ত-থেকে-সীমা-শেখা) |
 | Notification delivery | **8 events** | A durable outbox written inside the same transaction as the change it describes, drained by a worker with classified retries to webhook or SMTP destinations configured in the console. The message carries an identifier and a link — never a customer, account, amount or narrative — [`ENGINEERING-GUIDE.md` §7.8](ENGINEERING-GUIDE.md#78-notification-delivery---সিদ্ধান্ত-মানুষের-কাছে-পৌঁছানো) |
 | Case file | **append-only** | Dated notes and stored documents on every alert: a note is retracted rather than edited, a document is withdrawn — which destroys the bytes and keeps the record — and a *download* writes an audit entry. Uploads are checked against their own leading bytes, not their declared type — [`ENGINEERING-GUIDE.md` §7.9](ENGINEERING-GUIDE.md#79-the-case-file---সিদ্ধান্তের-আশেপাশের-নথি) |
 | Regulator acknowledgement | **own axis** | What came back after a filing was sent, tracked separately from the filing's own status: an append-only correspondence log carrying the regulator's date beside ours, a response deadline written at transmission so a settings change cannot rewrite it, and a daily job that raises what nobody answered — [`ENGINEERING-GUIDE.md` §7.10](ENGINEERING-GUIDE.md#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) |
+| Audit head anchoring | **5 endpoints** | The chain head signed daily with an Ed25519 key held outside the database, append-only checkpoints, and an export that verifies offline — verification reports signature validity, key trust and chain agreement as three separate facts — [§7.11](ENGINEERING-GUIDE.md#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই) |
 | Deterministic replay | **byte-identical** | `evidence_hash` equal across runs and input orderings |
-| Tests | **1,122 passing** | 968 backend (89.53% coverage, gate 80%) + 154 frontend |
+| Tests | **1,307 passing** | 1,114 backend (89.47% coverage, gate 80%) + 193 frontend |
 
 <details>
 <summary><b>Why precision is not 1.000 — and why that matters</b></summary>
@@ -257,7 +259,7 @@ Each returns **structured evidence** (a dict, never prose) and a
 | R002 | Structuring / Smurfing | High | 45 | 3+ cash txns in the band below the threshold, inside a 48h sliding window |
 | R003 | High-Risk Jurisdiction | High | 40 | Any counterparty in a FATF-listed country |
 | R004 | Rapid Movement | High | 40 | ≥85% of a material credit leaving within 24h |
-| R005 | Velocity Spike | Medium | 25 | More than 15 transactions on one day |
+| R005 | Velocity Spike | Medium | 25 | More transactions in one day than both the absolute floor and the account's own learned baseline allow |
 | R006 | Round Amounts | Low | 15 | 4+ exact lakh-multiple transactions |
 | R007 | Income Mismatch | Medium | 30 | Turnover ≥10× declared KYC income |
 | R008 | PEP Material Activity | High | 35 | A politically exposed account holder moves cash reaching a material floor inside the window — PEP status alone never fires it |
@@ -346,9 +348,32 @@ Three layers: `BEFORE UPDATE OR DELETE` triggers that raise, the hash chain
 itself, and `REVOKE UPDATE, DELETE` from the application role.
 
 **What this proves and does not:** it makes tampering *evident*, not
-impossible. A database superuser can rewrite a row and recompute the tail.
-Going further needs the head hash anchored outside this database — noted in
-the roadmap rather than claimed here.
+impossible. Inside one database a superuser can rewrite a row and recompute
+the tail — which is why the head is also signed.
+</details>
+
+<details>
+<summary><b>The chain head is signed with a key the database never holds</b></summary>
+
+A daily job signs the chain head — sequence, head hash, instant and
+environment, canonicalised the same way the evidence hash is — with an
+**Ed25519** private key read from a filesystem path. A recomputed tail
+therefore contradicts a signature the database cannot reproduce.
+
+Verification reports three facts separately, because collapsing them hides
+which one failed: is the signature valid, is the key the one configuration
+pins, and does the chain still match the head that was signed. A rewritten
+audit row produces exactly `valid · trusted · chain does not match`.
+
+Checkpoints are append-only in their own right, and
+`GET /api/v1/audit/checkpoints/export` emits a self-contained file —
+public keys, the signed field list and the canonicalisation rule — that
+verifies offline with no access to this system.
+
+**What is still open:** filesystem access to the host yields the signing key,
+and a checkpoint says nothing about the interval between checkpoints. No
+third-party notary is used, deliberately: it would make the audit trail
+depend on an outbound call.
 </details>
 
 <details>
@@ -418,6 +443,13 @@ transaction ids as an array rather than by foreign key.
 Partition bounds are pinned to **UTC midnight** explicitly. The first version
 resolved them in the session timezone, putting the boundary at 00:00 +06 and
 filing late-month UTC transactions into the next partition.
+
+The calendar is extended by a daily worker job rather than left to the
+migration's pre-created window, and runway is measured as the number of
+*contiguous* months ahead — a hole next month means zero runway however far
+the calendar reaches past it. Two gauges watch it: months remaining, and rows
+that landed outside the calendar, the second treated as critical because the
+correct partition cannot be attached while such a row sits in the default.
 </details>
 
 <details>
@@ -446,7 +478,7 @@ that can never succeed.
 ## Testing
 
 ```bash
-make test             # 1,122 tests (968 backend + 154 frontend)
+make test             # 1,122 tests (1,114 backend + 193 frontend)
 cd backend && pytest tests/unit --no-cov -q     # no DB, no Redis, no model
 cd backend && pytest -m integration             # real PostgreSQL + Redis
 ```
@@ -541,13 +573,25 @@ compliance systems. The architecture, tests, constraints and measurements in
 this repository are real and reproducible. No claim of production deployment
 is made.
 
+**Could it be made production-grade?** Yes, and the architecture would not
+change — determinism, the audit chain, authority as database constraints and
+the migration discipline are the hard parts and they are already here. What
+stands in the way is operational and institutional: no TLS termination, no
+backups or restore drill, no retention and purge path, unencrypted case-file
+attachments, customer identifiers in the model prompt (harmless with the
+bundled local model, a data-residency question with a hosted one), no
+deployment manifests, no SSO or MFA, and — above all — the fact that it has never been validated
+against real data. [`ENGINEERING-GUIDE.md` §9.13](ENGINEERING-GUIDE.md#913-production-readiness---প্রোডাকশনে-নেওয়া-যাবে-কি-না)
+sets all of it out in three tiers, with the sequence, the honest effort and
+the shortcuts that must be refused.
+
 **What is deliberately not built**, rather than built badly:
 
-- Per-customer behavioural baselining for R005 (needs a profiling store and a
-  warm-up policy; an absolute limit is the honest version without them)
 - Cross-account aggregation for one customer
 - Alert prioritisation ranking within CRITICAL
-- Head-hash anchoring outside the database
+- Anchoring the audit head with a third-party notary or a blockchain. The head
+  is signed with an Ed25519 key held outside the database and the signatures
+  are exportable, which is the part that needs no outbound call
 - Real regulator submission transport
 - A live feed from OFAC, the UN or the EU. Name screening is built and
   administrable, but the lists are uploaded: redistributing a published
@@ -559,9 +603,8 @@ is made.
 
 ## Roadmap
 
-- [ ] Anchor the audit head hash in write-once storage, for tamper *resistance*
 - [ ] A joint proposal across a rule's several parameters, on top of the shipped per-parameter tuning
-- [ ] Per-customer behavioural baselines alongside the absolute velocity limit
+- [ ] Peer-group comparison for velocity, on top of the shipped per-account baseline
 - [ ] ML for alert *prioritisation* — ranking the queue, rules still deciding
 - [ ] A visual counterparty graph in the console, on top of the shipped R010/R011 detection
 - [ ] OpenTelemetry traces across API, worker and database
@@ -582,7 +625,8 @@ MIT — see [LICENSE](LICENSE).
 | Document | What it is |
 |---|---|
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 12 architecture decisions, each with the alternative rejected and the cost accepted |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to set the project up, the invariants a change must not break, and what has to be true before a pull request |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 33 architecture decisions, each with the alternative rejected and the cost accepted |
 | [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: how it is built, why each decision was made, and what is still missing |
 
 ---

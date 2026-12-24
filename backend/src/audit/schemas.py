@@ -35,3 +35,50 @@ class ChainVerificationOut(Schema):
     first_broken_sequence: int | None = None
     head_hash: str | None = None
     message: str
+
+
+class CheckpointOut(Schema):
+    """One signed commitment to the chain's head."""
+
+    checkpoint_id: str
+    head_sequence: int
+    chain_head_hash: str
+    signed_at: UtcDatetime
+    environment: str
+    algorithm: str
+    signature: str
+    public_key_fingerprint: str
+
+
+class CheckpointVerdictOut(Schema):
+    """What one stored checkpoint says when it is checked again.
+
+    Three separate booleans rather than one verdict, because they fail for
+    different reasons and the reviewer's next action differs. A valid
+    signature made by an untrusted key is not a corrupt row — it is what a
+    re-signed chain looks like.
+    """
+
+    checkpoint_id: str
+    head_sequence: int
+    signed_at: str
+    public_key_fingerprint: str
+    signature_valid: bool
+    key_is_trusted: bool
+    #: ``None`` when the audit row this pins no longer exists.
+    chain_matches: bool | None
+    is_sound: bool
+    message: str
+
+
+class CheckpointStatusOut(Schema):
+    """Whether the chain's head is anchored, and how recently."""
+
+    is_configured: bool
+    trusted_public_key_fingerprint: str | None
+    total_checkpoints: int
+    latest: CheckpointOut | None
+    #: Audit entries written since the last checkpoint — the window in
+    #: which a rewrite would currently go unanchored.
+    entries_since_latest: int | None
+    message: str

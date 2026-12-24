@@ -145,8 +145,12 @@ llm-info: ## Show the requested accelerator vs the one actually in use
 	cd $(BE) && PYTHONPATH=. $(PY) -m scripts.llm_info
 
 .PHONY: verify-audit
-verify-audit: ## Re-walk the audit-log hash chain and report any tampering
+verify-audit: ## Re-walk the audit chain and re-check its signed checkpoints
 	$(COMPOSE) exec api python -m scripts.verify_audit
+
+.PHONY: audit-checkpoint-key
+audit-checkpoint-key: ## Generate the Ed25519 key that signs audit checkpoints
+	cd $(BE) && PYTHONPATH=. $(PY) -m scripts.audit_checkpoint_key
 
 .PHONY: ci
 ci: lint test ## Everything CI runs

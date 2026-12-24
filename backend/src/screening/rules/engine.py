@@ -40,6 +40,7 @@ from src.common.logging import get_logger
 from src.common.money import Money
 from src.config import Settings, get_settings
 from src.network.graph import NetworkSnapshot
+from src.screening.baseline import BaselineSnapshot
 from src.screening.rules.base import Rule, RuleContext
 from src.screening.rules.registry import all_rules
 from src.screening.schemas import AlertOut, CustomerIn, RuleHit, TransactionIn
@@ -111,6 +112,7 @@ class RuleEngine:
         profile: CustomerIn | None = None,
         watchlist: WatchlistSnapshot | None = None,
         network: NetworkSnapshot | None = None,
+        baseline: BaselineSnapshot | None = None,
     ) -> AlertOut | None:
         """Screen one account. ``None`` when no rule fires.
 
@@ -128,6 +130,7 @@ class RuleEngine:
             profile=profile,
             watchlist=watchlist,
             network=network,
+            baseline=baseline,
         )
         if ctx.is_empty:
             return None
@@ -177,6 +180,7 @@ class RuleEngine:
         as_of: datetime,
         watchlist: WatchlistSnapshot | None = None,
         network: NetworkSnapshot | None = None,
+        baseline: BaselineSnapshot | None = None,
     ) -> list[AlertOut]:
         """Group by account, screen each, return alerts worst-first.
 
@@ -212,6 +216,21 @@ class RuleEngine:
             else network
         )
 
+        # Same reasoning for the activity baseline, and the same escape
+        # hatch: a caller that wants R005 on the plain absolute limit
+        # passes ``BaselineSnapshot.empty(...)``, which states that
+        # intention rather than leaving it to a ``None`` that could as
+        # easily mean "forgot to wire it".
+        activity = (
+            BaselineSnapshot.from_transactions(
+                (txn for rows in by_account.values() for txn in rows),
+                as_of=as_of,
+                window_days=self.settings.velocity_baseline_window_days,
+            )
+            if baseline is None and self.settings.velocity_baseline_enabled
+            else baseline
+        )
+
         alerts: list[AlertOut] = []
         for account_no, account_txns in by_account.items():
             customer_id = account_txns[0].customer_id
@@ -233,6 +252,9 @@ class RuleEngine:
                 # screened last must not see a network the account
                 # screened first could not.
                 network=graph,
+                # And one baseline: the median an account is measured
+                # against cannot depend on its position in the batch.
+                baseline=activity,
             )
             if alert is not None:
                 alerts.append(alert)

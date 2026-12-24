@@ -23,6 +23,12 @@ export function formatParameter(value: string, kind: ParameterKind): string {
       const parsed = Number(value);
       return Number.isFinite(parsed) ? `${(parsed * 100).toFixed(2)}%` : value;
     }
+    case "multiplier": {
+      const parsed = Number(value);
+      // Trailing zeros dropped: "4x", not "4.0x". The stored value keeps
+      // its precision; this is only how it reads on screen.
+      return Number.isFinite(parsed) ? `${String(parsed)}x` : value;
+    }
     case "hours":
       return `${value} h`;
     case "integer":

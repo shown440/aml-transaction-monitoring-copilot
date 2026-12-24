@@ -126,6 +126,8 @@ class MetricsService:
                     rules_enabled=counts.rules_enabled,
                     audit_entries=counts.audit_entries,
                     locked_users=counts.locked_users,
+                    transaction_partitions_ahead=counts.transaction_partitions_ahead,
+                    transaction_default_partition_rows=(counts.transaction_default_partition_rows),
                     last_screening_run=counts.last_screening_run,
                 )
             )

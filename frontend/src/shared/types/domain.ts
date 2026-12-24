@@ -296,7 +296,20 @@ export interface RuleCatalogue {
  * vocabulary: a proposal about a `money` parameter has to be formatted as
  * money, and a second copy of this union is a second thing to forget.
  */
-export type ParameterKind = "money" | "integer" | "ratio" | "similarity" | "hours" | "country_list";
+export type ParameterKind =
+  | "money"
+  | "integer"
+  | "ratio"
+  | "similarity"
+  | "hours"
+  /**
+   * A factor applied to a measured figure, such as "five times this
+   * account's median day". Separate from `ratio`, which is capped at one
+   * and rendered as a percentage: a multiplier of 5 shown as "500%" reads
+   * plausibly and means nothing.
+   */
+  | "multiplier"
+  | "country_list";
 
 export interface RuleParameterSpec {
   readonly name: string;
@@ -535,6 +548,63 @@ export interface ChainVerification {
   /** The earliest altered or deleted row, when the chain is broken. */
   readonly first_broken_sequence: number | null;
   readonly head_hash: string | null;
+  readonly message: string;
+}
+
+// ── Audit checkpoints ────────────────────────────────────────────────
+
+/**
+ * A signed commitment to the audit chain's head at one instant.
+ *
+ * The chain makes tampering evident; it cannot tell an untouched chain
+ * from one that was rewritten and recomputed, because it has no memory of
+ * what the head used to be. A checkpoint is that memory: the head's
+ * sequence and hash, signed with a key held outside the database.
+ */
+export interface AuditCheckpoint {
+  readonly checkpoint_id: string;
+  readonly head_sequence: number;
+  readonly chain_head_hash: string;
+  readonly signed_at: string;
+  readonly environment: string;
+  readonly algorithm: string;
+  readonly signature: string;
+  readonly public_key_fingerprint: string;
+}
+
+/**
+ * What one stored checkpoint says when it is checked again.
+ *
+ * Three booleans rather than one verdict, because they fail for different
+ * reasons and the response differs. A valid signature made by an
+ * untrusted key is not a corrupt row — it is what a re-signed chain looks
+ * like.
+ */
+export interface CheckpointVerdict {
+  readonly checkpoint_id: string;
+  readonly head_sequence: number;
+  readonly signed_at: string;
+  readonly public_key_fingerprint: string;
+  readonly signature_valid: boolean;
+  readonly key_is_trusted: boolean;
+  /** `null` when the audit entry this pins no longer exists. */
+  readonly chain_matches: boolean | null;
+  readonly is_sound: boolean;
+  readonly message: string;
+}
+
+/** Whether the chain's head is anchored, and how wide the gap is. */
+export interface CheckpointStatus {
+  readonly is_configured: boolean;
+  readonly trusted_public_key_fingerprint: string | null;
+  readonly total_checkpoints: number;
+  readonly latest: AuditCheckpoint | null;
+  /**
+   * Audit entries written since the last checkpoint — the window in which
+   * a rewrite would currently go unanchored. Reported rather than hidden:
+   * the honest claim is "anchored up to here", not "anchored".
+   */
+  readonly entries_since_latest: number | null;
   readonly message: string;
 }
 

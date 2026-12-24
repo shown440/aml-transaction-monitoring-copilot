@@ -12,6 +12,23 @@ happens is if someone else used it. The response is to revoke the whole
 session, not just the token, so both copies die and the user re-logs in.
 Without rotation a stolen refresh token is a week of silent access.
 
+Brute force: two counters, not one
+----------------------------------
+Login is guarded at two different granularities, because each one is
+blind to the attack the other catches:
+
+* **Per identity** (:class:`~src.common.cache.LoginThrottle`, five
+  attempts) stops someone grinding passwords against one account.
+* **Per source address** (:class:`~src.common.cache.LoginSourceThrottle`,
+  a much higher ceiling) stops someone trying one password against a
+  thousand accounts — a sweep in which no single identity ever reaches
+  its own ceiling.
+
+The source counter is checked first: it is the cheaper decision, and a
+sweep should be cut off before it costs a password verification. Both
+counters record every failure; the account lockout held in the database
+is a third, slower layer that survives a Redis flush.
+
 Enumeration resistance
 ----------------------
 A wrong email and a wrong password return the identical error, and the
@@ -41,7 +58,7 @@ from src.auth.tokens import (
     issue_refresh_token,
     new_session_id,
 )
-from src.common.cache import LoginThrottle, TokenDenylist
+from src.common.cache import LoginSourceThrottle, LoginThrottle, TokenDenylist
 from src.common.clock import utc_now
 from src.common.logging import get_logger
 from src.config import Settings
@@ -74,12 +91,14 @@ class AuthService:
         session: AsyncSession,
         settings: Settings,
         throttle: LoginThrottle,
+        source_throttle: LoginSourceThrottle,
         denylist: TokenDenylist,
         audit: AuditService,
     ) -> None:
         self._users = UserRepository(session)
         self._settings = settings
         self._throttle = throttle
+        self._source_throttle = source_throttle
         self._denylist = denylist
         self._audit = audit
 
@@ -90,10 +109,23 @@ class AuthService:
     ) -> AuthResult:
         """Authenticate and issue a token pair.
 
-        :raises RateLimitExceededError: the account is throttled.
+        :raises RateLimitExceededError: the account, or the address it is
+            being tried from, is throttled.
         :raises AuthenticationError: wrong credentials, or an inactive or
             locked account — all reported identically.
         """
+        # Source first: see "Brute force: two counters" above. A sweep is
+        # refused before it costs an Argon2id verification, and the
+        # account-level counter is left untouched so a spray cannot lock
+        # out the accounts it is sweeping.
+        if ip_address:
+            locked, retry_after = await self._source_throttle.is_locked(ip_address)
+            if locked:
+                # ``_audit_failure`` already publishes the metric.
+                await self._audit_failure(email, "throttled_source", ip_address, user_agent)
+                log.warning("login refused, source throttled", retry_after=retry_after)
+                raise RateLimitExceededError(retry_after)
+
         locked, retry_after = await self._throttle.is_locked(email)
         if locked:
             await self._audit_failure(email, "throttled", ip_address, user_agent)
@@ -108,6 +140,9 @@ class AuthService:
 
         if user is None or not password_ok:
             attempts = await self._throttle.record_failure(email)
+            from_source = (
+                await self._source_throttle.record_failure(ip_address) if ip_address else 0
+            )
             if user is not None:
                 await self._users.record_login_failure(
                     user,
@@ -115,7 +150,12 @@ class AuthService:
                     lockout_minutes=self._settings.login_lockout_minutes,
                 )
             await self._audit_failure(email, "bad_credentials", ip_address, user_agent)
-            log.warning("login failed", email_hint=_mask(email), attempts=attempts)
+            log.warning(
+                "login failed",
+                email_hint=_mask(email),
+                attempts=attempts,
+                attempts_from_source=from_source,
+            )
             raise AuthenticationError()
 
         # Checked only after the password is verified: telling an attacker

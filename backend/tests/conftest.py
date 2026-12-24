@@ -19,6 +19,7 @@ import pytest
 
 from src.config import Settings
 from src.network.graph import NetworkSnapshot
+from src.screening.baseline import BaselineSnapshot
 from src.screening.constants import Channel, TxnType
 from src.screening.rules import RuleEngine
 from src.screening.schemas import CustomerIn, TransactionIn
@@ -29,6 +30,22 @@ AS_OF = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
 
 ACCOUNT = "ACC-000001"
 CUSTOMER = "CUST000001"
+
+
+#: Every parameter the ``velocity_spike`` template declares.
+#:
+#: A template's parameter document has to be complete — that is what stops
+#: a rule version going live with a threshold nobody set — so a test that
+#: cares about one figure still has to supply the rest. Stated once here
+#: rather than in each suite, so adding a parameter to the template is one
+#: edit rather than a hunt through the admin tests.
+VELOCITY_DEFAULTS: dict[str, object] = {
+    "velocity_max_txn_per_day": 15,
+    "velocity_baseline_window_days": 90,
+    "velocity_baseline_min_days": 14,
+    "velocity_baseline_multiplier": 4.0,
+    "velocity_score": 20,
+}
 
 
 @pytest.fixture(scope="session")
@@ -54,6 +71,13 @@ def settings() -> Settings:
         rapid_movement_outflow_ratio=0.85,
         rapid_movement_window_hours=24,
         velocity_max_txn_per_day=15,
+        # The behavioural half of R005. Stated here so a test asserting
+        # the absolute boundary is not quietly screened against a
+        # baseline learned from a developer's .env.
+        velocity_baseline_enabled=True,
+        velocity_baseline_window_days=90,
+        velocity_baseline_min_days=14,
+        velocity_baseline_multiplier=4.0,
         round_amount_min=Decimal("100000.00"),
         round_amount_multiple=Decimal("100000.00"),
         round_amount_min_count=4,
@@ -130,6 +154,7 @@ def screen(engine: RuleEngine):
         profile: CustomerIn | None = None,
         watchlist: WatchlistSnapshot | None = None,
         network: NetworkSnapshot | None = None,
+        baseline: BaselineSnapshot | None = None,
     ):
         return engine.screen_account(
             account_no=ACCOUNT,
@@ -148,6 +173,11 @@ def screen(engine: RuleEngine):
             # describe a ring, so a test about a network rule builds the
             # snapshot itself and passes it here.
             network=network,
+            # Absent by default, which R005 reads as "apply the absolute
+            # limit alone" — the behaviour every boundary test below was
+            # written against. A test about the learned baseline builds
+            # the snapshot itself and passes it here.
+            baseline=baseline,
         )
 
     return _screen

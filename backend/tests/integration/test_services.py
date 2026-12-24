@@ -22,6 +22,7 @@ from src.auth.service import AuthService
 from src.auth.tokens import decode_token
 from src.common.cache import (
     IdempotencyStore,
+    LoginSourceThrottle,
     LoginThrottle,
     NarrativeCache,
     RateLimiter,
@@ -30,6 +31,7 @@ from src.common.cache import (
 from src.exceptions import AuthenticationError, RateLimitExceededError
 from src.screening.constants import TxnType
 from src.screening.generator import SyntheticDataGenerator
+from src.screening.repository import TransactionRepository
 from src.screening.schemas import CustomerIn, TransactionIn
 from src.screening.service import ScreeningService
 from src.watchlist.demo import (
@@ -55,6 +57,7 @@ def auth_service(session, settings, redis_client) -> AuthService:
         session=session,
         settings=settings,
         throttle=LoginThrottle(redis_client, settings),
+        source_throttle=LoginSourceThrottle(redis_client, settings),
         denylist=TokenDenylist(redis_client),
         audit=AuditService(session),
     )
@@ -239,6 +242,116 @@ class TestLogin:
                 email="throttle@example.com", password=PASSWORD, ip_address=None, user_agent=None
             )
         assert excinfo.value.retry_after_seconds > 0
+
+    async def test_a_sweep_from_one_address_is_throttled(self, session, db_settings, redis_client):
+        """Password spraying: one attempt each against many accounts.
+
+        No single identity reaches its own five-attempt ceiling, so the
+        per-identity throttle never fires. The per-source counter is the
+        only thing that sees the sweep at all.
+        """
+        settings = db_settings.model_copy(update={"login_source_max_attempts": 3})
+        service = auth_service(session, settings, redis_client)
+        attacker_ip = "198.51.100.7"
+
+        for index in range(settings.login_source_max_attempts):
+            await service.create_user(
+                email=f"sweep{index}@example.com",
+                full_name=f"Sweep {index}",
+                password=PASSWORD,
+                role=UserRole.ANALYST,
+            )
+            await session.flush()
+            with pytest.raises(AuthenticationError):
+                await service.login(
+                    email=f"sweep{index}@example.com",
+                    password="WrongPassword#1",
+                    ip_address=attacker_ip,
+                    user_agent=None,
+                )
+
+        # Each account saw exactly one failure, so none of them is locked.
+        for index in range(settings.login_source_max_attempts):
+            user = await UserRepository(session).by_email(f"sweep{index}@example.com")
+            assert user is not None
+            assert not user.is_locked
+
+        # The address, however, is. Even a correct password for an account
+        # it has never touched is refused.
+        await service.create_user(
+            email="untouched@example.com",
+            full_name="Untouched",
+            password=PASSWORD,
+            role=UserRole.ANALYST,
+        )
+        await session.flush()
+        with pytest.raises(RateLimitExceededError) as excinfo:
+            await service.login(
+                email="untouched@example.com",
+                password=PASSWORD,
+                ip_address=attacker_ip,
+                user_agent=None,
+            )
+        assert excinfo.value.retry_after_seconds > 0
+
+        # And only that address: everyone else still gets in.
+        result = await service.login(
+            email="untouched@example.com",
+            password=PASSWORD,
+            ip_address="203.0.113.9",
+            user_agent=None,
+        )
+        assert result.user.email == "untouched@example.com"
+
+    async def test_a_success_does_not_clear_the_source_counter(
+        self, session, db_settings, redis_client
+    ):
+        """Holding one valid credential must not reset the sweep counter.
+
+        Otherwise an attacker logs in to their own account between bursts
+        and the per-source ceiling is never reached.
+        """
+        settings = db_settings.model_copy(update={"login_source_max_attempts": 2})
+        service = auth_service(session, settings, redis_client)
+        ip_address = "198.51.100.22"
+        await service.create_user(
+            email="holder@example.com",
+            full_name="Holder",
+            password=PASSWORD,
+            role=UserRole.ANALYST,
+        )
+        await session.flush()
+
+        with pytest.raises(AuthenticationError):
+            await service.login(
+                email="holder@example.com",
+                password="WrongPassword#1",
+                ip_address=ip_address,
+                user_agent=None,
+            )
+        # A genuine success in between.
+        await service.login(
+            email="holder@example.com",
+            password=PASSWORD,
+            ip_address=ip_address,
+            user_agent=None,
+        )
+        with pytest.raises(AuthenticationError):
+            await service.login(
+                email="holder@example.com",
+                password="WrongPassword#2",
+                ip_address=ip_address,
+                user_agent=None,
+            )
+
+        # Two failures counted despite the success between them.
+        with pytest.raises(RateLimitExceededError):
+            await service.login(
+                email="holder@example.com",
+                password=PASSWORD,
+                ip_address=ip_address,
+                user_agent=None,
+            )
 
     async def test_successful_login_clears_the_failure_counter(
         self, session, db_settings, redis_client
@@ -627,6 +740,93 @@ class TestScreeningPipeline:
         after = await session.scalar(select(func.count()).select_from(Alert))
         assert len(alerts) == 1
         assert before == after
+
+    async def test_the_velocity_baseline_is_read_from_stored_history(self, session, db_settings):
+        """R005's behavioural half, through the database.
+
+        A merchant with 40 transactions a day for 30 days is ingested, and
+        then one more ordinary day is screened. The absolute limit of 15
+        would fire on it; the account's own median of 40 should not. This
+        is the false positive the rule was listed as a known gap for, and
+        it can only be proved on the persisted path — the baseline lives
+        in the transaction table, not in the batch.
+        """
+        repository = TransactionRepository(session)
+        history = [
+            TransactionIn(
+                txn_id=f"HIST-{day}-{index}",
+                account_no="ACC-MERCHANT",
+                customer_id="CUST-MERCHANT",
+                # Midday minus a few hours keeps every row inside one UTC
+                # day, which is the bucket both the query and the rule use.
+                occurred_at=AS_OF - timedelta(days=day, hours=index * 0.2),
+                amount="50000.00",
+                txn_type=TxnType.TRANSFER,
+            )
+            for day in range(1, 31)
+            for index in range(40)
+        ]
+        await repository.bulk_upsert(history)
+        await session.flush()
+
+        today = [
+            TransactionIn(
+                txn_id=f"TODAY-{index}",
+                account_no="ACC-MERCHANT",
+                customer_id="CUST-MERCHANT",
+                occurred_at=AS_OF - timedelta(hours=index * 0.2),
+                amount="50000.00",
+                txn_type=TxnType.TRANSFER,
+            )
+            for index in range(40)
+        ]
+        service = screening_service(session, db_settings)
+        alerts = await service.screen_in_memory(today, as_of=AS_OF)
+        assert not any("R005" in alert.rule_ids for alert in alerts)
+
+        # And the baseline itself says where the figure came from.
+        snapshot = await service._baseline_for(AS_OF, today)
+        applied = snapshot.limit_for("ACC-MERCHANT", db_settings)
+        assert applied.basis == "baseline"
+        assert applied.median_daily_count == 40
+        assert applied.active_days == 31
+        assert applied.source == "history"
+
+    async def test_a_reposted_batch_is_not_counted_twice(self, session, db_settings):
+        """Double counting would raise the median and loosen the rule.
+
+        Re-posting a batch is a normal operational event — a retried call,
+        a replayed extract — and the ingest upsert is built for it. The
+        baseline has to be built for it too, because a control that
+        loosens itself when data arrives twice fails silently.
+        """
+        batch = [
+            TransactionIn(
+                txn_id=f"DUP-{index}",
+                account_no="ACC-DUP",
+                customer_id="CUST-DUP",
+                occurred_at=AS_OF - timedelta(hours=index * 0.2),
+                amount="50000.00",
+                txn_type=TxnType.TRANSFER,
+            )
+            for index in range(12)
+        ]
+        await TransactionRepository(session).bulk_upsert(batch)
+        await session.flush()
+
+        service = screening_service(session, db_settings)
+        snapshot = await service._baseline_for(AS_OF, batch)
+        baseline = snapshot.accounts["ACC-DUP"]
+        assert baseline.active_days == 1
+        # Twelve, not twenty-four.
+        assert baseline.median_daily_count == 12
+
+    async def test_a_disabled_baseline_leaves_the_absolute_limit_alone(self, session, db_settings):
+        """The deployment switch, asserted rather than assumed."""
+        off = db_settings.model_copy(update={"velocity_baseline_enabled": False})
+        snapshot = await screening_service(session, off)._baseline_for(AS_OF)
+        assert snapshot.accounts == {}
+        assert snapshot.limit_for("ACC-ANY", off).limit == off.velocity_max_txn_per_day
 
     async def test_income_is_taken_from_the_customer_profile(self, session, db_settings):
         """R007 needs the KYC income to be wired through the pipeline."""

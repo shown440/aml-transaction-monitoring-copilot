@@ -36,6 +36,7 @@ from src.screening.rule_constants import ChangeStatus, RuleScope
 from src.screening.rule_repository import RuleRepository
 from src.screening.rule_service import RuleService
 from src.screening.rules.registry import rule_ids
+from tests.conftest import VELOCITY_DEFAULTS
 
 pytestmark = [
     pytest.mark.integration,
@@ -208,7 +209,7 @@ class TestCreate:
             rule_name="Velocity at 8",
             description="",
             regulation_ref="Internal",
-            parameters={"velocity_max_txn_per_day": 8, "velocity_score": 20},
+            parameters={**VELOCITY_DEFAULTS, "velocity_max_txn_per_day": 8},
             reason="high-velocity retail segment",
         )
         versions = await rules.versions(definition.rule_id)

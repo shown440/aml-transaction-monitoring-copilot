@@ -2303,6 +2303,144 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 39,
+      "type": "stat",
+      "title": "Partition calendar runway",
+      "description": "Months of transaction partition calendar ahead of the current month. When this reaches zero, inserts stop landing in a monthly partition and start landing in the DEFAULT one, where they are invisible to partition pruning. Red below three months: creating a partition is instant, moving rows out of the default partition is not.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aml-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 39
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "mo",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 3
+              },
+              {
+                "color": "green",
+                "value": 6
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aml-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "aml_transaction_partition_months_ahead",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "stat",
+      "title": "Rows outside the partition calendar",
+      "description": "Transactions sitting in the DEFAULT partition. Any non-zero value is a finding, not a statistic: the partition for their month cannot be attached while they overlap it, so the repair gets harder the longer it waits.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aml-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 39
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aml-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "aml_transaction_default_partition_rows",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        }
+      ]
     }
   ],
   "refresh": "30s",

@@ -300,3 +300,39 @@ groups:
             The regulator asked for more information about a filing. A
             query is ordinary correspondence, but it is an open
             obligation, and it must not sit behind "acknowledged, done".
+
+      - alert: TransactionPartitionCalendarRunningOut
+        # Three months of runway. Chosen so the warning arrives while the
+        # fix is still a routine job run rather than an incident: creating
+        # a partition is instant, but moving rows *out* of the default
+        # partition is not.
+        expr: aml_transaction_partition_months_ahead < 3
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Only {{ $value }} month(s) of transaction partitions remain"
+          description: >-
+            The transaction table is RANGE partitioned by month. When the
+            calendar runs out, inserts do not fail — they land in the
+            DEFAULT partition, where they are invisible to partition
+            pruning and cannot be moved into the correct partition until
+            the overlap is cleared by hand. The maintenance job extends
+            the calendar daily; this firing means the job is not running,
+            or cannot issue DDL.
+
+      - alert: TransactionsInDefaultPartition
+        # Not a threshold: one row here is already the condition.
+        expr: aml_transaction_default_partition_rows > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} transaction(s) fell outside the partition calendar"
+          description: >-
+            These rows are outside every monthly bound, so every query
+            that should have pruned to one month now scans them in full,
+            and the partition for their month cannot be attached while
+            they sit here. Either the calendar ran short, or a backfill
+            carried dates outside it — both are data-placement faults
+            that have to be repaired before they grow.
