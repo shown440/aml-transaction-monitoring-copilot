@@ -1,0 +1,47 @@
+# ═══════════════════════════════════════════════════════════════════
+#  Prometheus configuration for the local stack.
+#
+#  One job, one target: this is a single service, and a monitoring setup
+#  that models more than exists is a setup nobody trusts. Service
+#  discovery, federation and remote write are deliberately absent — they
+#  belong to whoever deploys this, not to the repository.
+# ═══════════════════════════════════════════════════════════════════
+
+global:
+  # 15s is the scrape interval the API's gauge cache is tuned for
+  # (METRICS_GAUGE_TTL_SECONDS). Polling faster would not produce fresher
+  # database gauges, only more cache hits.
+  scrape_interval: 15s
+  # Time a scrape may take before it is recorded as failed. Below the
+  # API's own collection timeout, so a slow database shows up as "up but
+  # serving stale gauges" rather than as "target down".
+  scrape_timeout: 10s
+  evaluation_interval: 30s
+  external_labels:
+    service: aml-copilot
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: aml-api
+    metrics_path: /metrics
+    # Container DNS name on the compose network. The API's port is
+    # published to the host as well, but scraping over the host would
+    # route monitoring traffic through the port mapping for no reason.
+    static_configs:
+      - targets: ["api:8000"]
+        labels:
+          component: api
+    # Uncomment together with METRICS_TOKEN in backend/.env. Prometheus
+    # reads the file at start, so the token lives on disk either way;
+    # `credentials_file` keeps it out of this file at least.
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/metrics_token
+
+  # Prometheus scrapes itself so "is the monitoring up" is answerable
+  # from the same place as everything else.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -35,8 +35,13 @@ from src.common.money import Money, ratio, to_minor, total
 from src.config import Settings
 from src.constants import RiskLevel, Typology
 from src.screening.rules.base import (
+    Comparison,
+    ParamDirection,
+    ParamKind,
+    ParamSpec,
     Rule,
     RuleContext,
+    TuningObservation,
     evidence_amounts,
     hours_between,
     truncate_list,
@@ -55,6 +60,61 @@ class RapidMovementRule(Rule):
     description = (
         "A material credit followed by near-total outflow inside a short window, "
         "indicating the account is being used as a conduit rather than for savings."
+    )
+    template_id = "rapid_movement"
+    parameters_spec = (
+        ParamSpec(
+            name="rapid_movement_min_credit",
+            label="Minimum incoming credit",
+            kind=ParamKind.MONEY,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal("1000.00"),
+            maximum=Decimal("1000000000.00"),
+            unit="currency",
+        ),
+        ParamSpec(
+            name="rapid_movement_outflow_ratio",
+            label="Outflow ratio",
+            kind=ParamKind.RATIO,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            minimum=Decimal("0.10"),
+            maximum=Decimal("1.00"),
+            unit="ratio",
+            help_text="0.85 means 85% or more of the credit left within the window.",
+        ),
+        ParamSpec(
+            name="rapid_movement_window_hours",
+            label="Outflow window",
+            kind=ParamKind.HOURS,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(1),
+            maximum=Decimal(168),
+            unit="hours",
+        ),
+        ParamSpec(
+            name="rapid_movement_score",
+            label="Score contribution",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(0),
+            maximum=Decimal(100),
+            unit="points",
+        ),
+    )
+
+    tuning_observations = (
+        TuningObservation(
+            parameter="rapid_movement_min_credit",
+            evidence_key="credit_amount",
+            comparison=Comparison.AT_OR_ABOVE,
+            label="the credit that was passed through",
+        ),
+        TuningObservation(
+            parameter="rapid_movement_outflow_ratio",
+            evidence_key="outflow_ratio",
+            comparison=Comparison.AT_OR_ABOVE,
+            label="the share of the credit that left again",
+        ),
     )
 
     def score(self, settings: Settings) -> int:

@@ -31,11 +31,13 @@ value is a missed filing, not a rounding nuisance.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     Float,
     ForeignKey,
     Index,
@@ -98,6 +100,16 @@ class Transaction(Base, TimestampMixin):
             "amount",
             postgresql_where="txn_type IN ('cash_deposit', 'cash_withdrawal')",
         ),
+        # The network access path: edges out of an account, in time order.
+        # Partial, because most transactions have no counterparty account
+        # at all (cash has none), so the index covers the minority of rows
+        # that can form an edge rather than the whole table.
+        Index(
+            "ix_transactions_counterparty_account",
+            "counterparty_account_no",
+            "occurred_at",
+            postgresql_where="counterparty_account_no IS NOT NULL",
+        ),
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint("char_length(counterparty_country) = 2", name="country_iso2"),
     )
@@ -112,6 +124,18 @@ class Transaction(Base, TimestampMixin):
     #: account's history across partitions by the accident of when a
     #: batch arrived.
     occurred_at: Mapped[TimestampColumn] = mapped_column(nullable=False)
+
+    #: The UTC calendar day of ``occurred_at``, stored so it can be
+    #: indexed. ``GROUP BY (timezone('UTC', occurred_at))::date`` is a
+    #: question no index can serve, and R005's learned baseline asks it of
+    #: every account in every run.
+    #:
+    #: **Derived, never written.** A trigger sets it on insert and on any
+    #: update of ``occurred_at``, so the column cannot drift out of step
+    #: with the timestamp it describes — not even if a future caller
+    #: supplies it. It is mapped here to be discoverable and queryable,
+    #: not to be assigned. See migration ``0017``.
+    occurred_on: Mapped[date] = mapped_column(Date, nullable=True)
 
     account_no: Mapped[str] = mapped_column(String(64), nullable=False)
     customer_id: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -142,6 +166,17 @@ class Transaction(Base, TimestampMixin):
 
     counterparty_country: Mapped[str] = mapped_column(String(2), nullable=False, default="BD")
     counterparty_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+    #: The other side's account number, when the source system knows it.
+    #:
+    #: Nullable because most transactions have no second account: a cash
+    #: deposit has none at all, and an inbound wire often carries a name
+    #: and no resolvable account. Network detection builds its edges from
+    #: this column alone, never from the name — matching parties by name
+    #: would merge every customer who shares one into a single node, and
+    #: a laundering ring invented out of a common surname is worse than no
+    #: ring at all.
+    counterparty_account_no: Mapped[str | None] = mapped_column(String(64), nullable=True)
     branch_code: Mapped[str] = mapped_column(String(16), nullable=False, default="0001")
     narration: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
@@ -204,6 +239,24 @@ class Customer(Base, TimestampMixin):
 
     country: Mapped[str] = mapped_column(String(2), nullable=False, default="BD")
 
+    # ── Identity fields a filing has to carry ────────────────────────
+    #
+    # Every FIU intake schema — goAML included — has mandatory identity
+    # elements for the subject of a report, and a report that leaves them
+    # blank is rejected at intake rather than queried later. They are
+    # nullable because a filing may legitimately have to be drafted on a
+    # relationship whose KYC record is incomplete: that is itself
+    # reportable information, and inventing a value to fill the element
+    # would be the one failure worse than an empty one.
+    #: National identity number as recorded at onboarding.
+    national_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    #: A date, not a timestamp: a date of birth has no time of day, and
+    #: storing one would invite a timezone shifting somebody's birthday.
+    date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
+    #: Branch holding the relationship. Distinct from a transaction's
+    #: branch, which is where that transaction happened.
+    branch_code: Mapped[str] = mapped_column(String(16), nullable=False, default="0001")
+
     #: True for generated demo data. Lets the UI badge it and lets a real
     #: deployment refuse to mix fabricated records into live screening.
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -240,6 +293,15 @@ class ScreeningRun(Base, TimestampMixin):
 
     #: Hash of the active threshold configuration. See the class docstring.
     settings_fingerprint: Mapped[HashColumn] = mapped_column(nullable=False)
+    #: Hash of the rule set as resolved for this run — ids, templates,
+    #: versions and parameters. Settings are no longer the whole story
+    #: once rules are stored and versioned: a rule switched off changes
+    #: the verdict while leaving every threshold in ``.env`` untouched,
+    #: and this is what distinguishes the two in a divergent replay.
+    #: Empty on runs recorded before rules became administrable.
+    rule_set_fingerprint: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="", server_default=""
+    )
     #: Detection metrics, populated only for a run over labelled synthetic
     #: data. NULL on production data, where ground truth does not exist.
     metrics: Mapped[JsonbColumn | None] = mapped_column(nullable=True)

@@ -100,6 +100,52 @@ class FilingStatus(StrEnum):
 
 
 @unique
+class AcknowledgementState(StrEnum):
+    """What the regulator has said about a filing that was sent.
+
+    Kept separate from :class:`FilingStatus` on purpose. ``FilingStatus``
+    is the **institution's** lifecycle — drafted, approved, rejected by
+    its own checker, submitted — and it ends at the moment the document
+    leaves. This is the **regulator's** side of the same filing, and the
+    two must not be merged: a filing rejected by the compliance officer
+    never reached anybody, while a filing rejected by the regulator was
+    transmitted, is on record as having been transmitted, and is now a
+    different and more urgent problem. One enum covering both would make
+    "was this reported?" unanswerable from the status column.
+    """
+
+    #: Sent, nothing heard back. Every submission starts here.
+    AWAITING = "awaiting"
+    #: The regulator confirmed receipt and gave a reference.
+    ACKNOWLEDGED = "acknowledged"
+    #: The regulator came back asking for more. Not a failure — a query
+    #: is ordinary correspondence — but it is an open obligation and must
+    #: not read as "acknowledged, done".
+    QUERIED = "queried"
+    #: The regulator refused the filing. Terminal for this filing: a
+    #: refused report is re-filed as a new one, so the record of what was
+    #: originally sent stays intact.
+    REJECTED = "rejected"
+
+    @property
+    def label(self) -> str:
+        return _ACK_LABELS[self]
+
+    @property
+    def is_outstanding(self) -> bool:
+        """Whether the institution still owes the regulator something."""
+        return self in {AcknowledgementState.AWAITING, AcknowledgementState.QUERIED}
+
+
+_ACK_LABELS: dict[AcknowledgementState, str] = {
+    AcknowledgementState.AWAITING: "Awaiting acknowledgement",
+    AcknowledgementState.ACKNOWLEDGED: "Acknowledged",
+    AcknowledgementState.QUERIED: "Queried by the regulator",
+    AcknowledgementState.REJECTED: "Rejected by the regulator",
+}
+
+
+@unique
 class NarrativeStatus(StrEnum):
     """Lifecycle of the LLM-drafted narrative.
 

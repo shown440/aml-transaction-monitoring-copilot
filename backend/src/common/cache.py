@@ -13,7 +13,7 @@ Concern                 Behaviour when Redis is down
 Narrative cache         Miss. Costs an inference call.
 Rate limiter            **Allow.** Fail-open — see below.
 Idempotency             Treat as a first request. May duplicate work.
-Login throttle          **Deny after the DB count.** Fail-closed.
+Login throttles         **Deny after the DB count.** Fail-closed.
 ======================  ====================================================
 
 The rate limiter fails *open* because a Redis blip would otherwise lock
@@ -38,6 +38,7 @@ from src.config import Settings
 from src.constants import (
     IDEMPOTENCY_CACHE_PREFIX,
     LOGIN_ATTEMPT_CACHE_PREFIX,
+    LOGIN_SOURCE_CACHE_PREFIX,
     NARRATIVE_CACHE_PREFIX,
     RATE_LIMIT_CACHE_PREFIX,
     REFRESH_DENYLIST_PREFIX,
@@ -165,25 +166,32 @@ class RateLimiter:
             return True, limit, 0
 
 
-class LoginThrottle:
-    """Per-identity login attempt counter.
+class _AttemptThrottle:
+    """A hashed failure counter with a ceiling and a rolling window.
 
-    Keyed on the email rather than the IP. IP-keyed throttling punishes
-    everyone behind one corporate NAT for a single user's typo, while
-    doing nothing about an attacker rotating addresses. Identity-keyed
-    throttling protects the account itself.
+    Both login throttles are the same three Redis operations over a
+    different key space with a different ceiling, so the mechanism lives
+    here once and the subclasses supply only policy. That also keeps the
+    failure handling in one place: every method degrades exactly the way
+    the module docstring promises, where a second copy would eventually
+    drift away from the first.
     """
 
-    def __init__(self, client: redis.Redis, settings: Settings) -> None:
+    #: Key space. Subclasses override it so the two counters can never
+    #: collide — an identity digest and an address digest are both 64 hex
+    #: characters and would otherwise be indistinguishable.
+    _prefix: str = LOGIN_ATTEMPT_CACHE_PREFIX
+
+    def __init__(self, client: redis.Redis, *, max_attempts: int, lockout_seconds: int) -> None:
         self._redis = client
-        self._max = settings.login_max_attempts
-        self._lockout = settings.login_lockout_minutes * 60
+        self._max = max_attempts
+        self._lockout = lockout_seconds
 
     def _key(self, identity: str) -> str:
-        # Hashed: an email in a Redis keyspace is personal data visible to
-        # anyone with CLI access, and the counter works just as well on a
-        # digest.
-        return f"{LOGIN_ATTEMPT_CACHE_PREFIX}:{sha256_hex(identity.lower())}"
+        # Hashed: an email or an IP address in a Redis keyspace is personal
+        # data visible to anyone with CLI access, and the counter works
+        # just as well on a digest.
+        return f"{self._prefix}:{sha256_hex(identity.lower())}"
 
     async def is_locked(self, identity: str) -> tuple[bool, int]:
         """:returns: ``(locked, seconds_remaining)``."""
@@ -194,14 +202,22 @@ class LoginThrottle:
                 return False, 0
             return True, max(int(await self._redis.ttl(key)), 0)
         except (RedisError, ValueError) as exc:
-            log.warning("login throttle unavailable", error=str(exc)[:160])
+            log.warning("login throttle unavailable", error=str(exc)[:160], throttle=self._prefix)
             return False, 0
 
     async def record_failure(self, identity: str) -> int:
+        """Count one failure.
+
+        :returns: the running count, or ``0`` when Redis could not be
+            reached — the caller logs it as a hint, never as a decision.
+        """
         try:
             key = self._key(identity)
             attempts = int(await self._redis.incr(key))
             if attempts == 1:
+                # The window opens at the first failure and is never
+                # extended by a later one, so a slow trickle of attempts
+                # cannot hold a key locked indefinitely.
                 await self._redis.expire(key, self._lockout)
             return attempts
         except RedisError:
@@ -212,6 +228,72 @@ class LoginThrottle:
             await self._redis.delete(self._key(identity))
         except RedisError:
             return
+
+
+class LoginThrottle(_AttemptThrottle):
+    """Per-identity login attempt counter.
+
+    Keyed on the email rather than the IP. IP-keyed throttling *at this
+    ceiling* would punish everyone behind one corporate NAT for a single
+    user's typo, while doing nothing about an attacker rotating
+    addresses. Identity-keyed throttling protects the account itself.
+
+    It is deliberately not the whole story — see
+    :class:`LoginSourceThrottle` for the attack this counter cannot see.
+    """
+
+    _prefix = LOGIN_ATTEMPT_CACHE_PREFIX
+
+    def __init__(self, client: redis.Redis, settings: Settings) -> None:
+        super().__init__(
+            client,
+            max_attempts=settings.login_max_attempts,
+            lockout_seconds=settings.login_lockout_minutes * 60,
+        )
+
+
+class LoginSourceThrottle(_AttemptThrottle):
+    """Per-source-address login failure counter.
+
+    **The hole this closes.** :class:`LoginThrottle` counts failures per
+    identity, so an attacker trying one popular password against a
+    thousand different addresses never reaches any single identity's
+    ceiling: each account records exactly one failure, and nothing in the
+    system sees the sweep. That is password spraying, and it is the
+    cheapest attack there is against an exposed login form. Counting
+    failures per source address makes the sweep visible, because the one
+    thing every attempt in it shares is where it came from.
+
+    **Why the ceiling is much higher.** The identity counter guards one
+    account and can afford five attempts. This one guards an address that
+    may be an office NAT with a whole floor of analysts behind it, so it
+    has to tolerate their normal rate of honest typos:
+    ``login_source_max_attempts`` failures within
+    ``login_source_lockout_minutes``. Tuned too low it becomes a
+    self-inflicted outage, so both are settings and the trade-off stays
+    the operator's to make.
+
+    **What it does not solve.** A genuinely distributed attack — one
+    attempt per address from a large botnet — defeats a per-address
+    counter as surely as spraying defeats a per-identity one. The two
+    together narrow the gap; neither replaces the account lockout held in
+    the database. Stated plainly: this raises the cost of the common
+    case, it does not close the category.
+
+    **Why a success does not clear it.** An attacker holding one valid
+    credential could otherwise reset the counter at will by logging in
+    between sweeps. The window is short and rolling, so an honest office
+    recovers on its own without that escape hatch.
+    """
+
+    _prefix = LOGIN_SOURCE_CACHE_PREFIX
+
+    def __init__(self, client: redis.Redis, settings: Settings) -> None:
+        super().__init__(
+            client,
+            max_attempts=settings.login_source_max_attempts,
+            lockout_seconds=settings.login_source_lockout_minutes * 60,
+        )
 
 
 class IdempotencyStore:

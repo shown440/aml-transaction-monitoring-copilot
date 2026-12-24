@@ -14,9 +14,13 @@
 
 import {
   AuditOutlined,
+  BellOutlined,
   DashboardOutlined,
   ExperimentOutlined,
+  FileProtectOutlined,
+  FileSearchOutlined,
   GithubOutlined,
+  KeyOutlined,
   LinkedinOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
@@ -24,6 +28,8 @@ import {
   MoonOutlined,
   SafetyCertificateOutlined,
   SunOutlined,
+  TeamOutlined,
+  ThunderboltOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
 import {
@@ -47,7 +53,7 @@ import { useThemeMode } from "@/app/providers/ThemeProvider";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useServiceMeta } from "@/shared/api/meta.queries";
 import { useIdleTimer } from "@/shared/hooks/useIdleTimer";
-import { paths } from "@/app/router/routes";
+import { paths } from "@/shared/config/paths";
 import { branding, features, session } from "@/shared/config/environment";
 import { humanise } from "@/shared/utils/format";
 
@@ -84,18 +90,59 @@ export function AppShell(): ReactNode {
 
   const menuItems = useMemo(() => {
     const items: { key: string; icon: ReactNode; label: ReactNode }[] = [
-      { key: paths.dashboard, icon: <DashboardOutlined />, label: <Link to={paths.dashboard}>Dashboard</Link> },
-      { key: paths.alerts, icon: <WarningOutlined />, label: <Link to={paths.alerts}>Alert queue</Link> },
+      {
+        key: paths.dashboard,
+        icon: <DashboardOutlined />,
+        label: <Link to={paths.dashboard}>Dashboard</Link>,
+      },
+      {
+        key: paths.alerts,
+        icon: <WarningOutlined />,
+        label: <Link to={paths.alerts}>Alert queue</Link>,
+      },
       {
         key: paths.rules,
         icon: <SafetyCertificateOutlined />,
         label: <Link to={paths.rules}>Rule catalogue</Link>,
       },
+      {
+        key: paths.watchlists,
+        icon: <FileSearchOutlined />,
+        label: <Link to={paths.watchlists}>Watchlists</Link>,
+      },
+      {
+        key: paths.filings,
+        icon: <FileProtectOutlined />,
+        label: <Link to={paths.filings}>Filings</Link>,
+      },
+      {
+        key: paths.screening,
+        icon: <ThunderboltOutlined />,
+        label: <Link to={paths.screening}>Screen a batch</Link>,
+      },
     ];
     // Rendered only for roles that can use it. The API enforces the same
     // rule, so hiding it is a courtesy rather than the control.
     if (features.auditExplorer && can("supervisor")) {
-      items.push({ key: paths.audit, icon: <AuditOutlined />, label: <Link to={paths.audit}>Audit trail</Link> });
+      items.push({
+        key: paths.audit,
+        icon: <AuditOutlined />,
+        label: <Link to={paths.audit}>Audit trail</Link>,
+      });
+    }
+    if (can("compliance_officer")) {
+      items.push({
+        key: paths.notifications,
+        icon: <BellOutlined />,
+        label: <Link to={paths.notifications}>Notifications</Link>,
+      });
+    }
+    if (can("admin")) {
+      items.push({
+        key: paths.users,
+        icon: <TeamOutlined />,
+        label: <Link to={paths.users}>Users and roles</Link>,
+      });
     }
     if (features.demoRunner) {
       items.push({
@@ -222,6 +269,14 @@ export function AppShell(): ReactNode {
                   },
                   { type: "divider" },
                   {
+                    key: "change-password",
+                    icon: <KeyOutlined />,
+                    label: "Change password",
+                    onClick: () => {
+                      navigate(paths.changePassword);
+                    },
+                  },
+                  {
                     key: "logout",
                     icon: <LogoutOutlined />,
                     label: "Sign out",
@@ -288,8 +343,8 @@ export function AppShell(): ReactNode {
         }}
       >
         <p>
-          You will be signed out shortly because of inactivity. Any unsaved
-          rationale on an open case will be lost.
+          You will be signed out shortly because of inactivity. Any unsaved rationale on an open
+          case will be lost.
         </p>
       </Modal>
     </Layout>

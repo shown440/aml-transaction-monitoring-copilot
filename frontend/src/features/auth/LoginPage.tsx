@@ -16,7 +16,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/shared/api/client";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { paths } from "@/app/router/routes";
+import { paths } from "@/shared/config/paths";
 import { branding, isDevelopment } from "@/shared/config/environment";
 
 interface LoginFormValues {

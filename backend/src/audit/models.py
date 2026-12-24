@@ -46,7 +46,7 @@ from sqlalchemy.dialects.postgresql import ENUM, INET
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.audit.constants import AuditAction
-from src.database import Base, HashColumn, JsonbColumn, TimestampColumn
+from src.database import Base, HashColumn, JsonbColumn, TimestampColumn, uuid_pk
 
 
 class AuditEntry(Base):
@@ -118,3 +118,54 @@ class AuditEntry(Base):
     user_agent: Mapped[str | None] = mapped_column(String(300), nullable=True)
     #: Correlates an audit entry with the application logs for one request.
     request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class AuditCheckpoint(Base):
+    """A signed commitment to the chain's head at one instant.
+
+    No ``TimestampMixin``, for the same reason :class:`AuditEntry` has
+    none: a checkpoint is never updated, and the absence of
+    ``updated_at`` is part of the contract. The same ``BEFORE UPDATE OR
+    DELETE`` trigger and the same ``REVOKE`` protect it, because a
+    checkpoint an attacker can delete proves nothing about the chain it
+    was meant to pin.
+
+    See :mod:`src.audit.checkpoints` for what a signature here does and
+    does not establish.
+    """
+
+    __tablename__ = "audit_checkpoints"
+    __table_args__ = (
+        Index("ix_audit_checkpoints_signed_at", "signed_at"),
+        CheckConstraint("char_length(chain_head_hash) = 64", name="head_hash_is_sha256"),
+        CheckConstraint("head_sequence > 0", name="head_sequence_positive"),
+    )
+
+    id: Mapped[str] = uuid_pk()
+
+    #: The chain head's sequence when this was signed. Not a foreign key
+    #: to ``audit_log``: the checkpoint has to survive, and stay
+    #: meaningful, precisely in the case where that row has been tampered
+    #: with or removed — which is what a foreign key would prevent it from
+    #: describing.
+    head_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    chain_head_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+
+    signed_at: Mapped[TimestampColumn] = mapped_column(nullable=False)
+    #: Which deployment's chain this pins, so a staging checkpoint cannot
+    #: verify against production.
+    environment: Mapped[str] = mapped_column(String(32), nullable=False)
+
+    algorithm: Mapped[str] = mapped_column(String(32), nullable=False)
+    #: Base64. Half the length of hex in a table written daily, and every
+    #: language an examiner might verify with decodes it natively.
+    signature: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    #: Stored so an exported checkpoint verifies on its own, and pinned
+    #: separately in configuration so verifying against the file's own key
+    #: is never mistaken for verifying against a trusted one.
+    public_key_fingerprint: Mapped[str] = mapped_column(String(32), nullable=False)
+    public_key_pem: Mapped[str] = mapped_column(String(256), nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<AuditCheckpoint seq={self.head_sequence} at={self.signed_at}>"

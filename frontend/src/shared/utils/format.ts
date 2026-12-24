@@ -91,3 +91,22 @@ export function countryFlag(code: string | null | undefined): string {
     base + (upper.charCodeAt(1) - 65),
   );
 }
+
+/**
+ * `5242880` → `5.0 MB`. Binary units, because the limits they describe
+ * are binary: the attachment cap is `5 * 1024 * 1024`, and showing it as
+ * "5.2 MB" would put a different number on the screen from the one in the
+ * rejection message.
+ */
+export function formatBytes(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  if (value < 1024) return `${String(value)} B`;
+  const units = ["KB", "MB", "GB"] as const;
+  let size = value / 1024;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+  return `${size.toFixed(1)} ${units[unit] ?? "GB"}`;
+}

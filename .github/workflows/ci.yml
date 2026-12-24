@@ -208,12 +208,19 @@ jobs:
         # and hard to notice. A hard ceiling makes it a failing build
         # rather than a slow page nobody profiles.
         #
-        # The ceiling is set from a measurement, not a guess: ~1.35 MB of
-        # JS and CSS today, of which Ant Design is about 1.14 MB. Source
-        # maps are excluded — they are uploaded for debugging and are
-        # never fetched by a browser.
+        # The ceiling is set from a measurement, not a guess. Measured after
+        # the nine roadmap features landed: 1,662 KB of JS and CSS, of which
+        # Ant Design is 1,291 KB (78%) and this application's own code is
+        # 371 KB, already split into one lazily loaded chunk per route — the
+        # largest, the filings console, is 44 KB. Source maps are excluded;
+        # they are uploaded for debugging and never fetched by a browser.
+        #
+        # 1,800 KB leaves roughly eight per cent of headroom, which is a new
+        # page or two and not a second component library. Raise it only with
+        # a fresh measurement and the breakdown above updated, never to make
+        # a red build green.
         run: |
-          limit_kb=1600
+          limit_kb=1800
           actual_kb=$(find dist/assets -type f \( -name '*.js' -o -name '*.css' \) \
             ! -name '*.map' -exec du -ck {} + | tail -1 | cut -f1)
           echo "shipped assets: ${actual_kb} KB (limit ${limit_kb} KB)"

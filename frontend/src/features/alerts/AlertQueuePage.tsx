@@ -17,7 +17,7 @@ import type { ColumnsType, TablePaginationConfig } from "antd/es/table";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { paths } from "@/app/router/routes";
+import { paths } from "@/shared/config/paths";
 import { useAlertQueue } from "@/features/alerts/api/alerts.queries";
 import { useRuleCatalogue, useServiceMeta } from "@/shared/api/meta.queries";
 import { ObligationBadges, RiskBadge, StatusBadge } from "@/shared/components/RiskBadge";

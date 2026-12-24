@@ -57,6 +57,7 @@ import {
   useVerifyReplay,
 } from "@/features/alerts/api/alerts.queries";
 import { EvidenceTable } from "@/features/alerts/components/EvidenceTable";
+import { CaseFilePanel } from "@/features/casework/components/CaseFilePanel";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useServiceMeta } from "@/shared/api/meta.queries";
 import {
@@ -186,7 +187,9 @@ export function AlertDetailPage(): ReactNode {
                   key: "stored",
                   label: "Stored evidence hash",
                   children: (
-                    <span className="font-mono text-xs">{truncateHash(result.stored_evidence_hash, 12)}</span>
+                    <span className="font-mono text-xs">
+                      {truncateHash(result.stored_evidence_hash, 12)}
+                    </span>
                   ),
                 },
                 {
@@ -219,8 +222,18 @@ export function AlertDetailPage(): ReactNode {
   };
 
   const transactionColumns: ColumnsType<Transaction> = [
-    { title: "Transaction", dataIndex: "txn_id", width: 150, render: (id: string) => <span className="font-mono text-xs">{id}</span> },
-    { title: "When", dataIndex: "occurred_at", width: 170, render: (iso: string) => <span className="text-xs">{formatDateTime(iso)}</span> },
+    {
+      title: "Transaction",
+      dataIndex: "txn_id",
+      width: 150,
+      render: (id: string) => <span className="font-mono text-xs">{id}</span>,
+    },
+    {
+      title: "When",
+      dataIndex: "occurred_at",
+      width: 170,
+      render: (iso: string) => <span className="text-xs">{formatDateTime(iso)}</span>,
+    },
     {
       title: "Amount",
       dataIndex: "amount",
@@ -229,10 +242,22 @@ export function AlertDetailPage(): ReactNode {
       // Sorted on integer paisa, never the decimal string: comparing
       // "950000.00" to "1000000.00" as text puts them in the wrong order.
       sorter: (left, right) => left.amount_minor - right.amount_minor,
-      render: (amount: string) => <span className="numeric-cell">{formatDecimalString(amount)}</span>,
+      render: (amount: string) => (
+        <span className="numeric-cell">{formatDecimalString(amount)}</span>
+      ),
     },
-    { title: "Type", dataIndex: "txn_type", width: 140, render: (type: string) => <Tag style={{ margin: 0 }}>{humanise(type)}</Tag> },
-    { title: "Channel", dataIndex: "channel", width: 100, render: (channel: string) => humanise(channel) },
+    {
+      title: "Type",
+      dataIndex: "txn_type",
+      width: 140,
+      render: (type: string) => <Tag style={{ margin: 0 }}>{humanise(type)}</Tag>,
+    },
+    {
+      title: "Channel",
+      dataIndex: "channel",
+      width: 100,
+      render: (channel: string) => humanise(channel),
+    },
     { title: "Country", dataIndex: "counterparty_country", width: 90 },
     { title: "Branch", dataIndex: "branch_code", width: 90 },
   ];
@@ -356,13 +381,21 @@ export function AlertDetailPage(): ReactNode {
           >
             <Row gutter={16} className="mb-4">
               <Col span={8}>
-                <Statistic title="Score" value={alert.total_score} suffix={`/ ${String(scoreCap)}`} />
+                <Statistic
+                  title="Score"
+                  value={alert.total_score}
+                  suffix={`/ ${String(scoreCap)}`}
+                />
               </Col>
               <Col span={8}>
                 <Statistic title="Rules fired" value={alert.rule_hits.length} />
               </Col>
               <Col span={8}>
-                <Statistic title="Screened as of" value={formatDateTime(alert.as_of)} valueStyle={{ fontSize: 14 }} />
+                <Statistic
+                  title="Screened as of"
+                  value={formatDateTime(alert.as_of)}
+                  valueStyle={{ fontSize: 14 }}
+                />
               </Col>
             </Row>
 
@@ -454,14 +487,28 @@ export function AlertDetailPage(): ReactNode {
                   size="small"
                   column={2}
                   items={[
-                    { key: "typology", label: "Typology", children: humanise(latestNarrative.typology) },
+                    {
+                      key: "typology",
+                      label: "Typology",
+                      children: humanise(latestNarrative.typology),
+                    },
                     {
                       key: "confidence",
                       label: "Confidence",
                       children: `${String(Math.round(latestNarrative.typology_confidence * 100))}%`,
                     },
-                    { key: "model", label: "Produced by", children: <span className="font-mono text-xs">{latestNarrative.model_used}</span> },
-                    { key: "elapsed", label: "Took", children: formatDuration(latestNarrative.generation_ms) },
+                    {
+                      key: "model",
+                      label: "Produced by",
+                      children: (
+                        <span className="font-mono text-xs">{latestNarrative.model_used}</span>
+                      ),
+                    },
+                    {
+                      key: "elapsed",
+                      label: "Took",
+                      children: formatDuration(latestNarrative.generation_ms),
+                    },
                   ]}
                 />
 
@@ -516,8 +563,8 @@ export function AlertDetailPage(): ReactNode {
       >
         {!showTransactions ? (
           <Typography.Text type="secondary">
-            Loaded on demand — an alert can span hundreds of transactions, and the
-            rule evidence above already names the ones that triggered it.
+            Loaded on demand — an alert can span hundreds of transactions, and the rule evidence
+            above already names the ones that triggered it.
           </Typography.Text>
         ) : transactions.isPending ? (
           <PanelSkeleton />
@@ -573,6 +620,12 @@ export function AlertDetailPage(): ReactNode {
         </Card>
       ) : null}
 
+      {/* ── Case file ──
+          After the dispositions on purpose: the verdict and its evidence
+          are what the analyst reads first, and the human record is what
+          they add once they have. */}
+      <CaseFilePanel alertId={alertId} />
+
       {/* ── Disposition modal ── */}
       <Modal
         open={isDispositionOpen}
@@ -610,7 +663,10 @@ export function AlertDetailPage(): ReactNode {
               placeholder="What did the review find?"
               options={[
                 { value: "true_positive", label: "True positive — the concern is substantiated" },
-                { value: "false_positive", label: "False positive — explained by legitimate activity" },
+                {
+                  value: "false_positive",
+                  label: "False positive — explained by legitimate activity",
+                },
                 { value: "needs_more_info", label: "Needs more information" },
               ]}
             />
@@ -642,7 +698,10 @@ export function AlertDetailPage(): ReactNode {
             ]}
             extra="Recorded permanently and attributed to you. Write what the next reader needs to understand the decision."
           >
-            <Input.TextArea rows={5} placeholder="What was reviewed, what explained it, and why this conclusion follows." />
+            <Input.TextArea
+              rows={5}
+              placeholder="What was reviewed, what explained it, and why this conclusion follows."
+            />
           </Form.Item>
         </Form>
       </Modal>

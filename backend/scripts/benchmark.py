@@ -31,6 +31,7 @@ from src.config import get_settings
 from src.constants import RiskLevel
 from src.screening.generator import SyntheticDataGenerator
 from src.screening.rules import RuleEngine, rule_ids
+from src.watchlist.demo import demo_snapshot
 
 console = Console()
 
@@ -46,13 +47,16 @@ def bench_rules(customers: int = 1_000) -> dict[str, Any]:
         customers=customers, suspicious_accounts=customers // 10
     )
     engine = RuleEngine(settings)
-    incomes = portfolio.income_by_customer
+    profiles = portfolio.profiles
 
     # One warm-up run, excluded: the first pass pays for import-time
     # caches and CPU frequency ramp-up, and including it would understate
     # steady-state throughput.
     engine.screen_portfolio(
-        portfolio.transactions, income_by_customer=incomes, as_of=portfolio.as_of
+        portfolio.transactions,
+        profiles=profiles,
+        as_of=portfolio.as_of,
+        watchlist=demo_snapshot(),
     )
 
     timings: list[float] = []
@@ -60,7 +64,10 @@ def bench_rules(customers: int = 1_000) -> dict[str, Any]:
     for _ in range(RUNS):
         started = time.perf_counter()
         alerts = engine.screen_portfolio(
-            portfolio.transactions, income_by_customer=incomes, as_of=portfolio.as_of
+            portfolio.transactions,
+            profiles=profiles,
+            as_of=portfolio.as_of,
+            watchlist=demo_snapshot(),
         )
         timings.append(time.perf_counter() - started)
 
@@ -146,16 +153,22 @@ def bench_scaling() -> list[dict[str, Any]]:
         portfolio = SyntheticDataGenerator(settings, seed=7).build(
             customers=size, suspicious_accounts=size // 10
         )
-        incomes = portfolio.income_by_customer
+        profiles = portfolio.profiles
         engine.screen_portfolio(
-            portfolio.transactions, income_by_customer=incomes, as_of=portfolio.as_of
+            portfolio.transactions,
+            profiles=profiles,
+            as_of=portfolio.as_of,
+            watchlist=demo_snapshot(),
         )
 
         timings = []
         for _ in range(3):
             started = time.perf_counter()
             engine.screen_portfolio(
-                portfolio.transactions, income_by_customer=incomes, as_of=portfolio.as_of
+                portfolio.transactions,
+                profiles=profiles,
+                as_of=portfolio.as_of,
+                watchlist=demo_snapshot(),
             )
             timings.append(time.perf_counter() - started)
 

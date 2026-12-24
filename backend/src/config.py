@@ -40,6 +40,21 @@ from src.constants import DEFAULT_ENV_FILE, MINOR_UNITS_PER_MAJOR, AppEnv, LogFo
 MoneyField = Annotated[Decimal, Field(gt=Decimal("0"), decimal_places=2)]
 # A ratio expressed as 0.0–1.0.
 RatioField = Annotated[float, Field(gt=0.0, le=1.0)]
+#: A factor applied to a measured figure. Never below one: a
+#: multiplier under one would set a detection limit *beneath* the
+#: behaviour it is measuring, which fires on every ordinary day.
+MultiplierField = Annotated[float, Field(ge=1.0, le=50.0)]
+# A similarity threshold, 0.50–1.00, as Decimal rather than float.
+#
+# Every other ratio in this file is compared against a derived quantity
+# and never written down. A name-match threshold is different: it is
+# compared against a Decimal similarity score and the comparison reaches
+# the evidence, which is canonicalised and hashed — and canonical JSON
+# refuses floats outright. Keeping it Decimal from the environment
+# variable onwards means no conversion exists to forget.
+SimilarityField = Annotated[
+    Decimal, Field(ge=Decimal("0.50"), le=Decimal("1.00"), decimal_places=4)
+]
 
 
 class Settings(BaseSettings):
@@ -107,6 +122,13 @@ class Settings(BaseSettings):
     db_pool_recycle_seconds: int = Field(default=1800, ge=60)
     db_echo_sql: bool = False
     db_statement_timeout_ms: int = Field(default=15_000, ge=1_000)
+    #: Server-side ceiling on a transaction left open with no statement
+    #: running. The application already rolls back on every exit path, but
+    #: a client that disconnects mid-request cancels the task that would
+    #: have done it, and an abandoned transaction holds its locks until the
+    #: backend dies — blocking every migration and pinning VACUUM behind
+    #: it. PostgreSQL enforcing the limit needs no code to be reached.
+    db_idle_in_transaction_timeout_ms: int = Field(default=60_000, ge=1_000)
 
     # ──────────────────────────────────────────────────────────────
     #  5. Redis
@@ -133,6 +155,26 @@ class Settings(BaseSettings):
     argon2_parallelism: int = Field(default=4, ge=1)
     login_max_attempts: int = Field(default=5, ge=1)
     login_lockout_minutes: int = Field(default=15, ge=1)
+    #: Per-source-address login failure ceiling. Much higher than the
+    #: per-identity one because a single address can legitimately be a
+    #: whole office behind one NAT; see ``LoginSourceThrottle``.
+    #: Path to the Ed25519 private key that signs audit checkpoints.
+    #:
+    #: A path, not the key itself: a key in an environment variable ends
+    #: up in process listings, crash dumps and container inspection
+    #: output, while a file can be mounted read-only and owned by one
+    #: user. Empty means checkpointing is not configured — the chain still
+    #: verifies, it simply has nothing anchoring its head. See
+    #: ``src.audit.checkpoints`` for what that costs.
+    audit_checkpoint_key_path: str = ""
+    #: The public key fingerprint this deployment trusts. A checkpoint
+    #: signed by any other key verifies against its own stored key and is
+    #: still reported as untrusted, which is what distinguishes a valid
+    #: signature from a valid signature *by the right party*. Empty means
+    #: the fingerprint of the configured signing key is used.
+    audit_checkpoint_trusted_fingerprint: str = ""
+    login_source_max_attempts: int = Field(default=30, ge=1)
+    login_source_lockout_minutes: int = Field(default=15, ge=1)
     cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     cookie_domain: str = ""
@@ -157,6 +199,28 @@ class Settings(BaseSettings):
     rate_limit_narrate_per_minute: int = Field(default=10, ge=1)
 
     # ──────────────────────────────────────────────────────────────
+    #  7b. Observability
+    # ──────────────────────────────────────────────────────────────
+    #: Serve `/metrics` at all. Off is a supported mode: a deployment
+    #: with no Prometheus should not expose an endpoint nobody scrapes.
+    metrics_enabled: bool = True
+    #: Bearer token a scraper must present. Empty means the endpoint is
+    #: open, which is correct for a container network nobody else can
+    #: reach and wrong for anything exposed to a host. The numbers it
+    #: carries — pending approvals, locked accounts, alert counts — are
+    #: operational intelligence about a financial institution, so a
+    #: deployment that publishes the port should set this and put the same
+    #: value in Prometheus' `bearer_token`.
+    metrics_token: str = ""
+    #: How long one database-backed gauge snapshot is reused. A scrape
+    #: inside this window reads the cached numbers instead of querying.
+    metrics_gauge_ttl_seconds: int = Field(default=15, ge=1, le=3600)
+    #: Ceiling on the gauge collection. On expiry the previous values are
+    #: served and the failure is counted: a scrape that hangs takes the
+    #: alerting with it, precisely when something is already wrong.
+    metrics_collect_timeout_seconds: float = Field(default=5.0, gt=0.0, le=60.0)
+
+    # ──────────────────────────────────────────────────────────────
     #  8. AML thresholds
     # ──────────────────────────────────────────────────────────────
     ctr_threshold: MoneyField = Decimal("1000000.00")
@@ -177,6 +241,16 @@ class Settings(BaseSettings):
 
     velocity_max_txn_per_day: int = Field(default=15, ge=1, le=10_000)
     velocity_score: int = Field(default=25, ge=0, le=100)
+    #: Learned per-account velocity baseline. See ``src.screening.baseline``.
+    #:
+    #: A deployment switch rather than a rule parameter: turning it off
+    #: changes what R005 *means*, and that belongs in a release, not in a
+    #: form field. The three numbers below shape the baseline and are
+    #: editable from the rules admin UI under maker-checker.
+    velocity_baseline_enabled: bool = True
+    velocity_baseline_window_days: int = Field(default=90, ge=7, le=365)
+    velocity_baseline_min_days: int = Field(default=14, ge=3, le=90)
+    velocity_baseline_multiplier: MultiplierField = 4.0
 
     round_amount_min: MoneyField = Decimal("100000.00")
     round_amount_multiple: MoneyField = Decimal("100000.00")
@@ -185,6 +259,150 @@ class Settings(BaseSettings):
 
     income_mismatch_multiplier: int = Field(default=10, ge=2, le=1_000)
     income_mismatch_score: int = Field(default=30, ge=0, le=100)
+
+    # R008 — politically exposed persons. The floor is deliberately high:
+    # holding public office is not a predicate offence, so the rule fires
+    # on *material* activity by a PEP, never on PEP status alone.
+    pep_activity_floor: MoneyField = Decimal("1000000.00")
+    pep_window_hours: int = Field(default=720, ge=1, le=8_760)
+    pep_score: int = Field(default=35, ge=0, le=100)
+
+    # R009 — sanctions and watchlist name screening. 0.88 is the reporting
+    # floor: below it the candidate list fills with coincidences and the
+    # queue stops being read, which is a worse failure than a slightly
+    # narrow threshold. 0.95 marks the band an analyst should treat as a
+    # probable hit rather than a lead.
+    watchlist_match_threshold: SimilarityField = Decimal("0.8800")
+    watchlist_strong_match_threshold: SimilarityField = Decimal("0.9500")
+    watchlist_score: int = Field(default=60, ge=0, le=100)
+    #: Hits carried in one alert's evidence. A name matching 400 entries
+    #: of the same list is a data problem, and 400 rows of evidence make
+    #: the alert unreadable without answering it.
+    watchlist_max_hits: int = Field(default=5, ge=1, le=50)
+
+    # ── R010 / R011 — counterparty network ────────────────────────
+    #
+    # Per-account rules cannot see a ring: every member can sit under
+    # every threshold and still be laundering. These two read the graph
+    # the run's own transactions describe, so both are bounded by the
+    # same honesty constraint — an account whose counterparties were not
+    # screened in this run contributes no edges, and the evidence says so.
+
+    # R010 — funnel account. Many parties in, few out, most of it moving
+    # straight through. The materiality floor is what keeps a popular
+    # merchant account out of the queue: receiving from forty customers
+    # is a business model, not a typology, until almost all of it leaves
+    # immediately to two accounts.
+    network_window_hours: int = Field(default=72, ge=1, le=720)
+    network_min_fan_in: int = Field(default=5, ge=2, le=1_000)
+    network_max_fan_out: int = Field(default=2, ge=1, le=1_000)
+    network_min_flow: MoneyField = Decimal("500000.00")
+    network_outflow_ratio: RatioField = 0.80
+    network_score: int = Field(default=45, ge=0, le=100)
+
+    # R011 — funds returning to where they started, through other
+    # accounts. Hops are capped because the search is a bounded walk, not
+    # a graph database: three is the depth at which a cycle is still a
+    # legible story for an analyst to follow, and beyond it the false
+    # positives are coincidences of ordinary trade credit.
+    network_cycle_max_hops: int = Field(default=3, ge=2, le=6)
+    network_cycle_window_hours: int = Field(default=168, ge=1, le=2_160)
+    network_cycle_min_amount: MoneyField = Decimal("100000.00")
+    #: How much the returning amount may differ from the amount that left,
+    #: as a fraction. A ring takes its cut, so demanding an exact round
+    #: trip would detect only the laziest version of the pattern.
+    network_cycle_tolerance: RatioField = 0.10
+    network_cycle_score: int = Field(default=55, ge=0, le=100)
+    #: Ceiling on paths explored per starting account. A bounded search is
+    #: a design constraint, not a performance tweak: without it a densely
+    #: connected portfolio could make one screening run unbounded, and a
+    #: rule that sometimes does not finish is not deterministic.
+    network_cycle_max_paths: int = Field(default=2_000, ge=10, le=1_000_000)
+
+    # ── Threshold tuning from analyst dispositions ────────────────
+    #
+    # These govern a *recommendation*, never a change. The reason they
+    # are settings at all is that "enough evidence to suggest something"
+    # is a policy question — a team filing ten alerts a month and a team
+    # filing ten thousand do not agree on it.
+
+    #: How far back a recommendation may read dispositions. Older verdicts
+    #: were made under thresholds that may since have moved, so including
+    #: them would mix evidence about different rules wearing one name.
+    tuning_window_days: int = Field(default=90, ge=7, le=1_095)
+    #: Dispositioned alerts required before this rule is assessed at all.
+    #: Below it the precision figure is noise with a decimal point.
+    tuning_min_dispositions: int = Field(default=10, ge=1, le=10_000)
+    #: Confirmed false positives required before a parameter is proposed.
+    #: One analyst's single verdict is not a tuning signal.
+    tuning_min_false_positives: int = Field(default=3, ge=1, le=10_000)
+    #: Precision at or below which a rule is reported as noisy. Reporting
+    #: only, and deliberately not a trigger: a rule may earn a low
+    #: precision honestly, and whether that is acceptable is a judgement
+    #: the console shows rather than makes.
+    tuning_precision_floor: float = Field(default=0.70, ge=0.0, le=1.0)
+
+    # ── Notification delivery ─────────────────────────────────────
+    #
+    # Where a notification goes is configured per channel, in the
+    # console, and stored in the database. What is here is only the
+    # delivery machinery: how hard to try, how long to wait, and the key
+    # the stored credentials are encrypted with.
+
+    #: Master switch. With it off, events are still *recorded* in the
+    #: outbox and simply not sent — so turning delivery back on does not
+    #: lose the notifications from the quiet period, and an operator can
+    #: see exactly what would have gone out.
+    notifications_enabled: bool = True
+    #: Where the console lives, for the deep link in a payload. A
+    #: notification that says "a critical alert was raised" and makes the
+    #: reader find it is a notification that gets read late.
+    console_base_url: str = "http://localhost:5173"
+    #: Fernet key for channel secrets at rest (webhook signing secret,
+    #: SMTP password). Empty means no channel secret can be read or
+    #: written; everything else about notifications still works.
+    notifications_secret_key: str = ""
+    #: Attempts, including the first, before a delivery is declared dead.
+    #: Six attempts at the default backoff spans a little over an hour,
+    #: which covers a receiver's restart without pretending a receiver
+    #: that has been down all day is coming back.
+    notification_max_attempts: int = Field(default=6, ge=1, le=20)
+    #: First retry delay. Each further attempt doubles it.
+    notification_backoff_seconds: int = Field(default=30, ge=1, le=3_600)
+    #: Ceiling on the doubling, so attempt twenty is not a day away.
+    notification_backoff_max_seconds: int = Field(default=1_800, ge=1, le=86_400)
+    #: How many due deliveries one drain cycle claims. Bounded because a
+    #: backlog must not turn into one job that runs for an hour holding a
+    #: database transaction open.
+    notification_batch_size: int = Field(default=20, ge=1, le=500)
+    #: Per-attempt timeout, for both the HTTP POST and the SMTP
+    #: conversation. Well under the worker's job timeout: one hung
+    #: receiver must not consume a whole drain cycle.
+    notification_timeout_seconds: float = Field(default=10.0, ge=1.0, le=120.0)
+
+    # ── Case file attachments ─────────────────────────────────────
+    #
+    # Documents are stored in PostgreSQL as ``bytea`` next to the case
+    # they belong to, so the limit here is not a transfer limit — it is
+    # how much the database is allowed to grow per document. An upload
+    # over it is refused before a byte is written.
+
+    #: 5 MB. A scanned statement or an identity document fits comfortably;
+    #: a video does not, and a case file is not a media library. The cap
+    #: is checked in the service and stated in the rejection message.
+    case_attachment_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=64 * 1024 * 1024)
+
+    # ── Regulator acknowledgement ─────────────────────────────────
+    #
+    # How long after submission a response is expected. Stored on the
+    # filing at submission rather than recomputed on read, so changing
+    # this setting does not retroactively make last month's filings late
+    # or on time.
+
+    #: Working practice rather than statute: the figure a compliance team
+    #: agrees internally, so it is configurable and the deadline it
+    #: produces is a column, not a calculation.
+    filing_ack_sla_days: int = Field(default=5, ge=1, le=90)
 
     risk_band_medium: int = Field(default=25, ge=1, le=100)
     risk_band_high: int = Field(default=50, ge=1, le=100)
@@ -251,6 +469,14 @@ class Settings(BaseSettings):
     # ──────────────────────────────────────────────────────────────
     # 10. Worker
     # ──────────────────────────────────────────────────────────────
+    #: How many months of transaction partition calendar to keep ahead of
+    #: the current month. The initial migration creates eighteen; the
+    #: maintenance job keeps that many there, which is what stops the
+    #: calendar quietly expiring eighteen months after deployment.
+    partition_months_ahead: int = Field(default=18, ge=1, le=60)
+    #: Lets an operator stop the job creating tables — for a read replica,
+    #: or a deployment whose database user cannot issue DDL.
+    partition_maintenance_enabled: bool = True
     worker_max_jobs: int = Field(default=4, ge=1, le=64)
     worker_job_timeout_seconds: int = Field(default=300, ge=10)
     worker_keep_result_seconds: int = Field(default=3600, ge=0)
@@ -311,6 +537,22 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"RISK_BAND_CRITICAL ({self.risk_band_critical}) exceeds "
                 f"RISK_SCORE_CAP ({self.risk_score_cap}); CRITICAL would be unreachable"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _check_watchlist_thresholds_are_ordered(self) -> Settings:
+        """The strong band must sit at or above the reporting floor.
+
+        Inverted, every hit would be labelled "strong" and the band would
+        stop distinguishing a probable hit from a lead — a presentation
+        failure that an analyst acts on.
+        """
+        if self.watchlist_strong_match_threshold < self.watchlist_match_threshold:
+            raise ValueError(
+                f"WATCHLIST_STRONG_MATCH_THRESHOLD ({self.watchlist_strong_match_threshold}) "
+                f"must be at or above WATCHLIST_MATCH_THRESHOLD "
+                f"({self.watchlist_match_threshold})"
             )
         return self
 

@@ -461,7 +461,7 @@ def _render(
     )
     console.print(f"\n[dim]report → {report_path}[/dim]")
     console.print(
-        "[yellow]Paste your own numbers into PROJECT-1-GUIDE.md. Never quote a figure "
+        "[yellow]Paste your own numbers into ENGINEERING-GUIDE.md. Never quote a figure "
         "measured on someone else's hardware.[/yellow]"
     )
 

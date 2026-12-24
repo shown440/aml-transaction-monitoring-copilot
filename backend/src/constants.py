@@ -74,6 +74,16 @@ RATE_LIMIT_LIMIT_HEADER: Final[str] = "X-RateLimit-Limit"
 RATE_LIMIT_REMAINING_HEADER: Final[str] = "X-RateLimit-Remaining"
 RATE_LIMIT_RESET_HEADER: Final[str] = "X-RateLimit-Reset"
 RETRY_AFTER_HEADER: Final[str] = "Retry-After"
+#: Carries a produced document's SHA-256 so a recipient can check the
+#: bytes against the audit entry without asking for the record again.
+CONTENT_SHA256_HEADER: Final[str] = "X-Content-SHA256"
+#: Says a template preview was rendered from fictional sample data.
+PREVIEW_SAMPLE_HEADER: Final[str] = "X-Preview-Sample"
+#: Characters the preview's format could not represent, comma separated.
+PREVIEW_SUBSTITUTIONS_HEADER: Final[str] = "X-Preview-Substitutions"
+#: Standard, but listed here because a cross-origin client cannot read it
+#: unless it is exposed explicitly.
+CONTENT_DISPOSITION_HEADER: Final[str] = "Content-Disposition"
 REFRESH_COOKIE_NAME: Final[str] = "aml_refresh_token"
 
 #: Headers scrubbed before a request is logged or audited.
@@ -116,6 +126,9 @@ NARRATIVE_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:narrative"
 IDEMPOTENCY_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:idem"
 RATE_LIMIT_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:rl"
 LOGIN_ATTEMPT_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:login"
+#: Separate key space from the per-identity counter above: both keys are
+#: a 64-character digest and would otherwise be impossible to tell apart.
+LOGIN_SOURCE_CACHE_PREFIX: Final[str] = f"{CACHE_PREFIX}:login-src"
 REFRESH_DENYLIST_PREFIX: Final[str] = f"{CACHE_PREFIX}:revoked"
 
 # ── Worker ────────────────────────────────────────────────────────────
@@ -200,4 +213,8 @@ class Typology(StrEnum):
     VELOCITY_SPIKE = "velocity_spike"
     THRESHOLD_BREACH = "threshold_breach"
     INCOME_MISMATCH = "income_mismatch"
+    PEP_EXPOSURE = "pep_exposure"
+    SANCTIONS_MATCH = "sanctions_match"
+    LAYERING_NETWORK = "layering_network"
+    CIRCULAR_FUNDS = "circular_funds"
     NONE = "none"

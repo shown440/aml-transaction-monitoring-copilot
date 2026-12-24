@@ -37,11 +37,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { paths } from "@/app/router/routes";
+import { paths } from "@/shared/config/paths";
 import { alertKeys } from "@/features/alerts/api/alerts.queries";
 import { apiClient, newIdempotencyKey } from "@/shared/api/client";
 import { RiskBadge } from "@/shared/components/RiskBadge";
-import type { AlertSummary, DemoRunResponse } from "@/shared/types/domain";
+import type { DemoRunResponse, ScreenedAlert } from "@/shared/types/domain";
 import { formatCount, formatDuration, formatPercent } from "@/shared/utils/format";
 
 interface DemoFormValues {
@@ -284,7 +284,7 @@ export function DemoPage(): ReactNode {
                   </Link>
                 }
               >
-                <Table<AlertSummary>
+                <Table<ScreenedAlert>
                   rowKey="alert_id"
                   dataSource={[...screening.alerts].slice(0, 10)}
                   pagination={false}

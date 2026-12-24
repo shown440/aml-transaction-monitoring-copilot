@@ -174,6 +174,105 @@ services:
       timeout: 5s
       retries: 3
 
+  # ── Metrics store ────────────────────────────────────────────────
+  #
+  # Scrapes the API's /metrics endpoint over the compose network. The
+  # configuration and the alert rules are mounted read-only from the
+  # repository: a dashboard an auditor may be shown should be defined by
+  # a file under review, not by whatever somebody clicked last.
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: aml-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # 15 days is enough to answer "what changed this fortnight" and
+      # small enough that the volume never needs thinking about. This is
+      # a demonstration stack, not a long-term metrics archive.
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    ports:
+      - "${PROMETHEUS_HOST_PORT:-9090}:9090"
+    volumes:
+      - ./infra/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # ── Dashboards ───────────────────────────────────────────────────
+  #
+  # Datasource and dashboards are provisioned from disk, so a fresh
+  # `docker compose up` lands on a working dashboard with no clicking.
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: aml-grafana
+    environment:
+      # Default port 3000 collides with half of everybody's dev stack, so
+      # the published port is overridable and defaults away from it.
+      GF_SERVER_HTTP_PORT: "3000"
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      # Read-only access without a login, because the dashboard is the
+      # point of the container and a demo should not start with a
+      # password prompt. Editing still needs the admin account, and
+      # nothing here is reachable from outside the host.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: light
+      # Telemetry off: this is a compliance tool, and a container that
+      # phones home by default is a conversation nobody wants to have.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    ports:
+      - "${GRAFANA_HOST_PORT:-3001}:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on: [prometheus]
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # ── Development mail sink ────────────────────────────────────────
+  #
+  # MailHog accepts SMTP on 1025 and shows every message it received in a
+  # web inbox on 8025. It is here so the email half of notification
+  # delivery can be configured, sent and *read* without a real mail
+  # server, a real mailbox, or any risk of a test message reaching a
+  # person.
+  #
+  # It must never be deployed: MailHog has no authentication, accepts any
+  # sender and any recipient, and stores everything it receives in
+  # memory. That is exactly right for a demonstration stack and exactly
+  # wrong anywhere else, which is why the API's channel configuration
+  # points at it only in development.
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: aml-mailhog
+    ports:
+      # SMTP, for the worker to send to.
+      - "${MAILHOG_SMTP_PORT:-1025}:1025"
+      # The inbox, for a human to read.
+      - "${MAILHOG_UI_PORT:-8025}:8025"
+    # The image runs as a non-root user that cannot write a maildir, so
+    # storage stays in memory. Messages do not survive a restart, which
+    # for a test inbox is a feature.
+    environment:
+      MH_STORAGE: memory
+    restart: unless-stopped
+
   # ── Local model server (profile: llm) ────────────────────────────
   #
   # Behind a profile so the default stack does not pull ~4.7 GB. Without
@@ -247,4 +346,6 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  prometheus_data:
+  grafana_data:
   ollama_models:

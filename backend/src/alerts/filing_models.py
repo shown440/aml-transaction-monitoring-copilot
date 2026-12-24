@@ -15,6 +15,17 @@ migration, a support script, a direct ``psql`` session. A control that
 only exists in application code is a convention; one in the database is a
 control.
 
+The regulator's side is tracked separately
+--------------------------------------
+``status`` ends at ``submitted``: it is the **institution's** lifecycle,
+and the institution's part is finished when the document leaves. What the
+regulator then says is a different axis — ``ack_state`` on this row for
+the current position, and one append-only row per response in
+``filing_acknowledgements``. Merging the two would make a filing rejected
+by its own checker and a filing rejected by the regulator share a status,
+and those are opposite facts: the first never reached anybody, the second
+is on record as having been transmitted.
+
 CTR and STR are separate rows
 -----------------------------
 Not a ``type`` flag on one "report" table, because they are different
@@ -29,7 +40,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import ENUM
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.alerts.constants import FilingStatus, FilingType
+from src.alerts.constants import AcknowledgementState, FilingStatus, FilingType
 from src.database import Base, HashColumn, TimestampColumn, TimestampMixin, uuid_pk
 
 
@@ -132,9 +143,117 @@ class Filing(Base, TimestampMixin):
 
     submitted_at: Mapped[TimestampColumn | None] = mapped_column(nullable=True)
     #: Acknowledgement reference returned by the regulator, once it exists.
+    #: Denormalised from the latest acknowledgement row that carried one,
+    #: because "quote the reference" is what correspondence needs and a
+    #: join per filing to answer it is a join per row of every list.
     regulator_ack_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # ── The regulator's side ──────────────────────────────────────────
+    #
+    # Three denormalised columns, each derived from the acknowledgement
+    # log and each earning its place by being the thing a list or an
+    # alert rule filters on. The log remains the record; these are the
+    # index.
+
+    #: ``NULL`` until the filing is submitted — an unsent filing is not
+    #: awaiting anything, and a default of ``awaiting`` on a draft would
+    #: put every draft into the overdue query.
+    ack_state: Mapped[AcknowledgementState | None] = mapped_column(
+        ENUM(
+            AcknowledgementState,
+            name="filing_ack_state",
+            create_type=False,
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=True,
+    )
+    #: When a response is expected by. Set at submission from the
+    #: configured SLA, so the deadline is a stored fact rather than
+    #: recomputed from a setting that may since have changed.
+    ack_due_at: Mapped[TimestampColumn | None] = mapped_column(nullable=True)
+    #: When the regulator actually acknowledged — their timestamp, not
+    #: ours. ``NULL`` while awaiting, queried or rejected.
+    acknowledged_at: Mapped[TimestampColumn | None] = mapped_column(nullable=True)
 
     @property
     def is_submittable(self) -> bool:
         return self.status is FilingStatus.APPROVED and self.submitted_at is None
+
+    @property
+    def is_outstanding(self) -> bool:
+        """Sent, and the regulator still owes us — or we owe them — a reply."""
+        return self.ack_state is not None and self.ack_state.is_outstanding
+
+
+class FilingAcknowledgement(Base):
+    """One response from the regulator about one filing.
+
+    Append-only, like the case file and for the same reason: this is the
+    correspondence record, and a correspondence record that can be
+    rewritten cannot answer "what did they tell us, and when?". A
+    correction is a further row, not an edit — which is also what happens
+    in reality, because the regulator sends a second letter rather than
+    amending the first.
+
+    ``received_at`` is the regulator's own timestamp, supplied by whoever
+    records the response, and is deliberately not ``now()``: a letter
+    dated the 3rd that somebody logs on the 9th was received on the 3rd,
+    and an SLA measured against the logging date would quietly flatter
+    every late response.
+    """
+
+    __tablename__ = "filing_acknowledgements"
+    __table_args__ = (
+        # The correspondence thread for one filing, oldest first.
+        Index("ix_filing_acks_filing_received", "filing_id", "received_at"),
+        Index("ix_filing_acks_state_received", "state", "received_at"),
+        # An acknowledgement or a rejection must carry the regulator's
+        # reference; a query need not, because a query is often a phone
+        # call followed by an email with no reference of its own.
+        CheckConstraint(
+            "state NOT IN ('acknowledged', 'rejected') OR reference IS NOT NULL",
+            name="ack_outcome_requires_reference",
+        ),
+        CheckConstraint(
+            "reference IS NULL OR length(reference) > 0",
+            name="ack_reference_not_blank",
+        ),
+        # A query must say what was asked. Without it the row records
+        # that something was asked and nothing about what.
+        CheckConstraint(
+            "state <> 'queried' OR length(note) >= 10",
+            name="ack_query_requires_detail",
+        ),
+    )
+
+    id: Mapped[str] = uuid_pk()
+
+    #: ``RESTRICT``: the regulator's reply outlives any wish to tidy up
+    #: the filing it refers to.
+    filing_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("filings.id", ondelete="RESTRICT"), nullable=False
+    )
+
+    state: Mapped[AcknowledgementState] = mapped_column(
+        ENUM(
+            AcknowledgementState,
+            name="filing_ack_state",
+            create_type=False,
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=False,
+    )
+    #: The regulator's reference, as they wrote it.
+    reference: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: What they said, in the words of whoever logged it.
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+    #: Theirs.
+    received_at: Mapped[TimestampColumn] = mapped_column(nullable=False)
+    #: Ours — when this row was written, which is how a late log is
+    #: visible as a late log rather than hidden behind ``received_at``.
+    recorded_at: Mapped[TimestampColumn] = mapped_column(nullable=False)
+    recorded_by: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )

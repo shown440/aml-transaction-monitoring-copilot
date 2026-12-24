@@ -29,10 +29,15 @@ from src import __version__
 from src.api import meta
 from src.api.v1.router import api_router
 from src.common.cache import build_redis
+from src.common.hashing import sha256_hex
 from src.common.logging import configure_logging, get_logger
 from src.config import Settings, get_settings
 from src.constants import (
+    CONTENT_DISPOSITION_HEADER,
+    CONTENT_SHA256_HEADER,
     IDEMPOTENCY_KEY_HEADER,
+    PREVIEW_SAMPLE_HEADER,
+    PREVIEW_SUBSTITUTIONS_HEADER,
     RATE_LIMIT_LIMIT_HEADER,
     RATE_LIMIT_REMAINING_HEADER,
     RATE_LIMIT_RESET_HEADER,
@@ -42,6 +47,9 @@ from src.database import build_engine, build_session_factory
 from src.exceptions import ConfigurationError, register_exception_handlers
 from src.llm import build_http_client, build_provider
 from src.middleware import register_middleware
+from src.observability import MetricsService, set_build_info
+from src.observability.metrics import build_metric_set, use_metric_set
+from src.observability.router import router as metrics_router
 from src.screening.rules import rule_ids
 
 log = get_logger(__name__)
@@ -55,6 +63,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.engine = build_engine(settings)
     app.state.session_factory = build_session_factory(app.state.engine)
     app.state.redis = build_redis(settings)
+    # Its own registry per application instance. The integration suite
+    # builds several apps in one interpreter, and metrics registered
+    # globally would collide on the second one — a test failure that says
+    # "Duplicated timeseries" and means nothing to whoever hits it.
+    app.state.metrics = build_metric_set()
+    use_metric_set(app.state.metrics)
+    app.state.metrics_service = MetricsService(app.state.session_factory, settings)
+    set_build_info(
+        version=__version__,
+        environment=settings.app_env.value,
+        # Identifies the rule set without a database read at startup: the
+        # ids and nothing else, which is enough to tell two deployments
+        # apart when one has a rule the other does not.
+        rule_set_fingerprint=sha256_hex({"rules": sorted(rule_ids())}),
+    )
     app.state.http_client = build_http_client(settings)
     app.state.llm_provider = None
 
@@ -138,11 +161,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Without this the browser hides these from JavaScript, so the
         # client cannot pace itself against the rate limit or surface a
         # request id in an error report.
+        #
+        # The document headers are here for a sharper reason: the console
+        # is served from a different origin to the API, and a header that
+        # is not exposed reads as absent rather than as an error. The
+        # download screen would then "verify" every file against a missing
+        # checksum and report success — a control that silently does
+        # nothing is worse than no control, because somebody trusts it.
         expose_headers=[
             REQUEST_ID_HEADER,
             RATE_LIMIT_LIMIT_HEADER,
             RATE_LIMIT_REMAINING_HEADER,
             RATE_LIMIT_RESET_HEADER,
+            CONTENT_DISPOSITION_HEADER,
+            CONTENT_SHA256_HEADER,
+            PREVIEW_SAMPLE_HEADER,
+            PREVIEW_SUBSTITUTIONS_HEADER,
         ],
         max_age=600,
     )
@@ -150,6 +184,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Health and meta sit at the root: an orchestrator's probe should not
     # have to know the API version.
     app.include_router(meta.router)
+    app.include_router(metrics_router)
     app.include_router(api_router, prefix=resolved.api_v1_prefix)
 
     return app

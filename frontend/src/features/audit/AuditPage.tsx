@@ -9,18 +9,41 @@
  * **evident**, not impossible: someone with database superuser access can
  * rewrite a row and recompute the tail. Claiming more would be the kind
  * of overstatement an examiner tests, so the UI says so plainly.
+ *
+ * The checkpoint panel below is the answer to that residual case. It is a
+ * separate card rather than a tab because the two questions are read
+ * together: "is the chain consistent" and "is it the same chain as
+ * yesterday" are only useful side by side.
  */
 
 import { SafetyCertificateOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Card, Col, Input, Result, Row, Select, Space, Table, Tag, Tooltip, Typography } from "antd";
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Col,
+  Input,
+  Result,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
+import { CheckpointPanel } from "@/features/audit/components/CheckpointPanel";
 import { apiClient } from "@/shared/api/client";
+import { RoleGuard } from "@/shared/components/RoleGuard";
 import { ErrorState, TableSkeleton } from "@/shared/components/states";
 import { features } from "@/shared/config/environment";
 import type { AuditEntry, ChainVerification, Paged } from "@/shared/types/domain";
+import { rolesAtLeast } from "@/shared/types/domain";
 import { formatAuditTimestamp, formatCount, humanise, truncateHash } from "@/shared/utils/format";
 
 const auditKeys = {
@@ -85,13 +108,17 @@ export function AuditPage(): ReactNode {
       dataIndex: "sequence",
       width: 80,
       align: "right",
-      render: (sequence: number) => <span className="numeric-cell font-mono text-xs">{sequence}</span>,
+      render: (sequence: number) => (
+        <span className="numeric-cell font-mono text-xs">{sequence}</span>
+      ),
     },
     {
       title: "When",
       dataIndex: "occurred_at",
       width: 215,
-      render: (iso: string) => <span className="font-mono text-xs">{formatAuditTimestamp(iso)}</span>,
+      render: (iso: string) => (
+        <span className="font-mono text-xs">{formatAuditTimestamp(iso)}</span>
+      ),
     },
     {
       title: "Action",
@@ -176,28 +203,44 @@ export function AuditPage(): ReactNode {
         type="info"
         showIcon
         message="Append-only, hash-chained"
-        description="Each entry commits to its predecessor's hash, and the table refuses UPDATE and DELETE at the database level. Altering any historical row would invalidate every hash after it, so tampering is detectable — though a database superuser could still rewrite rows and recompute the tail, which is why the head hash would need anchoring outside this database to go further."
+        description="Each entry commits to its predecessor's hash, and the table refuses UPDATE and DELETE at the database level. Altering any historical row would invalidate every hash after it, so tampering is detectable. A database superuser could still rewrite rows and recompute the tail — which is what the signed checkpoints below exist for: the head is signed with a key held outside the database, so a recomputed chain no longer matches the signature."
       />
 
       <Card
         title="Chain integrity"
         extra={
-          <Button
-            type="primary"
-            icon={<SafetyCertificateOutlined />}
-            loading={verify.isPending}
-            onClick={() => {
-              verify.mutate();
-            }}
+          /* Reading the trail needs `supervisor`; re-walking the chain
+             needs `compliance_officer`, which is what this endpoint
+             actually requires. Rendering the button for a supervisor
+             produced a guaranteed 403 on click — the screen opened, the
+             button was there, and it could never work. */
+          <RoleGuard
+            allowedRoles={rolesAtLeast("compliance_officer")}
+            fallback={
+              <Tooltip title="Re-walking the chain requires the compliance officer role or above.">
+                <Button type="primary" icon={<SafetyCertificateOutlined />} disabled>
+                  Verify the chain
+                </Button>
+              </Tooltip>
+            }
           >
-            Verify the chain
-          </Button>
+            <Button
+              type="primary"
+              icon={<SafetyCertificateOutlined />}
+              loading={verify.isPending}
+              onClick={() => {
+                verify.mutate();
+              }}
+            >
+              Verify the chain
+            </Button>
+          </RoleGuard>
         }
       >
         {verification === null ? (
           <Typography.Text type="secondary">
-            Recomputes every row hash and reports the first break. Safe to run at any
-            time — it only reads.
+            Recomputes every row hash and reports the first break. Safe to run at any time — it only
+            reads.
           </Typography.Text>
         ) : (
           <Result
@@ -225,6 +268,8 @@ export function AuditPage(): ReactNode {
           />
         )}
       </Card>
+
+      <CheckpointPanel />
 
       <Card title="Audit entries">
         <Row gutter={[8, 8]} className="mb-4">

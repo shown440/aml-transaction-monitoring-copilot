@@ -22,10 +22,15 @@ implementation and seven chances to forget.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from src.common.money import to_minor, total
 from src.config import Settings
 from src.constants import RiskLevel, Typology
 from src.screening.rules.base import (
+    ParamDirection,
+    ParamKind,
+    ParamSpec,
     Rule,
     RuleContext,
     evidence_amounts,
@@ -45,6 +50,26 @@ class HighRiskJurisdictionRule(Rule):
     description = (
         "Cross-border activity with a jurisdiction on the configured high-risk list. "
         "Triggers enhanced due diligence on the counterparty relationship."
+    )
+    template_id = "high_risk_jurisdiction"
+    parameters_spec = (
+        ParamSpec(
+            name="high_risk_countries",
+            label="High-risk countries",
+            kind=ParamKind.COUNTRY_LIST,
+            direction=ParamDirection.HIGHER_IS_LOOSER,
+            unit="ISO 3166-1 alpha-2",
+            help_text="Removing a country stops screening exposure to it.",
+        ),
+        ParamSpec(
+            name="high_risk_score",
+            label="Score contribution",
+            kind=ParamKind.INTEGER,
+            direction=ParamDirection.LOWER_IS_LOOSER,
+            minimum=Decimal(0),
+            maximum=Decimal(100),
+            unit="points",
+        ),
     )
 
     def score(self, settings: Settings) -> int:
