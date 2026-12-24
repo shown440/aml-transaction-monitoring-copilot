@@ -573,6 +573,18 @@ compliance systems. The architecture, tests, constraints and measurements in
 this repository are real and reproducible. No claim of production deployment
 is made.
 
+**Could it be made production-grade?** Yes, and the architecture would not
+change — determinism, the audit chain, authority as database constraints and
+the migration discipline are the hard parts and they are already here. What
+stands in the way is operational and institutional: no TLS termination, no
+backups or restore drill, no retention and purge path, unencrypted case-file
+attachments, customer identifiers in the model prompt (harmless with the
+bundled local model, a data-residency question with a hosted one), no
+deployment manifests, no SSO or MFA, and — above all — the fact that it has never been validated
+against real data. [`ENGINEERING-GUIDE.md` §9.13](ENGINEERING-GUIDE.md#913-production-readiness---প্রোডাকশনে-নেওয়া-যাবে-কি-না)
+sets all of it out in three tiers, with the sequence, the honest effort and
+the shortcuts that must be refused.
+
 **What is deliberately not built**, rather than built badly:
 
 - Cross-account aggregation for one customer

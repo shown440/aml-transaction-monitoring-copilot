@@ -149,6 +149,7 @@ was **measured**, not what was planned.
 | 9.10 | [Interview readiness](#910-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
 | 9.11 | [Standards compliance](#911-standards-compliance---দেওয়া-মান-কতটা-মানা-হয়েছে) | দেওয়া মান কতটা মানা হয়েছে |
 | 9.12 | [Closing assessment](#912-closing-assessment---শেষ-কথা) | শেষ কথা |
+| 9.13 | [Production readiness](#913-production-readiness---প্রোডাকশনে-নেওয়া-যাবে-কি-না) | প্রোডাকশনে নেওয়া যাবে কি না, কী আটকাচ্ছে |
 | 10 | [Full Project Analysis](#10-full-project-analysis---পুরো-প্রজেক্টের-বিশ্লেষণ) | পুরো প্রজেক্টের বিশ্লেষণ<br>**বাংলা:** কী আছে, কী নেই, কোন প্রশ্ন আসবে, কোথায় স্কেল আটকাবে, আর কী বানানো উচিত নয় |
 | 10.1 | [The complete inventory](#101-the-complete-inventory---কী-আছে-আর-কী-নেই) | কী আছে আর কী নেই |
 | 10.2 | [Interview questions, feature by feature](#102-interview-questions-feature-by-feature---প্রতিটা-ফিচারের-প্রশ্ন-ও-উত্তর) | প্রতিটা ফিচারের প্রশ্ন ও উত্তর |
@@ -4663,7 +4664,7 @@ knows better.
 | `make up` works | Done | Three blocking bugs fixed and verified<br>**বাংলা:** তিনটা আটকে-দেওয়া বাগ সারানো ও যাচাই করা |
 | At least 5 local models benchmarked | Done | **13 models**, `.env`-driven, results in [§8.3](#83-results---ফলাফল) |
 | Benchmarking configurable from `.env` | Done | `BENCHMARK_MODELS` and five companion variables<br>**বাংলা:** `BENCHMARK_MODELS` আর তার পাঁচটা সঙ্গী ভ্যারিয়েবল |
-| A written self-assessment | Done | This chapter, §9.1 to §9.12 |
+| A written self-assessment | Done | This chapter, §9.1 to §9.13 |
 | Build §4.10 Tier 1 items 1–4 and Tier 2 items 5–9, full stack, every parameter administrable from the frontend | Done | All nine built, each with backend, migration, frontend, tests, metrics, alert rules and a chapter in [§7](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত)<br>**বাংলা:** নয়টাই বানানো — প্রতিটার backend, migration, frontend, টেস্ট, metric, alert নিয়ম আর §7-এ একটা করে অধ্যায় |
 | A full-project analysis: what exists, what does not, what to improve, what must not be built, and the interview questions each feature invites | Done | [§10](#10-full-project-analysis---পুরো-প্রজেক্টের-বিশ্লেষণ), and the feature chapters were moved out of the RBAC section into §7 so they can be found<br>**বাংলা:** §10; আর ফিচার-অধ্যায়গুলো RBAC-এর ভেতর থেকে সরিয়ে §7-এ আনা হয়েছে, যাতে খুঁজে পাওয়া যায় |
 | An accurate ERD of the system as it stands | Done | §4.5 rewritten from the live schema: 28 domain tables in five clustered diagrams, plus the delete policy behind all 43 foreign keys<br>**বাংলা:** চলমান ডেটাবেস থেকেই নতুন করে লেখা — ২৮টা টেবিল, পাঁচটা দলে, আর ৪৩টা foreign key-এর মোছার নিয়ম |
@@ -5283,6 +5284,145 @@ test; both are items in
 **Confidence in this assessment:** high on anything executed, medium on the
 compose stack, and deliberately conservative on anything that could not be
 run.
+
+---
+
+## 9.13 Production readiness - প্রোডাকশনে নেওয়া যাবে কি না
+
+**বাংলা:** এই অধ্যায়ের প্রশ্ন একটাই — এই সিস্টেম কি সত্যিকারের ব্যাংকে, সত্যিকারের
+লেনদেনের উপর চালানো সম্ভব? উত্তর: **সম্ভব, এবং কঠিন অংশটা ইতিমধ্যেই করা আছে** —
+determinism, audit শিকল, ডেটাবেস-স্তরের কর্তৃত্ব, migration, metrics। যা বাকি তা
+মূলত অ্যাপ্লিকেশন লজিক নয়, বরং **অপারেশন আর ডেটা-গভর্ন্যান্স**। নিচে তিন স্তরে
+ভাগ করা আছে: কোনটা আসল ডেটার আগে ঠিক করতেই হবে, কোনটা চালানোর জন্য লাগবে, আর
+কোনটা আসলে নিয়ন্ত্রকের কাছে পাস করার শর্ত।
+
+**English:** One question: can this run in a real bank, on real transactions?
+**Yes — and the hard part is already done.** What is missing is mostly not
+application logic; it is operations and data governance. Three tiers below:
+what must be fixed before any real data touches it, what is needed to operate
+it, and what a regulator will actually block on.
+
+| # | Section | What it answers | বাংলা |
+|---|---|---|---|
+| 1 | [What is already production-shaped](#what-is-already-production-shaped---যা-ইতিমধ্যেই-প্রোডাকশন-মানের) | What a security review would already pass, with the file that proves it | যা ইতিমধ্যেই প্রোডাকশন-মানের |
+| 2 | [Tier A - fix before any real data](#tier-a---fix-before-any-real-data---আসল-ডেটার-আগেই-ঠিক-করতে-হবে) | The five things to fix before real customer data touches it | আসল ডেটার আগেই ঠিক করতে হবে |
+| 3 | [Tier B - needed to operate it](#tier-b---needed-to-operate-it---চালানোর-জন্য-যা-লাগবে) | What is missing to run it, rather than to demonstrate it | চালানোর জন্য যা লাগবে |
+| 4 | [Tier C - what a regulator blocks on](#tier-c---what-a-regulator-blocks-on---নিয়ন্ত্রক-যেখানে-আটকাবে) | The approvals engineering effort cannot shorten | নিয়ন্ত্রক যেখানে আটকাবে |
+| 5 | [What must NOT be done to get there](#what-must-not-be-done-to-get-there---যা-করা-যাবে-না) | Shortcuts that would cost more than they save | যা করা যাবে না |
+| 6 | [The sequence, and what it honestly costs](#the-sequence-and-what-it-honestly-costs---কোন-কাজ-কোন-ক্রমে) | The order of the work, and the honest effort behind each phase | কোন কাজ কোন ক্রমে |
+| 7 | [The decisions that change this plan](#the-decisions-that-change-this-plan---যে-সিদ্ধান্তগুলো-আগে-দরকার) | Three answers needed from the owner before any of it starts | যে সিদ্ধান্তগুলো আগে দরকার |
+
+### What is already production-shaped - যা ইতিমধ্যেই প্রোডাকশন-মানের
+
+**বাংলা:** এগুলো দাবি নয়, কোডে আছে এবং CI-তে যাচাই হয়।
+
+| Property | Where it is, and why it counts |
+|---|---|
+| Refresh-token rotation with reuse detection | `src/auth/router.py`, `src/auth/service.py` — the refresh token is an httpOnly, path-scoped cookie, rotated on every use; a reused token burns the session. This is the shape a bank's security review asks for |
+| Session revocation | `TokenDenylist` keyed by session id, checked on every request (`src/auth/dependencies.py`) |
+| Throttling with a deliberate asymmetry | The rate limiter fails **open** and the login throttle fails **closed** when Redis is down, each documented in `src/common/cache.py`. Both identity and source are throttled, and the source check runs before the Argon2id verify |
+| Two health endpoints, not one | `/health/live` answers without a database so a database blip cannot restart containers; `/health/ready` gates traffic (`src/api/meta.py`) |
+| Connection pooling that survives a fork | `pool_pre_ping`, `pool_recycle`, and `NullPool` in the worker because a pooled connection inherited across a fork is shared by two processes (`src/database.py`) |
+| Migrations that round-trip | CI runs upgrade → downgrade base → upgrade before the suite. A one-way migration fails the build |
+| Authority in the database | Maker-checker as CHECK constraints, append-only audit as triggers. Service code cannot bypass them |
+| A signed audit head | Ed25519 key held outside the database; verification reports chain consistency, signature validity and the unanchored window separately ([§7.11](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই)) |
+| Idempotent ingest | Alert ids derive from the evidence hash; CI seeds twice and asserts zero new alerts |
+| Observability that exists rather than is promised | 40 metric families, 36 panels, 22 alert rules, `promtool`-verified |
+| Scheduled work does not duplicate across workers | Checked rather than assumed: arq's `cron` defaults to `unique=True`, so one worker's enqueue wins each slot even with several replicas running, and the code comment in `src/execution/background_worker.py` already says so. The one job that also runs at startup is `CREATE TABLE ... IF NOT EXISTS` partition DDL, which is idempotent, so two workers booting together cost a wasted call and nothing else |
+| Non-root images, scanned for secrets | CI asserts the container user and greps for key-shaped strings and tracked `.env` files |
+
+### Tier A - fix before any real data - আসল ডেটার আগেই ঠিক করতে হবে
+
+**বাংলা:** এই পাঁচটার যেকোনো একটা না সারলে আসল গ্রাহকের ডেটা ঢোকানো উচিত নয়।
+এগুলোর কোনোটাই অ্যাপ্লিকেশন লজিকের ভুল নয় — প্রতিটাই "গ্রাহকের ডেটা কোথায় থাকতে
+পারবে" সংক্রান্ত সিদ্ধান্ত বা অপারেশনের ঘাটতি।
+
+**English:** None of the five is a logic error. Each is either a decision about
+where customer data is allowed to exist, or an operational capability that was
+never built because a portfolio project never needed it.
+
+| | Problem | What actually happens | Fix | Effort |
+|---|---|---|---|---|
+| **A1** | **No TLS anywhere.** No reverse proxy, no certificates, no HSTS in the compose stack | The refresh cookie is `Secure` and `SameSite`, but nothing carries it over HTTPS. Tokens and customer data cross the wire in clear text | A terminating proxy (nginx/Traefik/ALB), HSTS, and a production config that refuses to boot without `Secure` cookies | 1–2 days |
+| **A2** | **Case-file attachments are unencrypted `bytea`.** Notification credentials are Fernet-encrypted (`src/notifications/crypto.py`); customer documents are not | A database dump, a replica or a stolen backup exposes every uploaded KYC document and bank statement | Either envelope-encrypt the `content` column with the pattern already written for credentials, or move attachments to object storage with server-side encryption and signed URLs. The digest and size columns already exist, so the integrity story survives either choice | 3–5 days |
+| **A3** | **Customer identifiers are sent to the model.** `render_evidence_block` includes `ACCOUNT` and `CUSTOMER` (`src/llm/prompts/narrative.py`) | With the bundled local model nothing leaves the host, which is why the Ollama profile exists. With a hosted provider this is a cross-border disclosure of customer data — the single most likely reason a compliance function refuses the whole system | A decision before it is a code change: on-premise inference only, **or** pseudonymised evidence where the account and customer are opaque tokens resolved server-side after the narrative returns. The guardrail checks figures, not identifiers, so pseudonymisation does not weaken it | 1 day of code; the decision is the long pole |
+| **A4** | **No backup, no point-in-time recovery, no restore drill.** One PostgreSQL container with a volume | AML records carry a five-year statutory retention. A lost volume is a reportable regulatory failure, not an outage | Managed PostgreSQL with PITR, or WAL archiving plus a scheduled restore test that is actually run and timed | 2–3 days, then recurring |
+| **A5** | **No retention or purge path.** The schema calls retention "metadata" (`src/screening/models.py`) and nothing enforces it; the only erasure path is the case-file one, which keeps the metadata and drops the bytes | After five years the data must be disposed of under policy; before then a subject-access or erasure request has no answer. Append-only audit and a right to erasure are in genuine tension and must be reconciled on paper first | Write the records-management policy, then a purge job driven by partition drops (the partitioning was chosen for exactly this) and a documented erasure stance for audit rows | 1 week, mostly policy |
+
+### Tier B - needed to operate it - চালানোর জন্য যা লাগবে
+
+**বাংলা:** এগুলো ডেটা-ঝুঁকি নয়, কিন্তু এগুলো ছাড়া সিস্টেমটা চালানো যায় না —
+শুধু ডেমো করা যায়।
+
+| | Gap | Consequence | Fix |
+|---|---|---|---|
+| **B1** | No deployment manifests. `docker-compose.yml` is a development stack: one database, one Redis, one worker, no resource limits, no rolling update | There is no zero-downtime deploy and no way to run two API replicas. The two health endpoints exist precisely for an orchestrator that is not there yet | Kubernetes or a managed platform: probes wired to the existing endpoints, a migration job that completes before the new image serves traffic, resource requests and limits, a pod disruption budget |
+| **B2** | No high availability on any stateful component | PostgreSQL and Redis are each a single point of failure. Because the rate limiter fails open and the login throttle fails closed, a Redis outage loosens one control and locks logins at the same time — survivable for minutes, not for an afternoon | Replica with automated failover for PostgreSQL; Redis with persistence and a replica. Revisit the two fail-open/fail-closed choices once an outage lasts longer than a blip |
+| **B3** | `mypy` runs with `continue-on-error: true` | A type error has already passed the local check and failed the image build, where the project-reference settings are stricter. An advisory gate is a gate nobody notices | Finish the annotations and make it blocking. It is deliberately visible rather than removed, which is the right interim state — but not a production one |
+| **B4** | No alert routing | 22 Prometheus rules fire into a server with nobody on the other end. An unanswered filing or a stalled outbox alerts into the void | Alertmanager with an on-call destination and a documented severity-to-channel mapping |
+| **B5** | No distributed tracing | structlog with a correlation id answers "what happened in this request"; it does not answer "where did the 4 seconds go" across API, worker and database | OpenTelemetry spans across the three, exported to whatever the bank already runs |
+| **B6** | Never load-tested | The throughput figures come from a single-machine benchmark over synthetic data, not a soak test with concurrent analysts and a month of transactions | A load profile built from the real portfolio size, run against a production-shaped deployment, with the partition count that implies |
+| **B7** | No SSO, no LDAP, no MFA | Local password authentication as the only factor for `compliance_officer` and `admin` will not pass a bank identity review, whatever the password policy is | OIDC against the institution's identity provider, with the four ranked roles mapped to groups. The RBAC model does not need to change — only where identity comes from |
+
+### Tier C - what a regulator blocks on - নিয়ন্ত্রক যেখানে আটকাবে
+
+**বাংলা:** টেকনিক্যাল কাজ শেষ হলেও এই চারটা বাকি থাকলে অনুমোদন আসবে না। এগুলো
+কোড দিয়ে সারা যায় না।
+
+| | Item | Honest status |
+|---|---|---|
+| **C1** | **Model and rule validation against real data** | The system has never seen a real transaction. Every figure in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) comes from data this repository generated. Regulatory sign-off needs a parallel run against the incumbent system, a false-negative review over known cases, and a documented validation report. None of that has begun — and no amount of synthetic testing substitutes for it |
+| **C2** | **Threshold calibration** | Thresholds are the published regulator defaults. Real calibration comes from dispositions on real alerts; the tuning recommender is built and waiting for that input, and it deliberately only recommends |
+| **C3** | **The institutional paperwork** | No penetration test, no disaster-recovery drill, no user acceptance testing with real analysts, no signed segregation-of-duties matrix, no records-management policy, no vendor assessment for whichever model is chosen |
+| **C4** | **Single tenant, single currency, single regulator vocabulary** | One institution, BDT, BFIU forms. A second currency or a second regulator is a schema and template change, not a configuration change |
+
+### What must NOT be done to get there - যা করা যাবে না
+
+**বাংলা:** প্রোডাকশনের নামে এই জিনিসগুলো করলে সিস্টেমের মূল দাবিটাই নষ্ট হবে।
+
+| Tempting shortcut | Why it is refused |
+|---|---|
+| Let the model triage, score or pre-close alerts to cut analyst load | The whole defence of this system in front of a regulator is that a model never decides. Breaking that saves hours and costs the licence to operate it ([§4.2](#42-why-rules-decide-and-the-model-only-writes---কেন-ai-সিদ্ধান্ত-নেয়-না)) |
+| Relax the audit triggers so a mistyped entry can be corrected | An append-only log with an exception is not append-only. Corrections are compensating entries |
+| Make the login throttle fail open so a Redis outage is quieter | That converts an availability problem into an authentication bypass. The asymmetry is the design |
+| Add live calls to OFAC/UN/EU lists because screening "should be current" | Without a vendor contract, a caching policy and a pinned-version story, a list that changes mid-run makes two identical screenings disagree — and an alert that cannot be reproduced cannot be defended ([§7.3](#73-sanctions-and-watchlist-screening---নিষেধাজ্ঞা-তালিকায়-নাম-মেলানো)) |
+| Raise the 1,800 KB bundle ceiling to clear a red build | The ceiling is a measurement with a recorded breakdown, not a preference |
+| Put the account number or customer id in a log line or a metric label | Logs outlive incidents and metric labels are stored forever at low cardinality cost to the attacker, not to you |
+| Rename the `src` package "while we are in there" | Every import, test path and coverage path moves for a cosmetic gain, during the one change where a diff must stay readable |
+| Cache narratives across rule-set versions to save model calls | A narrative describes the thresholds in force the day it was written |
+
+### The sequence, and what it honestly costs - কোন কাজ কোন ক্রমে
+
+**বাংলা:** নিচের ক্রমটা ইচ্ছামতো সাজানো নয় — আগেরটা না হলে পরেরটার কোনো মানে নেই।
+
+| Phase | Work | Why in this position | Rough effort |
+|---|---|---|---|
+| 0 | A1 TLS termination, B3 blocking mypy | Cheapest, and both are exposure or correctness problems rather than features. Nothing above them depends on a decision | ~1 week |
+| 1 | A3 model-egress decision, A2 attachment encryption | Both are about where customer data is allowed to exist. Doing them before the platform work means the platform is built around the right answer | 1–2 weeks after the egress decision |
+| 2 | A4 backups with a tested restore, A5 retention policy and purge | The first thing an auditor asks for, and the thing nobody builds until they need it | 2 weeks |
+| 3 | B1 deployment manifests, B2 HA, B4 alert routing | Now the thing can be operated, and the controls above are already in it | 3–4 weeks |
+| 4 | B7 SSO/MFA, B5 tracing, B6 load testing | Integration with what the institution already runs | 3–4 weeks |
+| 5 | C1–C3 validation, parallel run, pen test, UAT, paperwork | The longest phase, and the only one that cannot be compressed by engineering effort | A quarter at least |
+
+**বাংলা:** মোটের উপর — ইঞ্জিনিয়ারিং কাজ **৮–১৪ সপ্তাহ** একজন নির্দিষ্ট মালিক
+ধরে, আর তার পরে validation ও অনুমোদনের জন্য অন্তত এক কোয়ার্টার। কোনো rewrite
+লাগছে না, এটাই আসল খবর।
+
+**English:** Roughly **8–14 weeks of engineering** with a named owner, then at
+least a quarter of validation and approval that engineering cannot shorten.
+Nothing here is a rewrite — the architecture holds, which is the finding that
+matters. What stands between this and production is operational maturity and
+institutional evidence, not application code.
+
+### The decisions that change this plan - যে সিদ্ধান্তগুলো আগে দরকার
+
+**বাংলা:** এই তিনটার উত্তর না জানলে উপরের ক্রম বদলে যেতে পারে।
+
+| Decision | Why it changes the plan |
+|---|---|
+| Hosted model or on-premise inference? | Decides whether A3 is one day of pseudonymisation work or a hard "local only" constraint on the whole deployment, and whether a vendor assessment joins Tier C |
+| Kubernetes, or a managed platform? | Decides whether B1 is manifests and a migration job, or a platform migration with its own constraints |
+| One institution, or a product for several? | Multi-tenancy is a schema decision. Taken late it is a rewrite of every query's `WHERE`; taken now it is a column and a dependency |
 
 ---
 
