@@ -370,6 +370,40 @@ export async function downloadExport(
  * worse than offering none.
  */
 
+export interface RegisterTemplateInput {
+  readonly code: string;
+  readonly name: string;
+  readonly filing_type: FilingType;
+  readonly export_format: ExportFormat;
+  readonly description: string;
+}
+
+/**
+ * Register a new export template. Administrator only.
+ *
+ * A registered template produces nothing until a version is authored and
+ * put in force by a second person, so this call is deliberately the small
+ * half of the job: it reserves the code and the (report, format) pair and
+ * nothing else. The table shows the new row as "not producing" until the
+ * rest of that path is walked, which is the honest state and the one an
+ * auditor would want to see.
+ */
+export function useRegisterTemplate(): UseMutationResult<
+  { readonly template: FilingTemplate },
+  Error,
+  RegisterTemplateInput
+> {
+  const invalidate = useTemplateInvalidator();
+
+  return useMutation({
+    mutationFn: (input: RegisterTemplateInput) =>
+      apiClient.post<{ readonly template: FilingTemplate }>(FILING_ENDPOINTS.templates, input),
+    onSuccess: async (_data, input) => {
+      await invalidate(input.code);
+    },
+  });
+}
+
 export interface SetTemplateEnabledInput {
   readonly code: string;
   readonly enabled: boolean;
