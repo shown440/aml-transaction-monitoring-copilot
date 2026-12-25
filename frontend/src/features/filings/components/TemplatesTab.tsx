@@ -11,7 +11,20 @@
  * versions are fetched when a template is opened.
  */
 
-import { App, Alert, Button, Form, Input, Modal, Space, Switch, Table, Tag, Tooltip } from "antd";
+import {
+  App,
+  Alert,
+  Button,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Tooltip,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -19,6 +32,7 @@ import type { ReactNode } from "react";
 import {
   useFilingFields,
   useFilingTemplates,
+  useRegisterTemplate,
   useSetTemplateEnabled,
   useTemplateVersions,
 } from "@/features/filings/api/filings.queries";
@@ -31,7 +45,12 @@ import {
 import { useAuth } from "@/features/auth/AuthProvider";
 import { RoleGuard } from "@/shared/components/RoleGuard";
 import { ErrorState, TableSkeleton } from "@/shared/components/states";
-import { rolesAtLeast, type FilingTemplate } from "@/shared/types/domain";
+import {
+  rolesAtLeast,
+  type ExportFormat,
+  type FilingTemplate,
+  type FilingType,
+} from "@/shared/types/domain";
 import { formatDateTime } from "@/shared/utils/format";
 import { validatedValues } from "@/shared/utils/forms";
 
@@ -42,6 +61,7 @@ export function TemplatesTab(): ReactNode {
   const [versionsOf, setVersionsOf] = useState<string | null>(null);
   const [editing, setEditing] = useState<FilingTemplate | null>(null);
   const [toggling, setToggling] = useState<FilingTemplate | null>(null);
+  const [registering, setRegistering] = useState(false);
 
   // The body the editor opens with: the version in force for the template
   // being edited. Fetched only while the editor is open.
@@ -181,6 +201,23 @@ export function TemplatesTab(): ReactNode {
         description="Editing one authors a pending version; a second person puts it into force, and the version that produced any document stays named on that document for good."
       />
 
+      <RoleGuard allowedRoles={rolesAtLeast("admin")}>
+        <Space>
+          <Button
+            type="primary"
+            onClick={() => {
+              setRegistering(true);
+            }}
+          >
+            Register template
+          </Button>
+          <span className="text-muted text-xs">
+            Reserves a code for one report and format. It produces nothing until a version is
+            authored and a second person puts it in force.
+          </span>
+        </Space>
+      </RoleGuard>
+
       {templates.isPending ? (
         <TableSkeleton />
       ) : (
@@ -218,7 +255,149 @@ export function TemplatesTab(): ReactNode {
           setToggling(null);
         }}
       />
+
+      <RegisterTemplateModal
+        open={registering}
+        existingCodes={rows.map((row) => row.code)}
+        onClose={() => {
+          setRegistering(false);
+        }}
+      />
     </Space>
+  );
+}
+
+/**
+ * Registers a template: a code, a report, a format and a name.
+ *
+ * The code is uppercased on the way in rather than refused for case,
+ * because every existing code is uppercase and a lowercase duplicate
+ * would read as a second template for the same obligation. Codes already
+ * in the table are rejected in the browser with the list in front of the
+ * author — the server refuses the duplicate too, but after a round trip
+ * that tells them nothing they could not have been shown.
+ */
+function RegisterTemplateModal({
+  open,
+  existingCodes,
+  onClose,
+}: {
+  readonly open: boolean;
+  readonly existingCodes: readonly string[];
+  readonly onClose: () => void;
+}): ReactNode {
+  const [form] = Form.useForm<{
+    code: string;
+    name: string;
+    filing_type: FilingType;
+    export_format: ExportFormat;
+    description?: string;
+  }>();
+  const { message } = App.useApp();
+  const register = useRegisterTemplate();
+
+  if (!open) return null;
+
+  const submit = async (): Promise<void> => {
+    const values = await validatedValues(form);
+    if (values === null) return;
+    try {
+      const created = await register.mutateAsync({
+        code: values.code.trim().toUpperCase(),
+        name: values.name.trim(),
+        filing_type: values.filing_type,
+        export_format: values.export_format,
+        description: values.description?.trim() ?? "",
+      });
+      message.success(
+        `${created.template.code} registered. Author a version and have it put in force before it can produce a document.`,
+      );
+      form.resetFields();
+      onClose();
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "The template was refused.");
+    }
+  };
+
+  return (
+    <Modal
+      open
+      destroyOnClose
+      title="Register an export template"
+      okText="Register"
+      okButtonProps={{ loading: register.isPending }}
+      onOk={() => {
+        void submit();
+      }}
+      onCancel={() => {
+        form.resetFields();
+        onClose();
+      }}
+    >
+      <Alert
+        type="info"
+        showIcon
+        className="mb-4"
+        message="This reserves the code only."
+        description="A registered template renders nothing until a version is authored and a second person activates it. Until then the table shows it as 'not producing'."
+      />
+      <Form form={form} layout="vertical" preserve={false}>
+        <Form.Item
+          name="code"
+          label="Code"
+          rules={[
+            { required: true, message: "A code is required." },
+            {
+              pattern: /^[A-Za-z0-9_-]{3,30}$/,
+              message: "3-30 characters: letters, digits, hyphen or underscore.",
+            },
+            {
+              validator: (_rule, value: string | undefined) =>
+                value !== undefined && existingCodes.includes(value.trim().toUpperCase())
+                  ? Promise.reject(new Error("That code is already registered."))
+                  : Promise.resolve(),
+            },
+          ]}
+        >
+          <Input placeholder="STR_XML_V2" />
+        </Form.Item>
+        <Form.Item
+          name="name"
+          label="Name"
+          rules={[{ required: true, message: "A name is required." }]}
+        >
+          <Input placeholder="STR submission, XML" />
+        </Form.Item>
+        <Form.Item
+          name="filing_type"
+          label="Report"
+          rules={[{ required: true, message: "Choose the report this template produces." }]}
+        >
+          <Select
+            options={[
+              { value: "str", label: "STR — suspicious transaction report" },
+              { value: "ctr", label: "CTR — cash transaction report" },
+            ]}
+          />
+        </Form.Item>
+        <Form.Item
+          name="export_format"
+          label="Format"
+          rules={[{ required: true, message: "Choose the format." }]}
+        >
+          <Select
+            options={[
+              { value: "xml", label: "XML" },
+              { value: "csv", label: "CSV" },
+              { value: "pdf", label: "PDF" },
+            ]}
+          />
+        </Form.Item>
+        <Form.Item name="description" label="Description">
+          <Input.TextArea rows={2} placeholder="What this template is for." />
+        </Form.Item>
+      </Form>
+    </Modal>
   );
 }
 

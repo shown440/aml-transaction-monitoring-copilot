@@ -458,6 +458,27 @@ class TestAuditChain:
                 {"seq": entry.sequence},
             )
 
+    async def test_truncate_is_refused_by_the_trigger(self, session):
+        """The gap the other two tests left open.
+
+        ``TRUNCATE`` is not a row-level operation, so neither the UPDATE nor
+        the DELETE trigger sees it, and the privilege belongs to the table's
+        owner — which the application role is. One statement emptied the
+        whole chain with no error and nothing left to record that it had
+        happened. Found by running it against the live database, not here.
+        """
+        await AuditService(session).record(
+            action=AuditAction.LOGOUT, entity_type="user", entity_id="u5"
+        )
+        await session.flush()
+        with pytest.raises((IntegrityError, DBAPIError), match="append-only"):
+            await session.execute(text("TRUNCATE aml_core.audit_log"))
+
+    async def test_truncating_the_checkpoints_is_refused_too(self, session):
+        """A checkpoint set an attacker can empty pins nothing."""
+        with pytest.raises((IntegrityError, DBAPIError), match="append-only"):
+            await session.execute(text("TRUNCATE aml_core.audit_checkpoints"))
+
     async def test_tampering_is_detected_and_localised(self, session):
         """The point of the hash chain.
 

@@ -25,7 +25,7 @@ alerts a day and hand-writes a report for each. This project automates the
 | **Recall 1.000 · Precision 0.9623** | 510 planted cases: none missed, 20 false alarms<br>**বাংলা:** ৫১০টা পরিকল্পিত কেসের একটাও বাদ যায়নি, ২০টা মিথ্যা সংকেত |
 | **99.68% fewer LLM calls** | Only HIGH-risk alerts reach the model<br>**বাংলা:** শুধু উচ্চ-ঝুঁকির alert মডেল পর্যন্ত যায় |
 | **0.00% false rejection** | The figure-checking guardrail never blocks a correct draft<br>**বাংলা:** সঠিক খসড়া কখনো আটকায় না |
-| **1,307 tests, 89.47% coverage** | 1,114 backend + 193 frontend<br>**বাংলা:** টেস্টের সংখ্যা ও আওতা |
+| **1,321 tests, 89.47% coverage** | 1,121 backend + 200 frontend<br>**বাংলা:** টেস্টের সংখ্যা ও আওতা |
 
 ### How to read this document - এই ডকুমেন্ট কীভাবে পড়বেন
 
@@ -144,7 +144,7 @@ was **measured**, not what was planned.
 | 9.5 | [The gaps](#95-the-gaps---আঠারোটি-ফাঁক) | আঠারোটি ফাঁক |
 | 9.6 | [Improvement opportunities ranked](#96-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে) | উন্নতির সুযোগ ক্রম অনুসারে |
 | 9.7 | [Risks for a public showcase](#97-risks-for-a-public-showcase---পাবলিক-repo-র-ঝুঁকি) | পাবলিক repo-র ঝুঁকি |
-| 9.8 | [The forty seven defects found during the build](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে) | যে ৪৭টি বাগ ধরা পড়েছে |
+| 9.8 | [The forty nine defects found during the build](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে) | যে ৪৭টি বাগ ধরা পড়েছে |
 | 9.9 | [What could not be verified](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) | যা যাচাই করা যায়নি |
 | 9.10 | [Interview readiness](#910-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
 | 9.11 | [Standards compliance](#911-standards-compliance---দেওয়া-মান-কতটা-মানা-হয়েছে) | দেওয়া মান কতটা মানা হয়েছে |
@@ -181,7 +181,7 @@ was **measured**, not what was planned.
 |---|---|
 | [`README.md`](README.md) | The project's README — what actually exists |
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | Code tour in English, file by file |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 33 ADRs, each with the cost accepted |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 34 ADRs, each with the cost accepted |
 | [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the backend standard<br>**বাংলা:** কোড কোথায় দেওয়া backend স্ট্যান্ডার্ড থেকে সরেছে, আর কেন |
 
 ---
@@ -1074,7 +1074,7 @@ the parent; a row that is itself a fact refuses to die.*
 | Decision / সিদ্ধান্ত | Why / কেন | Where / কোথায় |
 |---|---|---|
 | **`transactions` RANGE-partitioned monthly**, bounds pinned to UTC midnight<br>**`transactions` টেবিল মাসে-মাসে ভাগ করা, সীমানা UTC মধ্যরাতে বাঁধা** | A monitoring query is always "this account, this window". Partition pruning turns a full scan into one or two partitions. Bounds at UTC midnight so a DST shift cannot move a row between months<br>**বাংলা:** AML-এর প্রশ্ন সবসময় "এই অ্যাকাউন্ট, এই সময়সীমা" — তাই মাসভিত্তিক ভাগ করলে পুরো টেবিল না খুঁজে এক-দুইটা ভাগ দেখলেই চলে। সীমানা UTC মধ্যরাতে বাঁধা, যাতে ঘড়ি এগোনো-পেছানোয় কোনো সারি ভুল মাসে চলে না যায় | [0001_initial_schema.py](backend/alembic/versions/0001_initial_schema.py) |
-| **`audit_log` append-only + hash-chained**, `BEFORE UPDATE/DELETE` triggers + `REVOKE`<br>**`audit_log` শুধু যোগ হয়, hash-শিকলে বাঁধা** | `row_hash(n) = sha256(content(n) ‖ row_hash(n-1))`. Editing row 40 invalidates 41…n, so tampering is *located*, not just detected. Honest limit: tamper-**evident**, not tamper-proof — a superuser could recompute the tail. Anchoring the head externally is in the roadmap<br>**বাংলা:** প্রতিটা সারির hash-এ আগের সারির hash মেশানো। তাই ৪০ নম্বর সারি কেউ বদলালে ৪১ থেকে শেষ পর্যন্ত সব hash ভেঙে যায় — কারচুপি শুধু **ধরা পড়ে না, কোথায় হয়েছে সেটাও বলে দেয়**। সৎ স্বীকারোক্তি: এটা কারচুপি **প্রমাণযোগ্য** করে, **অসম্ভব** করে না — superuser চাইলে পুরো শিকলটা আবার হিসাব করে নিতে পারে | [models.py](backend/src/audit/models.py) |
+| **`audit_log` append-only + hash-chained**, `BEFORE UPDATE/DELETE` row triggers, a `BEFORE TRUNCATE` statement trigger + `REVOKE`<br>**`audit_log` শুধু যোগ হয়, hash-শিকলে বাঁধা** | `row_hash(n) = sha256(content(n) ‖ row_hash(n-1))`. Editing row 40 invalidates 41…n, so tampering is *located*, not just detected. Honest limit: tamper-**evident**, not tamper-proof — a superuser could recompute the tail. Anchoring the head externally is in the roadmap<br>**বাংলা:** প্রতিটা সারির hash-এ আগের সারির hash মেশানো। তাই ৪০ নম্বর সারি কেউ বদলালে ৪১ থেকে শেষ পর্যন্ত সব hash ভেঙে যায় — কারচুপি শুধু **ধরা পড়ে না, কোথায় হয়েছে সেটাও বলে দেয়**। সৎ স্বীকারোক্তি: এটা কারচুপি **প্রমাণযোগ্য** করে, **অসম্ভব** করে না — superuser চাইলে পুরো শিকলটা আবার হিসাব করে নিতে পারে | [models.py](backend/src/audit/models.py) |
 | **Maker-checker as `CHECK` constraints on `filings`**, not service code<br>**অনুমোদনের নিয়ম ডেটাবেসে, সার্ভিস কোডে নয়** | Three constraints, not one: `approved_by <> drafted_by` (nobody approves their own filing), `(approved_by IS NULL) = (approved_at IS NULL)` (no half-approved row), and `submitted_at IS NULL OR approved_by IS NOT NULL` (nothing reaches the regulator unapproved). Service code can be bypassed by a script, a migration, or next year's refactor. A constraint cannot<br>**বাংলা:** একটা নয়, **তিনটা** নিয়ম — (১) নিজের খসড়া নিজে অনুমোদন করা যাবে না, (২) অর্ধেক-অনুমোদিত সারি থাকতে পারবে না, (৩) অনুমোদন ছাড়া কিছু নিয়ন্ত্রকের কাছে যাবে না। সার্ভিস কোড স্ক্রিপ্ট, migration বা আগামী বছরের রিফ্যাক্টরে বাইপাস হয়ে যায় — constraint হয় না | [filing_models.py](backend/src/alerts/filing_models.py) |
 
 **বাংলা:** শেষেরটা মনে রাখার মতো — নিয়ম সার্ভিস লেয়ারে লিখলে কেউ স্ক্রিপ্ট দিয়ে
@@ -1116,8 +1116,8 @@ the parent; a row that is itself a fact refuses to die.*
 | **HTTP surface**<br>**HTTP এন্ডপয়েন্ট** | [api/v1/router.py](backend/src/api/v1/router.py) — 103 operations across 88 paths |
 | **Schema & migrations**<br>**ডেটাবেস স্কিমা ও migration** | [backend/alembic/versions/](backend/alembic/versions/) |
 | **The UI**<br>**ইউজার ইন্টারফেস** | [frontend/src/features/](frontend/src/features/) |
-| **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 1,114 backend + 193 frontend |
-| **Honest self-assessment, 47 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
+| **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 1,121 backend + 200 frontend |
+| **Honest self-assessment, 49 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 
 ## 4.7 How it scales - স্কেল কীভাবে করা হলো
 
@@ -1174,7 +1174,7 @@ worth more than a perfect one that does not.
 | 2 | **Determinism is a feature you design for**<br>**একই ফলাফল বারবার — এটা ডিজাইন করে আনতে হয়** | No wall clock, no `uuid4`, canonical JSON. Replay becomes a proof.<br>**বাংলা:** ঘড়ির সময় নয়, `uuid4` নয়, canonical JSON। ফলে পুনরায় চালানোটাই একটা প্রমাণ হয়ে দাঁড়ায় |
 | 3 | **Money is never a float**<br>**টাকা কখনো float নয়** | Rejected at every boundary, not cast.<br>**বাংলা:** প্রতিটা সীমানায় float **বাতিল** করা হয় — চুপচাপ রূপান্তর করা হয় না। রূপান্তর করলে ভুলটা লুকিয়ে যেত |
 | 4 | **Put invariants in the database**<br>**অপরিবর্তনীয় নিয়ম ডেটাবেসে রাখুন** | A `CHECK` constraint outlives the service code that was supposed to enforce it.<br>**বাংলা:** `CHECK` constraint সার্ভিস কোডের চেয়ে বেশি দিন টেকে। কোড রিফ্যাক্টর হয়, constraint থেকে যায় |
-| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 47 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৪৭টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
+| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 49 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৪৯টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
 
 ### The three refusals, one last time
 
@@ -1222,7 +1222,7 @@ drafts on a Mac *with the GPU*, run `ollama serve` on the host and set
 
 | Verify | Command | Proves |
 |---|---|---|
-| Tests<br>**টেস্ট** | `make test` | 1,114 backend + 193 frontend<br>**বাংলা:** সব টেস্ট পাশ করছে কি না |
+| Tests<br>**টেস্ট** | `make test` | 1,121 backend + 200 frontend<br>**বাংলা:** সব টেস্ট পাশ করছে কি না |
 | Audit integrity<br>**অডিট অখণ্ডতা** | `make verify-audit` | Hash chain INTACT, tampering located<br>**বাংলা:** hash চেইন অটুট কি না, আর কেউ ঘাঁটলে ঠিক কোন সারিতে — সেটা দেখায় |
 | Determinism<br>**পুনরাবৃত্তিযোগ্যতা** | `POST /api/v1/screening/verify/{alert_id}` | Stored verdict reproduces exactly<br>**বাংলা:** সংরক্ষিত সিদ্ধান্ত হুবহু আবার তৈরি হয় কি না |
 | Accelerator<br>**CPU না GPU** | `make llm-info` | Requested *vs* actually used<br>**বাংলা:** আপনি যা চেয়েছেন আর সার্ভার আসলে যা ব্যবহার করছে — দুটো মিলছে কি না |
@@ -2945,7 +2945,7 @@ is served from a different origin, and a header that is not exposed reads as
 *absent* rather than as an error — which would have made the download screen
 "verify" every file against a missing checksum and report success. That was
 a real defect in this build, found by driving the live API; see
-[§9.8](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে).
+[§9.8](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে).
 
 ### The endpoints - এন্ডপয়েন্টগুলো
 
@@ -2982,7 +2982,8 @@ building. Each records its own audit entry.
 | CORS exposure, live | `Content-Disposition`, `X-Content-SHA256`, `X-Preview-Sample`, `X-Preview-Substitutions` all present in `access-control-expose-headers` |
 | Templates seeded | **6** — CTR and STR × XML, CSV, PDF — each at v1 and in use |
 | Field catalogue | **50** report fields, **11** transaction fields, served from the resolver code |
-| Tests | 35 integration (filing API) · unit suites for the renderers and the template · **12** frontend tests for the screens |
+| Tests | 35 integration (filing API) · unit suites for the renderers and the template · **19** frontend tests for the screens, 7 of them on the templates tab |
+| Every template route has a control | Registering a template was reachable through the API and through nothing else until an administrator-only **Register template** form was added to the templates tab — the code is uppercased on the way out and a duplicate is refused in the browser with the list in front of the author. Verified by matching all 103 operations against the console's call sites<br>**বাংলা:** নতুন টেমপ্লেট নিবন্ধনের পর্দা ছিল না, এখন আছে — শুধু admin-এর জন্য |
 
 ### What this does not do - যা এই ব্যবস্থা করে না
 
@@ -3236,7 +3237,7 @@ run, and the whole audit chain hangs off `evidence_hash`.
 As data arrived the counts moved, so replaying a correctly reproduced alert
 reported it as diverged. Hashed evidence now carries a constant scope *note*;
 the real counts are reported per run on `ScreeningResult.network_scope`, which
-is outside the hash. Recorded as [defect 35](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে).
+is outside the hash. Recorded as [defect 35](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে).
 A hit must depend on what the hit saw — never on what the database has grown
 to since.
 
@@ -3937,7 +3938,7 @@ rather than aggregating the log for every row.
 | Unit tests on the deadline and the refusals | **37 passed**, including that the same submission yields a five-day and a ten-day deadline under two settings, that `awaiting` is refused as a response, that the submission instant itself is an allowed received date, and that a filing with no stored deadline is never reported late |
 | Integration tests on the three endpoints | **19 passed** against a real PostgreSQL — the deadline written by `POST /submitted`, an analyst reading the thread and being refused the write, the `CHECK` constraint refusing a referenceless outcome inserted by raw SQL, a rejection leaving `status = submitted` while `ack_state` becomes `rejected`, and the daily job run twice producing one notification |
 | Frontend tests | **14 passed** — ten on the panel and modal (no "Record response" before transmission, no `awaiting` among the choices, the two refusals the database also enforces, both letters kept after a query follows an acceptance) and four on the chase list |
-| Full backend suite | **1,114 passed**, coverage **89.47%** (gate 80%) |
+| Full backend suite | **1,121 passed**, coverage **89.47%** (gate 80%) |
 | Full frontend suite | **154 passed** |
 | Schema, live | `filings` 20 columns; `filing_acknowledgements` 8 columns / 6 constraints / 3 indexes |
 | Migration round trip | `0016 → 0015 → head` clean on PostgreSQL 16 |
@@ -4020,7 +4021,7 @@ sound".
 | The key is a **path**, never the key itself in an environment variable | An environment variable appears in process listings, crash dumps, container inspect output and every debug page that prints the environment. A path leaks the location, which is already assumed |
 | The public key is stored on the row **and** pinned in configuration | On the row, so an exported checkpoint verifies with no access to this system. In configuration, so a signature made with some *other* key is reported as untrusted rather than quietly accepted |
 | `head_sequence` is deliberately **not** a foreign key | A checkpoint must keep describing a row that has been deleted. A foreign key would either block the delete or cascade the evidence away — and the whole point is that a deletion shows up as a gap |
-| Checkpoints are append-only in their own right | Their own `forbid_checkpoint_mutation()` trigger plus `REVOKE UPDATE, DELETE, TRUNCATE`. A checkpoint table that could be edited would be a longer way of trusting the database again |
+| Checkpoints are append-only in their own right | Their own `forbid_checkpoint_mutation()` trigger, a statement-level `BEFORE TRUNCATE` guard, and `REVOKE UPDATE, DELETE, TRUNCATE`. A checkpoint table that could be edited would be a longer way of trusting the database again. The `REVOKE` alone was not enough and the project found that out by running the statement: a role cannot revoke its own privileges, and the application role owns these tables — see [defect 49](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে) |
 | **No outbound call** to a notary or a blockchain | It would make the audit trail depend on a third party being reachable, and send a hash of this deployment's activity outside it. The exportable file is the part of third-party anchoring that is actually useful: copies live elsewhere, verified by anybody, with nothing leaving on a schedule |
 | Not run at worker startup | A worker restarting six times in an afternoon would write six checkpoints pinning almost the same head — a longer table, and not a shorter unanchored window |
 
@@ -4090,7 +4091,7 @@ yet" — two situations that need different actions from whoever is reading.
 
 # Part III - The evidence - প্রমাণ ও মূল্যায়ন
 
-**বাংলা:** দাবি শেষ, এবার প্রমাণ। কোন মডেল কেমন করল, কী কী ফাঁক আছে, কোন ৪৭টা
+**বাংলা:** দাবি শেষ, এবার প্রমাণ। কোন মডেল কেমন করল, কী কী ফাঁক আছে, কোন ৪৯টা
 বাগ ধরা পড়েছে, আর ইন্টারভিউতে কী কী জিজ্ঞেস করা হবে।
 
 **English:** The claims are over; this is the proof. Measured model
@@ -4621,12 +4622,12 @@ gaps in it is marketing rather than engineering.
 | Would it survive a senior review?<br>**সিনিয়র রিভিউ টিকবে কি** | Yes on architecture and testing. Expect challenge on operational maturity<br>**বাংলা:** আর্কিটেকচার আর টেস্টিংয়ে হ্যাঁ। অপারেশনাল পরিপক্বতা নিয়ে প্রশ্ন আসবে | Medium |
 
 **The single best thing about it / সবচেয়ে ভালো দিক:** the tests,
-benchmarks, query plans and live API sweeps found **47 real defects** during
+benchmarks, query plans and live API sweeps found **49 real defects** during
 the build, several of which would each have been a genuine production fault —
 one of them a control that silently rejected **71% of correct filings**, and
 another a metric whose name contradicted the series it published. That is
 more persuasive than any feature list, and
-[§9.8](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে)
+[§9.8](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে)
 names every one of them.
 
 **The single weakest thing / সবচেয়ে দুর্বল দিক:** it has **never run against
@@ -4689,14 +4690,19 @@ is given so a reader can reproduce it rather than trust it.
 
 | Check | Result | Command |
 |---|---|---|
-| Backend tests | **1,114 passing**, 89.47% coverage (gate 80%) | `cd backend && pytest` |
+| Backend tests | **1,121 passing**, 89.47% coverage (gate 80%) | `cd backend && pytest` |
 | Frontend tests | **193 passing** | `cd frontend && npm test -- --run` |
 | Every endpoint the UI calls, against the running stack | **57 checks, all four roles** | `make up && make seed`, then each request replayed with the frontend's own method, path, parameters and body<br>**বাংলা:** স্ট্যাক চালু করে frontend-এর হুবহু অনুরোধগুলো চারটা পদ দিয়ে |
 | Backend lint | `ruff check` clean, 105 files formatted | `cd backend && ruff check .`<br>**বাংলা:** `ruff check` পরিষ্কার, ১০৫টা ফাইল ফরম্যাট করা |
 | Frontend lint | `eslint --max-warnings 0` clean | `cd frontend && npm run lint`<br>**বাংলা:** একটাও সতর্কবার্তা ছাড়া পরিষ্কার |
 | Frontend types | `tsc -b` clean under `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` | `npm run typecheck`<br>**বাংলা:** তিনটা কড়া flag চালু রেখেও টাইপ-পরীক্ষা পরিষ্কার |
 | Frontend build | 3.1 s, route-level code splitting | `npm run build`<br>**বাংলা:** ৩.১ সেকেন্ড, route ধরে ধরে কোড ভাগ করা |
-| Migrations | up, down, up clean on real PostgreSQL 16, all eighteen revisions | `alembic upgrade head`<br>**বাংলা:** আসল PostgreSQL 16-এ উপরে-নিচে-উপরে, আঠারোটা revision-ই |
+| Every endpoint has a screen | **103 operations, 99 with a call site in the console**; the four without are the three orchestrator health probes and one redundant read | `python3` over the feature endpoint maps + the live `/openapi.json`<br>**বাংলা:** ১০৩টা অপারেশনের ৯৯টারই কনসোলে কল আছে |
+| Live stack sweep | **47 probes across all four roles** on the running stack — every domain's list and detail reads, the deterministic screen, the RBAC refusals | `scripts` against `docker compose up`<br>**বাংলা:** চালু স্ট্যাকে চার ভূমিকায় ৪৭টা অনুরোধ |
+| The model path, for real | narrative generated by `llama3.1:8b` on live alerts: guardrail passed, Bengali and English summaries written, 97 words | `POST /alerts/{id}/narrative` against the running stack<br>**বাংলা:** আসল মডেল দিয়ে ন্যারেটিভ, guardrail পাশ |
+| Degrade path, for real | Ollama answered `500` three times on one alert; the client retried with backoff and the request still returned 200 from the deterministic template | api logs on the live stack<br>**বাংলা:** মডেল সার্ভার ব্যর্থ হলেও অনুরোধ ব্যর্থ হয়নি |
+| Append-only, attacked | `UPDATE`, `DELETE` and `TRUNCATE` all refused by triggers on both audit tables | `psql` on the live database<br>**বাংলা:** তিনটা পথেই ডেটাবেস মানা করেছে |
+| Migrations | up, down, up clean on real PostgreSQL 16, all nineteen revisions | `alembic upgrade head`<br>**বাংলা:** আসল PostgreSQL 16-এ উপরে-নিচে-উপরে, ঊনিশটা revision-ই |
 | Partitioning | 43 monthly partitions plus a default, bounds at UTC midnight | `make psql`<br>**বাংলা:** ৪৩টা মাসিক পার্টিশন আর একটা default, সীমানা UTC মধ্যরাতে |
 | Seed idempotency | Second run reports `alerts_new=0` | `make seed` twice<br>**বাংলা:** দ্বিতীয়বার চালালে নতুন alert শূন্য — অর্থাৎ দুইবার ঢোকে না |
 | Audit immutability | `UPDATE` and `DELETE` both rejected by trigger | integration tests |
@@ -4748,7 +4754,7 @@ form of dishonesty.
 | 1 | **No observability beyond logs — resolved**<br>**লগ ছাড়া কিছু ছিল না — সমাধান হয়েছে** | resolved | Structured logs with request correlation existed; Prometheus metrics, dashboards and health alerting did not. Asked "how would you know in production that it was mis-screening?", the honest answer was "read the logs", which is not an answer.<br>**Resolved:** 40 metric families on `GET /metrics`, a provisioned Grafana dashboard of 36 panels and 22 alert rules, including the three questions a log cannot answer — has screening stopped, is any list in force, is an approved filing sitting unsent — [§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম). **Still open:** no OpenTelemetry traces, so a request crossing into the worker queue is still followed by correlation id rather than by span<br>**বাংলা:** এখন মেট্রিক, ড্যাশবোর্ড আর alert নিয়ম আছে; trace এখনো নেই |
 | 2 | **The LLM layer was thinly tested — resolved**<br>**LLM স্তরে টেস্ট পাতলা ছিল — সমাধান হয়েছে** | resolved | Adapters, retries and JSON extraction were well covered with a mock transport. The **prompt** was not: no test asserted that the evidence block renders correctly for each rule type, so a change to a rule's evidence contract could silently stop reaching the model.<br>**Resolved:** 64 prompt-layer tests in [backend/tests/unit/test_narrative_prompt.py](backend/tests/unit/test_narrative_prompt.py), built on one hand-written evidence payload per rule R001–R011 — hand-written on purpose, so a change to the contract is a deliberate edit to this file and not a silently-passing test — with a guard test asserting that the payload set equals `rule_ids()`, which fails the day a twelfth rule ships without one. They assert that every figure reaches the prompt verbatim through `canonical_json`, that no float repr leaks into it, that the system prompt keeps the "the verdict is **ALREADY** decided" framing, the figure prohibition and the non-accusatory language, that jurisdiction, regulator and currency come from configuration (re-rendered for Kenya/FRC/KES to prove it), and that all four response keys and the fixed (a)/(b)/(c) ordering survive for every rule type. **Still open:** no automated check against a live model — the sweep in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) is still a manual, offline run<br>**বাংলা:** prompt-এর জন্য ৬৪টা টেস্ট যোগ হয়েছে — প্রতিটা রুলের evidence prompt-এ হুবহু পৌঁছায় কি না, এখন তা যাচাই হয়। চালু মডেলের বিরুদ্ধে স্বয়ংক্রিয় টেস্ট এখনো নেই |
 | 3 | **Migration discipline was partly proven — resolved**<br>**migration-এর অভিজ্ঞতা আংশিক ছিল — সমাধান হয়েছে** | resolved | There were sixteen revisions — enums, audit labels, backfills, partial indexes — each with a clean up-down-up round trip, but **none evolved a partitioned table or backfilled data**. In a banking context that discipline on live data is much of the job.<br>**Resolved:** `0017_transaction_occurred_on` adds a derived `occurred_on DATE` to the month-partitioned `transactions` table in five steps, each chosen for what it does **not** lock: (1) a metadata-only `ADD COLUMN` with no default, which does not rewrite the table; (2) a `BEFORE INSERT OR UPDATE OF occurred_at` trigger on the **parent**, created *before* the backfill, so no row written during the backfill is missed; (3) a ctid-batched backfill of 20,000 rows per statement inside `op.get_context().autocommit_block()`, so a long backfill never holds one transaction open against vacuum; (4) `CHECK (occurred_on IS NOT NULL) NOT VALID` followed by `VALIDATE CONSTRAINT`, which takes `SHARE UPDATE EXCLUSIVE` where `SET NOT NULL` would take `ACCESS EXCLUSIVE` and block every writer; (5) `CREATE INDEX … ON ONLY` the parent, then `CREATE INDEX CONCURRENTLY` on each partition and `ALTER INDEX … ATTACH PARTITION`, which is the only way to build an index across a partitioned table without locking out writes — the parent index flips to `indisvalid` once the last partition attaches. Eighteen revisions now, and `upgrade head → downgrade base → upgrade head` is clean on PostgreSQL 16.16. **Still open:** no zero-downtime **rename**; a rename needs a view or a dual-write window, and inventing one with no caller would be a demonstration rather than a migration<br>**বাংলা:** `0017` এখন চালু partitioned টেবিলেই কলাম যোগ করে — trigger আগে, তারপর ব্যাচে backfill, তারপর `NOT VALID` CHECK আর প্রতিটা partition-এ `CONCURRENTLY` index। rename এখনো দেখানো হয়নি |
-| 4 | **Frontend tests covered the risky screens, not every screen — resolved**<br>**frontend টেস্ট ছিল, তবে সব পর্দায় নয় — সমাধান হয়েছে** | resolved | 154 tests covered the money utilities, the role guard, the user-administration flows and password rotation — but the three screens an analyst spends the working day in had none: the queue's rendering, the disposition form, and the screening paste box beyond its validator.<br>**Resolved:** 193 frontend tests. [AlertQueuePage.test.tsx](frontend/src/features/alerts/AlertQueuePage.test.tsx) (11) asserts that every filter named in the URL reaches the API as a query parameter and that nothing is narrowed in the browser, that an absent filter is **absent** rather than sent as `false` ("not filtered on" and "only alerts with no STR obligation" are different questions), that `?page=not-a-number` falls back to page 1 instead of sending `offset=NaN` and rendering an empty queue that reads as "nothing is open", that any filter change returns to page 1, and that CTR and STR stay two independent badges. [AlertDetailPage.test.tsx](frontend/src/features/alerts/AlertDetailPage.test.tsx) (9) covers the disposition form: all three fields required with nothing inferred, a rationale under ten characters refused before the request leaves the browser (the database enforces the same floor), the conclusion and the status change sent as **one** request, only the server's `allowed_transitions` offered so the UI never shows an action the API would answer with a 403, and the typed rationale kept when the server refuses — retyping a hundred words of reasoning is how an analyst ends up writing ten. [ScreeningPage.test.tsx](frontend/src/features/screening/ScreeningPage.test.tsx) (7) asserts that a float amount is refused in the browser with the reason rather than by a 422, that the deterministic route is posted to with no `narrate` or `persist` key at all, that both flags default to false and the warning precedes the run, and that a failed run surfaces as an error instead of as "no alerts found"<br>**বাংলা:** ১৯৩টা টেস্ট — queue, disposition ফর্ম আর screening পর্দা, তিনটাই এখন ঢাকা পড়েছে |
+| 4 | **Frontend tests covered the risky screens, not every screen — resolved**<br>**frontend টেস্ট ছিল, তবে সব পর্দায় নয় — সমাধান হয়েছে** | resolved | 154 tests covered the money utilities, the role guard, the user-administration flows and password rotation — but the three screens an analyst spends the working day in had none: the queue's rendering, the disposition form, and the screening paste box beyond its validator.<br>**Resolved:** 200 frontend tests. [AlertQueuePage.test.tsx](frontend/src/features/alerts/AlertQueuePage.test.tsx) (11) asserts that every filter named in the URL reaches the API as a query parameter and that nothing is narrowed in the browser, that an absent filter is **absent** rather than sent as `false` ("not filtered on" and "only alerts with no STR obligation" are different questions), that `?page=not-a-number` falls back to page 1 instead of sending `offset=NaN` and rendering an empty queue that reads as "nothing is open", that any filter change returns to page 1, and that CTR and STR stay two independent badges. [AlertDetailPage.test.tsx](frontend/src/features/alerts/AlertDetailPage.test.tsx) (9) covers the disposition form: all three fields required with nothing inferred, a rationale under ten characters refused before the request leaves the browser (the database enforces the same floor), the conclusion and the status change sent as **one** request, only the server's `allowed_transitions` offered so the UI never shows an action the API would answer with a 403, and the typed rationale kept when the server refuses — retyping a hundred words of reasoning is how an analyst ends up writing ten. [ScreeningPage.test.tsx](frontend/src/features/screening/ScreeningPage.test.tsx) (7) asserts that a float amount is refused in the browser with the reason rather than by a 422, that the deterministic route is posted to with no `narrate` or `persist` key at all, that both flags default to false and the warning precedes the run, and that a failed run surfaces as an error instead of as "no alerts found"<br>**বাংলা:** ২০০টা টেস্ট — queue, disposition ফর্ম আর screening পর্দা, তিনটাই এখন ঢাকা পড়েছে |
 | 5 | **The velocity rule used an absolute limit — resolved**<br>**R005-এ ব্যক্তিগত বেসলাইন ছিল না — সমাধান হয়েছে** | resolved | R005 fired above a configured transactions-per-day count with no per-customer baseline, so a corporate account legitimately transacting 40 times a day tripped it daily.<br>**Resolved:** R005 now carries **two** limits and the day must clear both — the learned one and the absolute floor. [backend/src/screening/baseline.py](backend/src/screening/baseline.py) builds a per-account snapshot of the **median** active-day transaction count over a configurable look-back window (90 days by default), and the applied limit is `max(floor, ceil(median × multiplier))`. The median rather than the mean, because one 300-transaction day in ninety lifts a mean by more than three and a handful of such days would raise the limit until the behaviour being investigated becomes "normal"; a median does not move until half the days move, which is what makes it safe to compute over a window that contains the batch. Only active days count — idle days would collapse every retail baseline to zero — and `median_low` is used so a tie rounds to the **lower**, more sensitive limit. An account with less history than `VELOCITY_BASELINE_MIN_DAYS` falls back to the absolute limit, and the evidence records which basis applied, the median, the active-day count, the window and the multiplier, so an alert can always be read back. The snapshot is read once per run and passed down as an argument, the same discipline as `as_of` and the watchlist snapshot, and a re-posted batch is excluded from its own baseline — counting it twice would raise the median and **loosen** the rule. Covered by 27 unit tests and three integration tests over stored history<br>**বাংলা:** এখন দুটো সীমা — শেখা সীমা (৯০ দিনের সক্রিয় দিনের median × গুণক) আর পরম সীমা; দিনটিকে দুটোই পেরোতে হয়। গড় নয়, median — কারণ একটা বড় দিন গড়কে টেনে তোলে |
 | 6 | **No IP-level rate limit on login — resolved**<br>**login-এ IP-ভিত্তিক সীমা ছিল না — সমাধান হয়েছে** | resolved | There was an identity-keyed login throttle (Redis plus a persisted counter), but no limit on the **source**. One password tried against a thousand accounts trips no identity ceiling at all, which is exactly how password spraying is designed to work.<br>**Resolved:** a second counter, `LoginSourceThrottle`, keyed on the request's source address, sharing one `_AttemptThrottle` base with the identity throttle so the lock, expiry and degrade-on-Redis-failure behaviour exist once. The source check runs **before** the Argon2id verification, so a spray is refused cheaply and — the point of the ordering — does not lock out the accounts it sweeps. Its ceiling is deliberately higher (30 in 15 minutes by default) because an address may be a whole office behind one NAT, and a success deliberately does **not** clear it: one correct guess in a sweep is not evidence that the sweep was legitimate. The limit is stated honestly in the code and here — a distributed botnet with one attempt per address defeats per-address counting, and nothing short of device or behavioural signals changes that<br>**বাংলা:** এখন দুটো গোনা হয় — পরিচয় আর উৎস। উৎসের হিসাব Argon2id যাচাইয়ের **আগে** চলে, তাই spray সস্তায় আটকায় এবং যে অ্যাকাউন্টগুলোর উপর দিয়ে যায় সেগুলো লক হয় না |
 | 7 | **The filing workflow was incomplete — resolved**<br>**filing-এর API ছিল না — সমাধান হয়েছে** | resolved | `Filing` carries full schema-level maker-checker, but there is no API surface to draft, approve, reject or submit one. The constraints are tested directly against the database; the workflow has no routes. Visible as an asymmetry — the schema promised more than the API delivered.<br>**Resolved:** 18 operations, the full `draft → pending_approval → approved → submitted` lifecycle, three rendered formats and administrable versioned templates — [§7.4](#74-filing-export---ctr-ও-str-নথি-তৈরি)<br>**বাংলা:** schema যা প্রতিশ্রুতি দিত, API তা দিত না। এখন পুরো জীবনচক্র, তিনটা ফরম্যাট আর সম্পাদনাযোগ্য template আছে |
@@ -4776,7 +4782,7 @@ order.
 |---|---|---|---|
 | 1 | **Prometheus metrics and one Grafana dashboard — done**<br>**মেট্রিক ও একটা ড্যাশবোর্ড — হয়ে গেছে** | done | Closed gap 1. Screening throughput, alerts by rule and risk level, narrative latency and outcome, guardrail verdicts, queue depth by status, request latency and error rate — plus the metric the original note did not think to ask for: *how long since a screening run finished at all*. Ships with the Prometheus and Grafana containers, the dashboard JSON and the alert rules in the repository, so a clone starts with the dashboard rather than with instructions for building one — [§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম)<br>**বাংলা:** সবচেয়ে বড় ফাঁকটা বন্ধ হয়েছে, আর মাপগুলো একবারের বেঞ্চমার্ক থেকে চলমান দৃশ্যে বদলেছে |
 | 2 | **A migration that evolves a partitioned table — done**<br>**partitioned টেবিল বদলানোর migration — হয়ে গেছে** | done | Closed gap 3, and it turned out to be the one item on this list with a caller already waiting: R005's learned baseline needs a per-account, per-day count, and grouping on `date(occurred_at)` cannot use an index. `0017` adds `occurred_on DATE`, maintained by a trigger, backfilled in ctid batches, constrained with `CHECK … NOT VALID` then `VALIDATE`, and indexed per partition with `CONCURRENTLY` before attaching to the parent — [§9.5 gap 3](#95-the-gaps---আঠারোটি-ফাঁক)<br>**বাংলা:** কলাম যোগ, backfill, আর partition-ভিত্তিক index — তিনটাই আসল কাজে লেগেছে, শুধু দেখানোর জন্য নয় |
-| 3 | **Frontend flow tests with MSW — done**<br>**MSW দিয়ে flow টেস্ট — হয়ে গেছে** | done | Closed gap 4. The queue's URL-driven filters and server-side paging, the disposition form's three refusals, and the screening screen's float-amount rejection and opt-in flags — 27 tests across the three screens an analyst actually works in, 193 frontend tests in all<br>**বাংলা:** তিনটা পর্দাতেই টেস্ট বসেছে, মোট ১৯৩টা |
+| 3 | **Frontend flow tests with MSW — done**<br>**MSW দিয়ে flow টেস্ট — হয়ে গেছে** | done | Closed gap 4. The queue's URL-driven filters and server-side paging, the disposition form's three refusals, and the screening screen's float-amount rejection and opt-in flags — 27 tests across the three screens an analyst actually works in, 200 frontend tests in all<br>**বাংলা:** তিনটা পর্দাতেই টেস্ট বসেছে, মোট ২০০টা |
 | 4 | **Build the filing API**<br>**filing-এর API** | 1 day | Draft, approve, reject, submit — maker-checker enforced at the service layer with the constraint behind it, each step audited. Completes the compliance story the schema already tells<br>**বাংলা:** schema-র প্রতিশ্রুতিটা API দিয়ে পূরণ করা |
 | 5 | **Fix the narrative word band, then re-sweep**<br>**শব্দসীমা ঠিক করে আবার মাপা** | 2 hours plus a sweep | **The one item deliberately left open.** State the band as the first constraint, pass the rule-hit count so the model can scale, lower `NARRATIVE_MIN_WORDS` to a figure two rule hits can honestly fill, then re-run `make bench-models` and replace [§8.3](#83-results---ফলাফল). Deferred rather than forgotten: changing the prompt invalidates every number in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক), and a thirteen-model sweep has to be re-run in the same session as the fix or the chapter becomes a mixture of two prompts. Gap 9 stays open until that sweep happens<br>**বাংলা:** ইচ্ছে করেই বাকি রাখা। prompt বদলালে §৮-এর সব সংখ্যা অচল হয়ে যায়, তাই ঠিক করা আর নতুন করে মাপা — দুটো একসাথেই করতে হবে |
 | 6 | **Prompt-rendering tests — done**<br>**prompt রেন্ডার টেস্ট — হয়ে গেছে** | done | Closed gap 2. 64 tests, one evidence payload per rule R001–R011, with a guard test that fails the day a rule ships without one — so the guardrail's input contract is now held in place by something other than care<br>**বাংলা:** ৬৪টা টেস্ট, প্রতিটা রুলের জন্য একটা করে evidence |
@@ -4814,7 +4820,7 @@ which are additions rather than repairs.
 | Numbers a reader cannot reproduce<br>**পাঠক মিলিয়ে দেখতে পারবেন না** | Handled. Every figure has a command next to it — see [§9.3](#93-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড)<br>**বাংলা:** প্রতিটা সংখ্যার পাশে কমান্ড |
 | Stale benchmark figures after a code change<br>**কোড বদলালে পুরনো সংখ্যা রয়ে যাওয়া** | **Partial.** `make bench` runs in CI but is not asserted against a threshold, because CI runners vary too much for a performance gate to mean anything<br>**বাংলা:** আংশিক। CI-তে চলে, কিন্তু কোনো সীমার বিরুদ্ধে যাচাই হয় না — CI মেশিন বড্ড অস্থির |
 
-## 9.8 The forty seven defects found during the build - যে ৪৭টি বাগ ধরা পড়েছে
+## 9.8 The forty nine defects found during the build - যে ৪৯টি বাগ ধরা পড়েছে
 
 **বাংলা:** এই তালিকাটাই এই repo-র সবচেয়ে বিশ্বাসযোগ্য অংশ। প্রতিটা বাগ ধরা
 পড়েছে **টেস্ট, বেঞ্চমার্ক, query plan বা endpoint sweep** দিয়ে — চোখ বুলিয়ে নয়।
@@ -5098,6 +5104,20 @@ lines say `Error` on every green run is a log where a real failure is
 invisible — which is exactly what happened here. Defects 46 and 47 were both
 in that output long before anyone looked at it.
 
+### Found by verifying the running system end to end - চালু সিস্টেম যাচাই করতে গিয়ে ধরা
+
+**বাংলা:** এই দুটো কোনো টেস্ট ধরেনি। প্রথমটা ধরা পড়েছে আসল মডেল দিয়ে
+ন্যারেটিভ বানাতে গিয়ে, দ্বিতীয়টা চালু ডেটাবেসে নিজে হাতে আক্রমণ চালিয়ে।
+
+**English:** Neither was found by a test. The first surfaced on the first
+real narrative generated against the local model; the second by running the
+attack against the live database instead of trusting the claim.
+
+| # | Defect / বাগ | Why it mattered / কেন গুরুত্বপূর্ণ |
+|---|---|---|
+| 48 | **The guardrail rejected a correct Bengali summary for quoting a date** | Dates are stripped before figures are read, because a year clears the money floor and would be checked as an amount. The date pattern anchors its year on a literal `19` or `20` — which `২০২৬` is not, while `\d` matches Bengali digits everywhere else. So the English draft of an alert passed and the Bengali summary of the *same* alert was rejected for mentioning the year the alert happened in, and the narrative fell back to the deterministic template. Measured live: the first alert tried produced `fallback:template(guardrail_rejected)` with the note `Figure '২০২৬' is not present in … the rule evidence`. Scanning a digit-normalised copy makes every rule script-independent; the mapping is one character for one character, so the offsets still line up and a genuinely invented figure is still reported in the script the model wrote it in. A control that fails in one script only is worse than one that fails in both — nobody goes looking for it<br>**বাংলা:** ইংরেজি খসড়া পাশ করত, একই অ্যালার্টের বাংলা সারাংশ সন-তারিখ লেখার অপরাধে বাতিল হতো |
+| 49 | **`TRUNCATE` erased the append-only audit log without tripping anything** | `audit_log` and `audit_checkpoints` were defended by `BEFORE UPDATE` and `BEFORE DELETE` triggers plus a `REVOKE` of `UPDATE, DELETE, TRUNCATE`. `TRUNCATE` fires neither trigger — it is not a row-level operation, so a `FOR EACH ROW` trigger never sees it — and the privilege belongs to the table's owner, which the application role is. Revision 0001's own comment admits the `REVOKE` is allowed to fail with a notice, because a role cannot revoke its own privileges. One statement therefore emptied the entire chain with no error and nothing left in the table to record that it had happened. Verified by running it: `TRUNCATE TABLE`, 303 audit rows gone. Revision [0019](backend/alembic/versions/0019_audit_truncate_guard.py) adds statement-level `BEFORE TRUNCATE` guards on both tables; the same statement now answers `audit_log is append-only: TRUNCATE is not permitted`. The suite tested the two paths that were already guarded, which is exactly how the third one stayed open<br>**বাংলা:** append-only দাবি করা টেবিলটা একটা `TRUNCATE`-এ পুরো মুছে যেত — কোনো ত্রুটি নয়, কোনো trigger নয়, আর মুছে যাওয়ার কথা বলার মতো কোনো সারিও আর থাকত না |
+
 ## 9.9 What could not be verified - যা যাচাই করা যায়নি
 
 **বাংলা:** যাচাই না করা দাবিকে যাচাই করা বলে চালানোর চেয়ে ফাঁক স্বীকার করা ভালো।
@@ -5135,7 +5155,7 @@ verified at the component level; the assembled stack is not.
 - The money chain, end to end
 - How determinism is made checkable rather than asserted
 - Why precision is 0.9623 and not 1.000
-- The 47 defects the tests, benchmarks, the live API sweep and CI caught
+- The 49 defects the tests, benchmarks, the live API sweep and CI caught
 - Why maker-checker is a database constraint and not a service check
 
 **Prepare for these, they are the real gaps / যেগুলোর উত্তর তৈরি রাখবেন:**
@@ -5255,7 +5275,7 @@ deterministic, মডেল কেবল খসড়ায় সীমাব�
 What held it back when this chapter was first written was operational
 maturity: no way to observe the running system beyond reading logs, and a
 frontend tested only where the arithmetic lived. Both are now closed —
-40 metric families, 36 provisioned panels, 22 alert rules, and 193 frontend
+40 metric families, 36 provisioned panels, 22 alert rules, and 200 frontend
 tests driven through MSW — so the honest weakness has moved.
 
 **বাংলা:** এই অধ্যায়টা প্রথমে যা দুর্বলতা বলেছিল — observability আর frontend
@@ -5461,14 +5481,14 @@ is real, tested, and its limits are stated".
 |---|---|---|
 | **Detection**<br>**শনাক্তকরণ** | 11 deterministic rules (R001–R011) in a registry, each versioned and administrable; per-rule scoring that cannot be inflated by repetition; a transfer graph derived per run for R010/R011; `as_of` passed as an argument so the clock is never read inside a rule | R005 learns a per-account median from its own history, but there is no peer-group comparison and no ML scoring of any kind — [§9.5 gap](#95-the-gaps---আঠারোটি-ফাঁক) and the refusal in [§4.10](#410-what-else-could-be-built---আর-কী-কী-ফিচার-যোগ-করা-যেত) |
 | **The model's role**<br>**মডেলের কাজ** | Narrative drafting only, behind a guardrail that re-checks every figure against the evidence; 13 local models benchmarked; cache, fallback template, timeout and a provider abstraction | The model never scores, never classifies an alert, never closes one. There is no RAG over policy documents and no agentic tool use — both would make the output non-reproducible |
-| **Data**<br>**ডেটা** | PostgreSQL 16, 43 monthly partitions on `transactions`, `NUMERIC(20,2)` end to end, a synthetic generator with labelled typologies, Alembic through `0018` | No real customer data of any kind, and no ingestion from a core banking system — the generator is the only source |
+| **Data**<br>**ডেটা** | PostgreSQL 16, 43 monthly partitions on `transactions`, `NUMERIC(20,2)` end to end, a synthetic generator with labelled typologies, Alembic through `0019` | No real customer data of any kind, and no ingestion from a core banking system — the generator is the only source |
 | **API**<br>**API** | FastAPI: **103 operations across 88 paths** in twelve tagged groups, counted from the served OpenAPI document rather than estimated; Pydantic v2 in and out, structured errors carrying a request id | No GraphQL, no API versioning beyond the `/api/v1` prefix, no per-tenant isolation, no rate limiting per user (only per IP at the edge in the compose file) |
 | **Frontend**<br>**ফ্রন্টএন্ড** | React 18 + TypeScript strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), 13 feature areas, TanStack Query, Zod at the boundary, branded `Paisa`, 154 tests with MSW | No e2e browser tests (Playwright/Cypress), no visual regression, no i18n framework — the console is English only, deliberately, because a half-translated compliance UI is worse than one language |
 | **Governance**<br>**শাসন** | 4 ranked roles, maker-checker as three database `CHECK` constraints, a hash-chained audit log with a `BEFORE UPDATE` trigger and a `REVOKE`, 62 audit actions, append-only case file and correspondence log, and daily Ed25519-signed, exportable checkpoints over the chain head | The signing key lives on the host filesystem rather than in an HSM or a KMS, and nothing is anchored with a third party — deliberately, since that would make the audit trail depend on an outbound call — [§7.11](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই) |
 | **Operations**<br>**পরিচালনা** | Docker Compose with nine services — postgres, redis, a one-shot `migrate`, api, worker, web, prometheus, grafana, mailhog — 40 metric families, a provisioned Grafana dashboard of 36 panels, 22 alert rules, an arq worker with four cron jobs, MailHog for mail | No Kubernetes manifests, no Terraform, no real alertmanager routing, no SLO definitions, no on-call runbook beyond the troubleshooting chapter |
 | **Security**<br>**নিরাপত্তা** | Argon2id, JWT with a password epoch, forced rotation of any credential an admin has seen, upload magic-number checks, Fernet for channel secrets, a `METRICS_TOKEN` compared with `hmac.compare_digest` | No MFA, no SSO/OIDC, no secrets manager (the compose stack reads `.env`), no virus scanning on uploads, no WAF |
-| **Testing**<br>**টেস্ট** | 1,114 backend tests at 89.47% coverage, 193 frontend tests, benchmarks for throughput, detection quality, guardrail and determinism, plus a 57-request endpoint sweep across all four roles | No load test with a real generator, no chaos testing, no multi-worker concurrency proof — [§9.9](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) |
-| **Documentation**<br>**ডকুমেন্ট** | This guide, a README, 33 ADRs each with the cost accepted, a file-by-file walkthrough, a standards-deviation log | No API client SDK, no architecture decision *records for the frontend*, no diagrams beyond ASCII |
+| **Testing**<br>**টেস্ট** | 1,121 backend tests at 89.47% coverage, 200 frontend tests, benchmarks for throughput, detection quality, guardrail and determinism, plus a 57-request endpoint sweep across all four roles | No load test with a real generator, no chaos testing, no multi-worker concurrency proof — [§9.9](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) |
+| **Documentation**<br>**ডকুমেন্ট** | This guide, a README, 34 ADRs each with the cost accepted, a file-by-file walkthrough, a standards-deviation log | No API client SDK, no architecture decision *records for the frontend*, no diagrams beyond ASCII |
 
 ---
 
@@ -5652,7 +5672,7 @@ compliance reviewer are looking for different things.
 
 | Reader / পাঠক | Read this, in this order | Why |
 |---|---|---|
-| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-forty-seven-defects-found-during-the-build---যে-৪৭টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
+| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
 | **Engineer**<br>**ইঞ্জিনিয়ার** | [§4](#4-the-whole-project-in-one-read---এক-পড়াতেই-পুরো-প্রজেক্ট) → [§5](#5-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) → [§7](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) for the feature they care about → [`docs/DECISIONS.md`](docs/DECISIONS.md) | The design, then the controls, then one feature in depth, then the trade-offs with their costs stated |
 | **Compliance reviewer**<br>**কমপ্লায়েন্স** | [§4.4](#44-the-business-logic---all-eleven-rules---এগারোটি-রুল) → [§6](#6-roles-and-permissions---rbac---কে-কী-করতে-পারবে) → [§7.4](#74-filing-export---ctr-ও-str-নথি-তৈরি) and [§7.10](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) → [§9.5](#95-the-gaps---আঠারোটি-ফাঁক) | The rules and what they cite, who may do what, the reporting chain end to end, and then the limits — stated by the system rather than discovered by the reviewer |
 
@@ -5794,7 +5814,7 @@ compliance reviewer are looking for different things.
 > | Rule structure | one method per rule in one class | one file per rule + a registry |
 > | `/rules` | hand-written list | generated from the live rules and settings |
 > | Money | `float` | `Decimal` / `NUMERIC(20,2)` / integer paisa end to end |
-> | Tests | ~40 | 1,307, with a real PostgreSQL integration suite |
+> | Tests | ~40 | 1,321, with a real PostgreSQL integration suite |
 >
 > **Eleven bugs in the code on this page were found by the test suite during
 > the build.** They are listed in [`README.md`](README.md#testing). Four worth
