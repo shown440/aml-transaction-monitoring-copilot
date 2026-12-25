@@ -1051,3 +1051,43 @@ afternoon, and a distributed botnet making one attempt per address defeats
 per-address counting entirely. The limit is written into the code and the
 documentation rather than implied away; closing it needs device or
 behavioural signals, which this project does not have.
+
+---
+
+## ADR-034 · An append-only table needs a `TRUNCATE` trigger, not only a `REVOKE`
+
+**Context.** `audit_log` and `audit_checkpoints` were defended in three
+layers: a hash chain, `BEFORE UPDATE` and `BEFORE DELETE` row triggers, and
+a `REVOKE UPDATE, DELETE, TRUNCATE` from the application role. Running the
+attack against the live database rather than reading the claim showed the
+third layer does not hold for `TRUNCATE`: the privilege belongs to the
+table's owner, the application role owns these tables, and a role cannot
+revoke its own privileges — revision 0001's own comment says the statement
+is allowed to fail with a notice. `TRUNCATE` also fires neither row-level
+trigger, because it is not a row-level operation. One statement emptied the
+whole chain with no error and nothing left in the table to record it.
+
+**Decision.** Add a statement-level `BEFORE TRUNCATE` trigger to both audit
+tables, with its own function — a statement trigger has no `OLD` or `NEW`,
+so the existing `forbid_audit_mutation`, which reports `OLD.sequence`,
+cannot be reused.
+
+**Rejected.** Moving the audit tables to a role that does not own them; a
+`GRANT`-only application role with a separate migration owner; relying on
+the signed checkpoints to make the wipe detectable after the fact.
+
+**Why.** Separating ownership from use is the stronger answer and is where
+a production deployment should end up, but it changes how every migration
+runs and how the container bootstraps — a schema-ownership split is a
+deployment decision, not a defect fix, and the defect needed closing now.
+Relying on detection alone accepts that the trail can be destroyed as long
+as somebody later notices, which is not what "append-only" claims. The
+trigger binds the owner too, which is exactly the hole the `REVOKE` left.
+
+**Cost accepted.** `DROP TABLE`, `ALTER TABLE ... DETACH`, and dropping the
+trigger itself remain available to whoever holds the table: no trigger
+defends against its own removal. That is why the chain head is signed with
+a key the database never holds — a schema-level attack is detectable from
+outside, which is the layer a trigger cannot reach. The guard also makes a
+legitimate bulk purge a two-step operation, which for a table under a
+five-year statutory retention is the correct friction.

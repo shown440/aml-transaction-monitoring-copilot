@@ -32,7 +32,7 @@ transaction data is used anywhere.
 | 5 | [Quick start](#quick-start) | Running it, at zero cost |
 | 6 | [The eleven rules](#the-eleven-rules) | Each rule, its severity, score and trigger |
 | 7 | [Engineering decisions worth reading](#engineering-decisions-worth-reading) | Ten decisions, each with its cost |
-| 8 | [Testing](#testing) | 1,114 backend and 193 frontend tests, and the bugs they caught |
+| 8 | [Testing](#testing) | 1,121 backend and 200 frontend tests, and the bugs they caught |
 | 9 | [Stack](#stack) | Every technology, and why |
 | 10 | [Everything configurable is configuration](#everything-configurable-is-configuration) | What lives in `.env`, and why nothing is hardcoded |
 | 11 | [Scope and honesty](#scope-and-honesty) | What this is not, and what is deliberately unbuilt |
@@ -45,11 +45,11 @@ transaction data is used anywhere.
 |---|---|
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to set the project up, the invariants a change must not break, and what has to be true before a pull request |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 33 architecture decisions, each with the alternative rejected and the cost accepted |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 34 architecture decisions, each with the alternative rejected and the cost accepted |
 | [`docs/standards/DEVIATIONS.md`](docs/standards/DEVIATIONS.md) | Where the code departs from the supplied backend standard, and why |
 | [`ENGINEERING-GUIDE.md` §4.13](ENGINEERING-GUIDE.md#413-follow-one-transaction-end-to-end---একটা-লেনদেনের-পুরো-যাত্রা) | A guided walk: one structured deposit followed from the HTTP route to the regulator's answer, thirteen stops, one file each |
 | [`ENGINEERING-GUIDE.md` §4.5](ENGINEERING-GUIDE.md#45-the-database---ডেটাবেস---erd) | The schema: 28 domain tables in five clustered ER diagrams, and why each foreign key deletes the way it does |
-| [`ENGINEERING-GUIDE.md` §9](ENGINEERING-GUIDE.md#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | Honest self-assessment: what is solid, all eighteen gaps, the 47 defects found during the build, and what could not be verified |
+| [`ENGINEERING-GUIDE.md` §9](ENGINEERING-GUIDE.md#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) | Honest self-assessment: what is solid, all eighteen gaps, the 49 defects found during the build, and what could not be verified |
 | [`ENGINEERING-GUIDE.md` §7](ENGINEERING-GUIDE.md#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) | One chapter per feature — the problem it exists for, the decisions and their costs, what was measured, and what it deliberately does not do |
 | [`ENGINEERING-GUIDE.md` §10](ENGINEERING-GUIDE.md#10-full-project-analysis---পুরো-প্রজেক্টের-বিশ্লেষণ) | Full analysis: a complete inventory of what exists and what does not, the question each feature invites and its answer, where each component stops scaling, and what must not be built |
 | [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: architecture, every rule, the database, the three controls, RBAC, the model benchmarks and the honest assessment |
@@ -135,7 +135,7 @@ are not copied from anywhere.
 | Regulator acknowledgement | **own axis** | What came back after a filing was sent, tracked separately from the filing's own status: an append-only correspondence log carrying the regulator's date beside ours, a response deadline written at transmission so a settings change cannot rewrite it, and a daily job that raises what nobody answered — [`ENGINEERING-GUIDE.md` §7.10](ENGINEERING-GUIDE.md#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) |
 | Audit head anchoring | **5 endpoints** | The chain head signed daily with an Ed25519 key held outside the database, append-only checkpoints, and an export that verifies offline — verification reports signature validity, key trust and chain agreement as three separate facts — [§7.11](ENGINEERING-GUIDE.md#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই) |
 | Deterministic replay | **byte-identical** | `evidence_hash` equal across runs and input orderings |
-| Tests | **1,307 passing** | 1,114 backend (89.47% coverage, gate 80%) + 193 frontend |
+| Tests | **1,321 passing** | 1,121 backend (89.47% coverage, gate 80%) + 200 frontend |
 
 <details>
 <summary><b>Why precision is not 1.000 — and why that matters</b></summary>
@@ -478,7 +478,7 @@ that can never succeed.
 ## Testing
 
 ```bash
-make test             # 1,122 tests (1,114 backend + 193 frontend)
+make test             # 1,321 tests (1,121 backend + 200 frontend)
 cd backend && pytest tests/unit --no-cov -q     # no DB, no Redis, no model
 cd backend && pytest -m integration             # real PostgreSQL + Redis
 ```
@@ -626,7 +626,7 @@ MIT — see [LICENSE](LICENSE).
 |---|---|
 | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | A code tour: every file, every calculation, in order |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to set the project up, the invariants a change must not break, and what has to be true before a pull request |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 33 architecture decisions, each with the alternative rejected and the cost accepted |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 34 architecture decisions, each with the alternative rejected and the cost accepted |
 | [`ENGINEERING-GUIDE.md`](ENGINEERING-GUIDE.md) | The full engineering guide: how it is built, why each decision was made, and what is still missing |
 
 ---

@@ -107,6 +107,20 @@ _DATE_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"|\b(?:19|20)\d{2}\b(?!\s*(?:\.\d)|,\d)"
 )
 
+#: Bengali-script digits mapped to their ASCII equivalents.
+#:
+#: The narrative carries a Bengali summary, and a model writing it uses
+#: Bengali numerals for both amounts and dates. Every pattern above is
+#: written against ASCII digits — ``\d`` happens to match both, but the
+#: year alternative in the date pattern anchors on a literal ``19`` or
+#: ``20`` and cannot. Scanning a normalised copy keeps one set of rules
+#: for both scripts instead of a second pattern per script, which is the
+#: version that drifts.
+#:
+#: One character maps to one character, so offsets are preserved and a
+#: rejected figure is still reported in the script the model used.
+_DIGIT_NORMALISATION: Final[dict[int, str]] = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+
 #: Relative tolerance for prose rounding ("approximately BDT 38 lakh").
 _RELATIVE_TOLERANCE: Final[Decimal] = Decimal("0.01")
 
@@ -216,13 +230,32 @@ def extract_figures(text: str) -> list[tuple[str, Decimal]]:
     inside them is not also checked as a bare ``10``.
     """
     found: list[tuple[str, Decimal]] = []
+
+    # Scan a digit-normalised copy, not the text itself. ``\d`` already
+    # matches Bengali-script digits, so ``৩৮,০০,০০০`` is read as a figure
+    # and verified — but the date pattern below anchors its year on the
+    # literal ``19``/``20``, which ``২০২৬`` is not. The result was an
+    # asymmetry between the two scripts: an English draft quoting
+    # "on 2026-05-30" passed, while the Bengali summary of the same alert
+    # was rejected for the year it had every reason to mention. Normalising
+    # first makes every rule below script-independent.
+    #
+    # The translation is one character for one character, so every offset
+    # in ``scanned`` is the same offset in ``text`` and the figure can still
+    # be reported exactly as the model wrote it.
+    scanned = text.translate(_DIGIT_NORMALISATION)
+
+    def blank(match: re.Match[str]) -> str:
+        """Erase a match while preserving every offset after it."""
+        return " " * (match.end() - match.start())
+
     # Identifiers first, then dates. Both are stripped before any figure is
     # read, because both look like money to a digit scanner and neither is:
     # an account number rejected a correct narrative, and a year did too.
     # Order matters — an id like ``ACC-2026-01`` would otherwise lose its
     # middle to the date pattern and leave ``ACC-`` and ``01`` behind.
-    remaining = _IDENTIFIER_PATTERN.sub(" ", text)
-    remaining = _DATE_PATTERN.sub(" ", remaining)
+    remaining = _IDENTIFIER_PATTERN.sub(blank, scanned)
+    remaining = _DATE_PATTERN.sub(blank, remaining)
 
     for match in _SCALE_PATTERN.finditer(remaining):
         magnitude, scale = match.group(1), match.group(2).lower()
@@ -230,17 +263,18 @@ def extract_figures(text: str) -> list[tuple[str, Decimal]]:
             value = Decimal(magnitude) * _SCALE_FACTORS[scale]
         except (InvalidOperation, KeyError):
             continue
-        found.append((match.group(0), value))
-        remaining = remaining.replace(match.group(0), " ", 1)
+        found.append((text[match.start() : match.end()], value))
+        # Blank by position rather than by value: two identical amounts in
+        # one sentence would otherwise have the first one erased twice.
+        remaining = remaining[: match.start()] + blank(match) + remaining[match.end() :]
 
     for match in _NUMBER_PATTERN.finditer(remaining):
-        raw = match.group(0)
         try:
-            value = Decimal(raw.replace(",", ""))
+            value = Decimal(match.group(0).replace(",", ""))
         except InvalidOperation:
             continue
         if value >= _MONEY_FLOOR:
-            found.append((raw, value))
+            found.append((text[match.start() : match.end()], value))
 
     return found
 
