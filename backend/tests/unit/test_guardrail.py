@@ -261,6 +261,42 @@ class TestBengaliNumerals:
         bengali = extract_figures("৩৮,০০,০০০")
         assert [v for _, v in western] == [v for _, v in bengali]
 
+    def test_a_year_in_bengali_digits_is_not_read_as_an_amount(self):
+        """Found live, against a real model, not by a test.
+
+        The date pattern anchored its year on a literal ``19`` or ``20``,
+        so ``2026`` was stripped and ``২০২৬`` was not — the Bengali summary
+        of an alert was rejected for mentioning the year the alert happened
+        in, while the English draft of the same alert passed. A guardrail
+        that fails only in one script is worse than one that fails in both:
+        nobody looks for it.
+        """
+        assert extract_figures("২০২৬ সালে অ্যাকাউন্টটি খোলা হয়") == []
+
+    def test_an_iso_date_in_bengali_digits_is_not_read_as_an_amount(self):
+        assert extract_figures("২০২৬-০৫-৩০ তারিখের লেনদেন") == []
+
+    def test_a_bengali_summary_quoting_a_date_and_a_correct_figure_passes(self):
+        verdict = check_narrative(
+            text="২০২৬ সালের ৩০ মে চারটি নগদ জমা, মোট ৩৮,০০,০০০ টাকা।",
+            hits=[hit(STRUCTURING_EVIDENCE)],
+        )
+        assert verdict.passed is True
+
+    def test_a_rejected_bengali_figure_is_reported_in_the_script_it_was_written_in(self):
+        """The note goes to a human, so it quotes what the model wrote."""
+        verdict = check_narrative(
+            text="একটি ৭,৫০,০০,০০০ টাকার লেনদেন পাওয়া গেছে।",
+            hits=[hit(STRUCTURING_EVIDENCE)],
+        )
+        assert verdict.passed is False
+        assert verdict.unsupported_figures == ("৭,৫০,০০,০০০",)
+
+    def test_the_same_amount_twice_is_reported_twice(self):
+        """Blanking a matched figure by value would erase both copies."""
+        figures = extract_figures("BDT 9,50,000 then BDT 9,50,000")
+        assert [raw for raw, _ in figures] == ["9,50,000", "9,50,000"]
+
 
 class TestIdentifiersAreNotMoney:
     """An identifier's digits look exactly like an amount. They are not.
