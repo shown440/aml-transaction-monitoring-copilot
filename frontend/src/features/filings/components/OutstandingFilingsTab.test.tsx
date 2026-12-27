@@ -140,7 +140,7 @@ describe("the chase list", () => {
     };
     renderTab();
 
-    expect(await screen.findByText(/48 days — overdue/)).toBeInTheDocument();
+    await screen.findByText(/48 days — overdue/);
     expect(screen.getByText("STR-2026-000014")).toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe("the chase list", () => {
     };
     renderTab();
 
-    expect(await screen.findByText("2 days")).toBeInTheDocument();
+    await screen.findByText("2 days");
     expect(screen.queryByText(/overdue/)).not.toBeInTheDocument();
   });
 

@@ -234,7 +234,7 @@ describe("RuleTuningTab", () => {
   it("shows each rule's precision and flags the noisy one", async () => {
     renderTab("analyst");
 
-    expect(await screen.findByText("33.3%")).toBeInTheDocument();
+    await screen.findByText("33.3%");
     expect(screen.getByText("noisy")).toBeInTheDocument();
     // 100% precision on a single verdict is not flagged.
     expect(screen.getByText("100.0%")).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe("RuleTuningTab", () => {
   it("says the figures come from recorded dispositions, not a forecast", async () => {
     renderTab("analyst");
 
-    expect(await screen.findByText(/recommendations, not changes/i)).toBeInTheDocument();
+    await screen.findByText(/recommendations, not changes/i);
     expect(screen.getByText(/last 90 days/i)).toBeInTheDocument();
   });
 
@@ -254,7 +254,7 @@ describe("RuleTuningTab", () => {
     const row = (await screen.findByText("R007")).closest("tr");
     await user.click(within(row as HTMLElement).getByRole("button", { name: /expand row/i }));
 
-    expect(await screen.findByText(/Not enough dispositioned alerts/i)).toBeInTheDocument();
+    await screen.findByText(/Not enough dispositioned alerts/i);
     expect(screen.getByText(/1 recorded, 10 needed/i)).toBeInTheDocument();
   });
 
@@ -263,7 +263,7 @@ describe("RuleTuningTab", () => {
     renderTab("analyst");
     await expandNoisyRule(user);
 
-    expect(await screen.findByText(/already dispositioned/i)).toBeInTheDocument();
+    await screen.findByText(/already dispositioned/i);
     expect(
       screen.getByText(/All 4 confirmed true positives would still have been caught/i),
     ).toBeInTheDocument();
@@ -276,7 +276,7 @@ describe("RuleTuningTab", () => {
     renderTab("admin");
     await expandNoisyRule(user);
 
-    expect(await screen.findByText("reduces detection")).toBeInTheDocument();
+    await screen.findByText("reduces detection");
   });
 
   it("reports a staged change as staged, not as applied", async () => {
@@ -296,7 +296,7 @@ describe("RuleTuningTab", () => {
         reason: "Analysts confirmed eight false positives below twelve lakh.",
       });
     });
-    expect(await screen.findByText(/Staged for approval/i)).toBeInTheDocument();
+    await screen.findByText(/Staged for approval/i);
   });
 
   it("refuses a dismissal reason shorter than the backend accepts", async () => {
@@ -308,7 +308,7 @@ describe("RuleTuningTab", () => {
     await user.type(await screen.findByLabelText("Reason"), "noise");
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
 
-    expect(await screen.findByText(/At least 10 characters/i)).toBeInTheDocument();
+    await screen.findByText(/At least 10 characters/i);
     expect(lastDismissBody).toBeNull();
   });
 
@@ -346,7 +346,7 @@ describe("RuleTuningTab", () => {
     renderTab("compliance_officer");
     await expandNoisyRule(user);
 
-    expect(await screen.findByRole("button", { name: /Dismiss, with a reason/i })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /Dismiss, with a reason/i });
     expect(screen.queryByRole("button", { name: /Apply through rule admin/i })).toBeNull();
   });
 
@@ -360,6 +360,6 @@ describe("RuleTuningTab", () => {
     renderTab("admin");
 
     await user.click(await screen.findByRole("button", { name: /Generate recommendations/i }));
-    expect(await screen.findByText(/do not support a change/i)).toBeInTheDocument();
+    await screen.findByText(/do not support a change/i);
   });
 });

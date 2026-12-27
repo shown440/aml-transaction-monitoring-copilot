@@ -145,7 +145,7 @@ was **measured**, not what was planned.
 | 9.5 | [The gaps](#95-the-gaps---আঠারোটি-ফাঁক) | আঠারোটি ফাঁক |
 | 9.6 | [Improvement opportunities ranked](#96-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে) | উন্নতির সুযোগ ক্রম অনুসারে |
 | 9.7 | [Risks for a public showcase](#97-risks-for-a-public-showcase---পাবলিক-repo-র-ঝুঁকি) | পাবলিক repo-র ঝুঁকি |
-| 9.8 | [The fifty one defects found during the build](#98-the-fifty-one-defects-found-during-the-build---যে-৫১টি-বাগ-ধরা-পড়েছে) | যে ৫১টি বাগ ধরা পড়েছে |
+| 9.8 | [The fifty two defects found during the build](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে) | যে ৫২টি বাগ ধরা পড়েছে |
 | 9.9 | [What could not be verified](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) | যা যাচাই করা যায়নি |
 | 9.10 | [Interview readiness](#910-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
 | 9.11 | [Standards compliance](#911-standards-compliance---দেওয়া-মান-কতটা-মানা-হয়েছে) | দেওয়া মান কতটা মানা হয়েছে |
@@ -1118,7 +1118,7 @@ the parent; a row that is itself a fact refuses to die.*
 | **Schema & migrations**<br>**ডেটাবেস স্কিমা ও migration** | [backend/alembic/versions/](backend/alembic/versions/) |
 | **The UI**<br>**ইউজার ইন্টারফেস** | [frontend/src/features/](frontend/src/features/) |
 | **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 1,121 backend + 201 frontend |
-| **Honest self-assessment, 51 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
+| **Honest self-assessment, 52 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 
 ## 4.7 How it scales - স্কেল কীভাবে করা হলো
 
@@ -1175,7 +1175,7 @@ worth more than a perfect one that does not.
 | 2 | **Determinism is a feature you design for**<br>**একই ফলাফল বারবার — এটা ডিজাইন করে আনতে হয়** | No wall clock, no `uuid4`, canonical JSON. Replay becomes a proof.<br>**বাংলা:** ঘড়ির সময় নয়, `uuid4` নয়, canonical JSON। ফলে পুনরায় চালানোটাই একটা প্রমাণ হয়ে দাঁড়ায় |
 | 3 | **Money is never a float**<br>**টাকা কখনো float নয়** | Rejected at every boundary, not cast.<br>**বাংলা:** প্রতিটা সীমানায় float **বাতিল** করা হয় — চুপচাপ রূপান্তর করা হয় না। রূপান্তর করলে ভুলটা লুকিয়ে যেত |
 | 4 | **Put invariants in the database**<br>**অপরিবর্তনীয় নিয়ম ডেটাবেসে রাখুন** | A `CHECK` constraint outlives the service code that was supposed to enforce it.<br>**বাংলা:** `CHECK` constraint সার্ভিস কোডের চেয়ে বেশি দিন টেকে। কোড রিফ্যাক্টর হয়, constraint থেকে যায় |
-| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 51 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৫১টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
+| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 52 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৫২টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
 
 ### The three refusals, one last time
 
@@ -3629,7 +3629,7 @@ is served from a different origin, and a header that is not exposed reads as
 *absent* rather than as an error — which would have made the download screen
 "verify" every file against a missing checksum and report success. That was
 a real defect in this build, found by driving the live API; see
-[§9.8](#98-the-fifty-one-defects-found-during-the-build---যে-৫১টি-বাগ-ধরা-পড়েছে).
+[§9.8](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে).
 
 ### The endpoints - এন্ডপয়েন্টগুলো
 
@@ -3921,7 +3921,7 @@ run, and the whole audit chain hangs off `evidence_hash`.
 As data arrived the counts moved, so replaying a correctly reproduced alert
 reported it as diverged. Hashed evidence now carries a constant scope *note*;
 the real counts are reported per run on `ScreeningResult.network_scope`, which
-is outside the hash. Recorded as [defect 35](#98-the-fifty-one-defects-found-during-the-build---যে-৫১টি-বাগ-ধরা-পড়েছে).
+is outside the hash. Recorded as [defect 35](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে).
 A hit must depend on what the hit saw — never on what the database has grown
 to since.
 
@@ -4705,7 +4705,7 @@ sound".
 | The key is a **path**, never the key itself in an environment variable | An environment variable appears in process listings, crash dumps, container inspect output and every debug page that prints the environment. A path leaks the location, which is already assumed |
 | The public key is stored on the row **and** pinned in configuration | On the row, so an exported checkpoint verifies with no access to this system. In configuration, so a signature made with some *other* key is reported as untrusted rather than quietly accepted |
 | `head_sequence` is deliberately **not** a foreign key | A checkpoint must keep describing a row that has been deleted. A foreign key would either block the delete or cascade the evidence away — and the whole point is that a deletion shows up as a gap |
-| Checkpoints are append-only in their own right | Their own `forbid_checkpoint_mutation()` trigger, a statement-level `BEFORE TRUNCATE` guard, and `REVOKE UPDATE, DELETE, TRUNCATE`. A checkpoint table that could be edited would be a longer way of trusting the database again. The `REVOKE` alone was not enough and the project found that out by running the statement: a role cannot revoke its own privileges, and the application role owns these tables — see [defect 49](#98-the-fifty-one-defects-found-during-the-build---যে-৫১টি-বাগ-ধরা-পড়েছে) |
+| Checkpoints are append-only in their own right | Their own `forbid_checkpoint_mutation()` trigger, a statement-level `BEFORE TRUNCATE` guard, and `REVOKE UPDATE, DELETE, TRUNCATE`. A checkpoint table that could be edited would be a longer way of trusting the database again. The `REVOKE` alone was not enough and the project found that out by running the statement: a role cannot revoke its own privileges, and the application role owns these tables — see [defect 49](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে) |
 | **No outbound call** to a notary or a blockchain | It would make the audit trail depend on a third party being reachable, and send a hash of this deployment's activity outside it. The exportable file is the part of third-party anchoring that is actually useful: copies live elsewhere, verified by anybody, with nothing leaving on a schedule |
 | Not run at worker startup | A worker restarting six times in an afternoon would write six checkpoints pinning almost the same head — a longer table, and not a shorter unanchored window |
 
@@ -5311,7 +5311,7 @@ the build, several of which would each have been a genuine production fault —
 one of them a control that silently rejected **71% of correct filings**, and
 another a metric whose name contradicted the series it published. That is
 more persuasive than any feature list, and
-[§9.8](#98-the-fifty-one-defects-found-during-the-build---যে-৫১টি-বাগ-ধরা-পড়েছে)
+[§9.8](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে)
 names every one of them.
 
 **The single weakest thing / সবচেয়ে দুর্বল দিক:** it has **never run against
@@ -5507,7 +5507,7 @@ which are additions rather than repairs.
 | Numbers a reader cannot reproduce<br>**পাঠক মিলিয়ে দেখতে পারবেন না** | Handled. Every figure has a command next to it — see [§9.3](#93-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড)<br>**বাংলা:** প্রতিটা সংখ্যার পাশে কমান্ড |
 | Stale benchmark figures after a code change<br>**কোড বদলালে পুরনো সংখ্যা রয়ে যাওয়া** | **Partial.** `make bench` runs in CI but is not asserted against a threshold, because CI runners vary too much for a performance gate to mean anything<br>**বাংলা:** আংশিক। CI-তে চলে, কিন্তু কোনো সীমার বিরুদ্ধে যাচাই হয় না — CI মেশিন বড্ড অস্থির |
 
-## 9.8 The fifty one defects found during the build - যে ৫১টি বাগ ধরা পড়েছে
+## 9.8 The fifty two defects found during the build - যে ৫২টি বাগ ধরা পড়েছে
 
 **বাংলা:** এই তালিকাটাই এই repo-র সবচেয়ে বিশ্বাসযোগ্য অংশ। প্রতিটা বাগ ধরা
 পড়েছে **টেস্ট, বেঞ্চমার্ক, query plan বা endpoint sweep** দিয়ে — চোখ বুলিয়ে নয়।
@@ -5828,6 +5828,26 @@ these are facts about what reaches the glass.
 > **বাংলা:** পাতা-বদলের তীরগুলোরও নাম নেই — সেটা Ant Design-এর নিজের আচরণ,
 > এখানে লেখা কিছু নয়। একটা পর্দায় চুপচাপ ঠিক করার বদলে ফাঁকটা লিখে রাখা হলো।
 
+### Found by CI on a slower machine - ধীর মেশিনে CI যেটা ধরেছে
+
+**বাংলা:** লোকালি পাস, CI-তে ফেল — একটাই টেস্ট, কোডের কোনো দোষ ছাড়াই। কারণটা
+টেস্টের নিজের লেখায়, আর একই ভুল আরও ৯৪ জায়গায় ছিল।
+
+**English:** A test that passes on a developer's machine and fails on a
+shared runner is usually read as "CI is flaky" and retried. This one was
+read instead.
+
+| # | Defect / বাগ | Why it mattered / কেন গুরুত্বপূর্ণ |
+|---|---|---|
+| 52 | **A `findBy…` result held across an `await`** | `expect(await screen.findByText(/At least 10 characters/i)).toBeInTheDocument()` failed on CI with *element could not be found in the document* — not the timeout message, which is what makes it diagnostic: the query **did** find the node, and the node was gone by the time the matcher read it. Ant Design renders a form's validation message through a motion wrapper, and the node that first satisfies the query can be replaced a tick later; on an idle machine the two statements run in the same tick and on a loaded four-core runner they do not. The assertion was also redundant, because `findBy…` already fails when nothing matches — so the pattern added a failure mode while adding no coverage. Removed at all 95 sites across fifteen test files; the one assertion that is about the node rather than its presence (`toBeDisabled`) now re-queries inside `waitFor`, where the lookup and the matcher run in one synchronous callback. Recorded as a convention in CONTRIBUTING.md<br>**বাংলা:** `findBy…` যে নোডটা পায়, পরের লাইনে সেটা আর পাতায় নাও থাকতে পারে — antd অ্যানিমেশনের সময় নোড বদলে দেয়। দ্রুত মেশিনে দুটো লাইন একই মুহূর্তে চলে বলে ধরা পড়ে না। ১৫টা ফাইলের ৯৫ জায়গা থেকে অপ্রয়োজনীয় এই assertion সরানো হয়েছে |
+
+> **Why it is listed as a defect and not as flakiness / একে বাগ বলা হচ্ছে কেন:**
+> the test was wrong, not the machine. A correct test is red only when the
+> code is wrong; this one could go red while the code was right, which makes
+> every future red in that job slightly less believable.
+> **বাংলা:** ভুলটা মেশিনের নয়, টেস্টের। যে টেস্ট ঠিক কোডেও লাল হতে পারে, সে
+> পরের বার সত্যিকারের লাল দেখালেও কেউ বিশ্বাস করে না।
+
 ## 9.9 What could not be verified - যা যাচাই করা যায়নি
 
 **বাংলা:** যাচাই না করা দাবিকে যাচাই করা বলে চালানোর চেয়ে ফাঁক স্বীকার করা ভালো।
@@ -5865,7 +5885,7 @@ verified at the component level; the assembled stack is not.
 - The money chain, end to end
 - How determinism is made checkable rather than asserted
 - Why precision is 0.9623 and not 1.000
-- The 51 defects the tests, benchmarks, the live API sweep, the per-role
+- The 52 defects the tests, benchmarks, the live API sweep, the per-role
   screenshot capture and CI caught
 - Why maker-checker is a database constraint and not a service check
 
@@ -6383,7 +6403,7 @@ compliance reviewer are looking for different things.
 
 | Reader / পাঠক | Read this, in this order | Why |
 |---|---|---|
-| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-fifty-one-defects-found-during-the-build---যে-৫১টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
+| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
 | **Engineer**<br>**ইঞ্জিনিয়ার** | [§4](#4-the-whole-project-in-one-read---এক-পড়াতেই-পুরো-প্রজেক্ট) → [§5](#5-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) → [§7](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) for the feature they care about → [`docs/DECISIONS.md`](docs/DECISIONS.md) | The design, then the controls, then one feature in depth, then the trade-offs with their costs stated |
 | **Compliance reviewer**<br>**কমপ্লায়েন্স** | [§4.4](#44-the-business-logic---all-eleven-rules---এগারোটি-রুল) → [§6](#6-roles-and-permissions---rbac---কে-কী-করতে-পারবে) → [§7.4](#74-filing-export---ctr-ও-str-নথি-তৈরি) and [§7.10](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) → [§9.5](#95-the-gaps---আঠারোটি-ফাঁক) | The rules and what they cite, who may do what, the reporting chain end to end, and then the limits — stated by the system rather than discovered by the reviewer |
 

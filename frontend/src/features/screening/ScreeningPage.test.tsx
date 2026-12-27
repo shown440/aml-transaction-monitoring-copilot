@@ -173,7 +173,7 @@ describe("the screening screen", () => {
 
     // The shipped sample, parsed on render: the count and any problem are
     // visible before a button is pressed rather than after a round trip.
-    expect(await screen.findByText("2 transactions ready.")).toBeInTheDocument();
+    await screen.findByText("2 transactions ready.");
     expect(captured).toHaveLength(0);
   });
 
@@ -184,7 +184,7 @@ describe("the screening screen", () => {
     await user.click(screen.getByRole("button", { name: "Circular transfers" }));
 
     // Three legs around a cycle — the batch for the two graph rules.
-    expect(await screen.findByText("3 transactions ready.")).toBeInTheDocument();
+    await screen.findByText("3 transactions ready.");
     expect(batchBox().value).toContain("counterparty_account_no");
   });
 
@@ -197,7 +197,7 @@ describe("the screening screen", () => {
       '[{"txn_id":"T1","account_no":"A1","customer_id":"C1","occurred_at":"2026-01-05T10:15:00Z","amount":1200000.10,"txn_type":"cash_deposit"}]',
     );
 
-    expect(await screen.findByText(/A JSON number is a float and is refused/)).toBeInTheDocument();
+    await screen.findByText(/A JSON number is a float and is refused/);
     // Both routes are closed while the batch is unusable, so the mistake
     // is never explained by a 422 from the server.
     expect(screen.getByRole("button", { name: /Run rules only/ })).toBeDisabled();
@@ -223,8 +223,8 @@ describe("the screening screen", () => {
       transactions: JSON.parse(ONE_VALID),
       customers: [],
     });
-    expect(await screen.findByText("Deterministic result · 1 alerts")).toBeInTheDocument();
-    expect(await screen.findByText(/nothing was stored/)).toBeInTheDocument();
+    await screen.findByText("Deterministic result · 1 alerts");
+    await screen.findByText(/nothing was stored/);
   });
 
   it("leaves narrating and storing off unless they are ticked", async () => {
@@ -254,7 +254,7 @@ describe("the screening screen", () => {
     await user.click(screen.getByRole("checkbox", { name: "Store the run" }));
 
     // The warning appears before the run, not after it.
-    expect(await screen.findByText(/appear in the queue for every analyst/)).toBeInTheDocument();
+    await screen.findByText(/appear in the queue for every analyst/);
 
     await user.click(screen.getByRole("button", { name: /Run full pipeline/ }));
 
@@ -263,7 +263,7 @@ describe("the screening screen", () => {
     });
     expect(captured[0]?.path).toBe("/screen");
     expect(captured[0]?.body).toMatchObject({ narrate: true, persist: true });
-    expect(await screen.findByText("Pipeline result · 1 alerts")).toBeInTheDocument();
+    await screen.findByText("Pipeline result · 1 alerts");
     // The run statistics, including the claim this project is built on.
     expect(screen.getByText("Model calls")).toBeInTheDocument();
     expect(screen.getByText(/2 avoided/)).toBeInTheDocument();
@@ -278,7 +278,7 @@ describe("the screening screen", () => {
     await screen.findByText("1 transactions ready.");
     await user.click(screen.getByRole("button", { name: /Run rules only/ }));
 
-    expect(await screen.findByRole("button", { name: /Try again|Retry/ })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /Try again|Retry/ });
     // No result panel: a failed run must not read as "no alerts found".
     expect(screen.queryByText(/Deterministic result/)).not.toBeInTheDocument();
   });

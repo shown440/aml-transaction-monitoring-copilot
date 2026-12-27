@@ -227,7 +227,7 @@ describe("NotificationsPage", () => {
 
   it("reports a stored secret without claiming to know it", async () => {
     renderPage();
-    expect(await screen.findByText("secret stored")).toBeInTheDocument();
+    await screen.findByText("secret stored");
     // The value itself is nowhere on the screen, because the API never sent one.
     expect(screen.queryByText(/topsecret/i)).not.toBeInTheDocument();
   });
@@ -275,7 +275,7 @@ describe("NotificationsPage", () => {
     await user.type(within(dialog).getByLabelText("URL"), "https://example.invalid/hook");
     await user.click(within(dialog).getByRole("button", { name: /save/i }));
 
-    expect(await screen.findByText(/Subscribe to at least one event/i)).toBeInTheDocument();
+    await screen.findByText(/Subscribe to at least one event/i);
     expect(lastCreateBody).toBeNull();
   });
 
@@ -314,7 +314,7 @@ describe("NotificationsPage", () => {
     await waitFor(() => {
       expect(testCalls).toBe(1);
     });
-    expect(await screen.findByText(/did not accept the test — HTTP 404/i)).toBeInTheDocument();
+    await screen.findByText(/did not accept the test — HTTP 404/i);
   });
 
   it("will not disable a destination without a reason", async () => {
@@ -327,7 +327,7 @@ describe("NotificationsPage", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/including a CRITICAL alert/i)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: /stop notifying/i }));
-    expect(await screen.findByText(/At least 10 characters/i)).toBeInTheDocument();
+    await screen.findByText(/At least 10 characters/i);
     expect(lastEnableBody).toBeNull();
 
     await user.type(
@@ -357,7 +357,7 @@ describe("NotificationsPage", () => {
 
   it("shows an officer the destinations without the controls", async () => {
     renderPage("compliance_officer");
-    expect(await screen.findByText("SOC webhook")).toBeInTheDocument();
+    await screen.findByText("SOC webhook");
     expect(screen.queryByRole("button", { name: /add a destination/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /send a test/i })).not.toBeInTheDocument();
     // The state is still visible, as a tag rather than a switch.
@@ -387,7 +387,7 @@ describe("NotificationsPage", () => {
     await waitFor(() => {
       expect(retryCalls).toBe(1);
     });
-    expect(await screen.findByText(/fresh attempt budget/i)).toBeInTheDocument();
+    await screen.findByText(/fresh attempt budget/i);
   });
 
   it("offers no retry for a queued delivery", async () => {
@@ -396,7 +396,7 @@ describe("NotificationsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("tab", { name: /outbox/i }));
 
-    expect(await screen.findByText("pending")).toBeInTheDocument();
+    await screen.findByText("pending");
     expect(screen.queryByRole("button", { name: /^Retry$/ })).not.toBeInTheDocument();
   });
 });

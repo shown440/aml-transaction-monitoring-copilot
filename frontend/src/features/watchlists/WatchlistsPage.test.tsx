@@ -253,7 +253,7 @@ async function openTab(name: RegExp): Promise<void> {
 describe("whether anything is actually being screened", () => {
   it("reports the lists in force", async () => {
     renderPage("analyst");
-    expect(await screen.findByText(/1 of 1 lists are being screened/i)).toBeInTheDocument();
+    await screen.findByText(/1 of 1 lists are being screened/i);
   });
 
   // The failure this guards against is silent: R009 enabled, no version
@@ -262,7 +262,7 @@ describe("whether anything is actually being screened", () => {
     server.use(listHandler([buildWatchlist({ current_version: 0 })]));
     renderPage("analyst");
 
-    expect(await screen.findByText(/no list is in force/i)).toBeInTheDocument();
+    await screen.findByText(/no list is in force/i);
     expect(screen.getByText("not screening")).toBeInTheDocument();
     // And no version link is offered, because there is no version.
     expect(screen.queryByRole("button", { name: /^v1$/ })).not.toBeInTheDocument();
@@ -272,13 +272,13 @@ describe("whether anything is actually being screened", () => {
 describe("the controls each role is offered", () => {
   it("offers an administrator the register and upload controls", async () => {
     renderPage("admin");
-    expect(await screen.findByRole("button", { name: /register a list/i })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /register a list/i });
     expect(screen.getByRole("button", { name: /upload/i })).toBeInTheDocument();
   });
 
   it("shows an analyst the state without any way to change it", async () => {
     renderPage("analyst");
-    expect(await screen.findByText("Demonstration sanctions list")).toBeInTheDocument();
+    await screen.findByText("Demonstration sanctions list");
     expect(screen.queryByRole("button", { name: /register a list/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /upload/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
@@ -299,7 +299,7 @@ describe("the controls each role is offered", () => {
 
     // Submitting with no reason must not reach the server.
     await user.click(within(dialog).getByRole("button", { name: /stop screening/i }));
-    expect(await within(dialog).findByText(/a reason is required/i)).toBeInTheDocument();
+    await within(dialog).findByText(/a reason is required/i);
     expect(lastEnabledBody).toBeNull();
 
     await user.click(within(dialog).getByRole("textbox"));
@@ -335,7 +335,7 @@ describe("uploading a version", () => {
     });
 
     // The counts, the pending status, and who may activate it — not "done".
-    expect(await screen.findByText(/screens nothing until activated/i)).toBeInTheDocument();
+    await screen.findByText(/screens nothing until activated/i);
     expect(screen.getByText(/cannot be you/i)).toBeInTheDocument();
     expect(screen.getByText("Added")).toBeInTheDocument();
     expect(screen.getByText("Rows skipped")).toBeInTheDocument();
@@ -361,7 +361,7 @@ describe("uploading a version", () => {
     await user.upload(picker!, new File(["uid,name\n"], "truncated.csv", { type: "text/csv" }));
     await user.click(within(dialog).getByRole("button", { name: /parse and store/i }));
 
-    expect(await screen.findByText(/removes more names than it adds/i)).toBeInTheDocument();
+    await screen.findByText(/removes more names than it adds/i);
     expect(screen.getByText(/reconcile the row count/i)).toBeInTheDocument();
   }, 30_000);
 });
@@ -383,7 +383,7 @@ describe("testing a name", () => {
     // Trimmed, and in the body — not a query string that a proxy logs.
     expect(lastScreenBody?.name).toBe("Mohammed Khalid Hussain");
 
-    expect(await screen.findByText("Mohammad Khaled Hossain")).toBeInTheDocument();
+    await screen.findByText("Mohammad Khaled Hossain");
     expect(screen.getByText("0.9492")).toBeInTheDocument();
     expect(screen.getByText("Fuzzy")).toBeInTheDocument();
   }, 20_000);
@@ -398,7 +398,7 @@ describe("testing a name", () => {
     await user.paste("Mo");
     await user.click(screen.getByRole("button", { name: /screen this name/i }));
 
-    expect(await screen.findByText(/at least 3 characters/i)).toBeInTheDocument();
+    await screen.findByText(/at least 3 characters/i);
     expect(lastScreenBody).toBeNull();
   }, 20_000);
 
@@ -416,7 +416,7 @@ describe("testing a name", () => {
     await user.paste("Rahim Uddin Ahmed");
     await user.click(screen.getByRole("button", { name: /screen this name/i }));
 
-    expect(await screen.findByText(/no active list entry scores at or above/i)).toBeInTheDocument();
+    await screen.findByText(/no active list entry scores at or above/i);
   }, 20_000);
 });
 
@@ -425,7 +425,7 @@ describe("exemptions", () => {
     renderPage("compliance_officer", "USROFFICER");
     await openTab(/exemptions/i);
 
-    expect(await screen.findByText("awaiting approval")).toBeInTheDocument();
+    await screen.findByText("awaiting approval");
     expect(screen.getByRole("button", { name: /approve/i })).toBeInTheDocument();
     // Not "revoke": there is nothing in force to revoke yet.
     expect(screen.queryByRole("button", { name: /revoke/i })).not.toBeInTheDocument();
@@ -435,7 +435,7 @@ describe("exemptions", () => {
     renderPage("analyst");
     await openTab(/exemptions/i);
 
-    expect(await screen.findByText("awaiting approval")).toBeInTheDocument();
+    await screen.findByText("awaiting approval");
     expect(screen.getByText("compliance decides")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /approve/i })).not.toBeInTheDocument();
   });
@@ -459,7 +459,7 @@ describe("exemptions", () => {
     renderPage("compliance_officer", "USROFFICER");
     await openTab(/exemptions/i);
 
-    expect(await screen.findByText("in force")).toBeInTheDocument();
+    await screen.findByText("in force");
     expect(screen.getByRole("button", { name: /revoke/i })).toBeInTheDocument();
   });
 });

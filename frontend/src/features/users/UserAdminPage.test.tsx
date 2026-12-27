@@ -131,7 +131,7 @@ describe("UserAdminPage", () => {
   it("lists users with their role and account state", async () => {
     renderPage();
 
-    expect(await screen.findByText("An Analyst")).toBeInTheDocument();
+    await screen.findByText("An Analyst");
     expect(screen.getByText("A Supervisor")).toBeInTheDocument();
 
     // The two states an administrator acts on must be visible without
@@ -185,11 +185,11 @@ describe("UserAdminPage", () => {
 
     // The password is masked until revealed, so it is not sitting in
     // plain text on a screen somebody may be sharing.
-    expect(await screen.findByText("One-time password issued")).toBeInTheDocument();
+    await screen.findByText("One-time password issued");
     expect(screen.queryByText("Temp-Horse-Battery-9")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /reveal password/i }));
-    expect(await screen.findByText("Temp-Horse-Battery-9")).toBeInTheDocument();
+    await screen.findByText("Temp-Horse-Battery-9");
 
     // Dismissing requires acknowledging the handover: this value exists
     // nowhere else, and a modal closed by accident loses it for good.

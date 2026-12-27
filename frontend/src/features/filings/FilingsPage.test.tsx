@@ -348,7 +348,7 @@ describe("what the queue says about a filing's state", () => {
     );
     renderPage("analyst", "USRANALYST");
 
-    expect(await screen.findByText("approved, not sent")).toBeInTheDocument();
+    await screen.findByText("approved, not sent");
   });
 
   it("shows a transmitted filing's status and the regulator's silence side by side", async () => {
@@ -370,7 +370,7 @@ describe("what the queue says about a filing's state", () => {
     // Two separate facts in two separate columns: what we did, and what
     // they have said. Collapsing them is the thing this feature exists
     // to stop.
-    expect(await screen.findByText("submitted")).toBeInTheDocument();
+    await screen.findByText("submitted");
     expect(screen.getByText("Awaiting acknowledgement")).toBeInTheDocument();
   });
 
@@ -392,12 +392,12 @@ describe("what the queue says about a filing's state", () => {
 describe("who may review", () => {
   it("offers a compliance officer the review action on a pending filing", async () => {
     renderPage("compliance_officer", "USROFFICER");
-    expect(await screen.findByRole("button", { name: /review/i })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /review/i });
   });
 
   it("does not offer it to an analyst, who still sees the filing", async () => {
     renderPage("analyst", "USRANALYST");
-    expect(await screen.findByText("STR-2026-000001")).toBeInTheDocument();
+    await screen.findByText("STR-2026-000001");
     expect(screen.queryByRole("button", { name: /review/i })).not.toBeInTheDocument();
     expect(screen.getByText("awaiting approval")).toBeInTheDocument();
   });
@@ -432,7 +432,7 @@ describe("drafting a filing", () => {
     expect(lastDraftBody?.filing_type).toBe("str");
     expect(lastDraftBody?.narrative_text).toBe("");
 
-    expect(await screen.findByText(/drafted from the model's narrative/i)).toBeInTheDocument();
+    await screen.findByText(/drafted from the model's narrative/i);
   }, 30_000);
 });
 
@@ -452,7 +452,7 @@ describe("producing the document", () => {
     await waitFor(() => {
       expect(exportCalls).toBe(1);
     });
-    expect(await screen.findByText(/returned unchanged/i)).toBeInTheDocument();
+    await screen.findByText(/returned unchanged/i);
   }, 30_000);
 });
 
@@ -490,7 +490,7 @@ describe("downloading a produced document", () => {
       });
       // Saved, but the screen must not claim the checksum matched: nothing
       // was compared, which is the one thing a silent pass would hide.
-      expect(await screen.findByText(/carried no checksum/i)).toBeInTheDocument();
+      await screen.findByText(/carried no checksum/i);
       expect(createObjectURL).toHaveBeenCalledTimes(1);
       expect(anchorClick).toHaveBeenCalledTimes(1);
     } finally {
@@ -540,7 +540,7 @@ describe("the export templates", () => {
     renderPage("admin");
     await openTab(/export templates/i);
 
-    expect(await screen.findByText("not producing")).toBeInTheDocument();
+    await screen.findByText("not producing");
     expect(screen.queryByRole("button", { name: /^v1$/ })).not.toBeInTheDocument();
   });
 
@@ -548,7 +548,7 @@ describe("the export templates", () => {
     renderPage("analyst", "USRANALYST");
     await openTab(/export templates/i);
 
-    expect(await screen.findByText("STR-XML")).toBeInTheDocument();
+    await screen.findByText("STR-XML");
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /edit mapping/i })).not.toBeInTheDocument();
   });
