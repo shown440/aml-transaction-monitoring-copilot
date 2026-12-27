@@ -269,6 +269,22 @@ describe("the head anchoring panel", () => {
     // The endpoint is admin-only. A visible button here would be a
     // guaranteed 403 behind a control that looks available.
     expect(screen.queryByRole("button", { name: /sign now/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
+  });
+
+  it("hides the controls a lower role may not use without announcing it", async () => {
+    // Found by screenshotting the console as each role: these three
+    // guards had no `fallback`, so a supervisor met three full-page
+    // "Not permitted" panels stacked across the card where the buttons
+    // belong. Absence is the message for an inline control.
+    renderPanel("supervisor");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /export/i })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
+    // The panel itself still renders for them — they may read it.
+    expect(screen.getByText("Head anchoring")).toBeInTheDocument();
   });
 
   it("hides every control from an analyst", async () => {
@@ -279,6 +295,7 @@ describe("the head anchoring panel", () => {
     });
     expect(screen.queryByRole("button", { name: /verify checkpoints/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /export/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
   });
 
   it("shows which key and algorithm signed each checkpoint", async () => {

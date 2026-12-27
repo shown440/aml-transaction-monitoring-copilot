@@ -97,6 +97,10 @@ export function RuleDefinitionsTable({
           >
             <Switch
               size="small"
+              // The tooltip explains the consequence but is not an
+              // accessible name: in a table cell this switch would
+              // otherwise announce itself without naming its rule.
+              aria-label={`${enabled ? "Disable" : "Enable"} rule ${row.rule_id}`}
               checked={enabled}
               onChange={() => {
                 setToggling(row);

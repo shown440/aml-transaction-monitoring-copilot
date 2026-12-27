@@ -90,6 +90,10 @@ export function WatchlistTable({
           fallback={<Tag color={enabled ? "green" : "red"}>{enabled ? "on" : "off"}</Tag>}
         >
           <Switch
+            // A switch in a table cell has no label element to borrow a
+            // name from, so a screen reader announces "switch, on" and
+            // nothing about which list it governs.
+            aria-label={`${enabled ? "Disable" : "Enable"} the ${row.code} list`}
             checked={enabled}
             onChange={() => {
               setToggling(row);

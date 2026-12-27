@@ -169,6 +169,13 @@ describe("registering a template", () => {
 
     await screen.findByText("STR_XML");
     expect(screen.queryByRole("button", { name: "Register template" })).not.toBeInTheDocument();
+    // Not offered is not the same as refused. The guard first shipped
+    // without a `fallback`, which put a full-page "Not permitted" panel
+    // above a table every role is allowed to read — found by
+    // screenshotting the tab as each role.
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
+    // The table itself stays readable for them.
+    expect(screen.getByText("STR_XML")).toBeInTheDocument();
   });
 
   it("posts the code uppercased, with the report and format chosen", async () => {
