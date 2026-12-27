@@ -258,8 +258,14 @@ export function CheckpointPanel(): ReactNode {
           {/* Exporting is a compliance act and is itself audited; signing
               writes, so it is admin-only. Rendering either button for a
               role the endpoint refuses would put a guaranteed 403 behind
-              a visible control. */}
-          <RoleGuard allowedRoles={rolesAtLeast("compliance_officer")}>
+              a visible control.
+
+              `fallback={null}` on all three: these are inline controls in
+              a card header, and the default fallback is a full-page
+              "Not permitted" panel. Without it a supervisor opening the
+              audit trail met three of those panels stacked across the
+              card where the buttons belong. */}
+          <RoleGuard allowedRoles={rolesAtLeast("compliance_officer")} fallback={null}>
             <Button
               icon={<DownloadOutlined />}
               loading={exportAll.isPending}
@@ -270,7 +276,7 @@ export function CheckpointPanel(): ReactNode {
               Export
             </Button>
           </RoleGuard>
-          <RoleGuard allowedRoles={rolesAtLeast("compliance_officer")}>
+          <RoleGuard allowedRoles={rolesAtLeast("compliance_officer")} fallback={null}>
             <Button
               icon={<SafetyCertificateOutlined />}
               loading={verify.isPending}
@@ -281,7 +287,7 @@ export function CheckpointPanel(): ReactNode {
               Verify checkpoints
             </Button>
           </RoleGuard>
-          <RoleGuard allowedRoles={rolesAtLeast("admin")}>
+          <RoleGuard allowedRoles={rolesAtLeast("admin")} fallback={null}>
             <Tooltip title="Signs the current head immediately, in addition to the daily job. Useful before an export or an examination.">
               <Button
                 type="primary"

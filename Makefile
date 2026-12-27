@@ -105,6 +105,10 @@ downgrade: ## Roll back one migration
 seed: ## Load the synthetic demo portfolio + demo users, then screen it
 	$(COMPOSE) exec api python -m scripts.seed
 
+.PHONY: screenshots
+screenshots: ## Recapture the annotated console screenshots in §6.6 — make screenshots only=audit
+	cd frontend && node scripts/capture-console-screenshots.mjs $(if $(only),--only $(only),)
+
 .PHONY: psql
 psql: ## Open a psql shell on the running database
 	$(COMPOSE) exec postgres sh -lc 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'

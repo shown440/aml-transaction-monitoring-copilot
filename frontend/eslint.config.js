@@ -147,4 +147,18 @@ export default tseslint.config(
     files: ["*.config.{ts,js}"],
     ...tseslint.configs.disableTypeChecked,
   },
+
+  // Developer tooling under scripts/ runs in Node too, and is outside the
+  // TypeScript project, so the type-aware rules have nothing to read.
+  // The globals are listed rather than pulled from a package: four names
+  // are cheaper to read than another dependency.
+  {
+    files: ["scripts/**/*.{js,mjs}"],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: { console: "readonly", process: "readonly", document: "readonly", window: "readonly" },
+    },
+  },
 );
