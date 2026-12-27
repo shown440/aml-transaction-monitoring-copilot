@@ -141,6 +141,7 @@ export function TemplatesTab(): ReactNode {
           fallback={<Tag color={enabled ? "green" : "red"}>{enabled ? "yes" : "no"}</Tag>}
         >
           <Switch
+            aria-label={`${enabled ? "Disable" : "Enable"} the ${row.code} template`}
             checked={enabled}
             onChange={() => {
               setToggling(row);
@@ -201,7 +202,11 @@ export function TemplatesTab(): ReactNode {
         description="Editing one authors a pending version; a second person puts it into force, and the version that produced any document stays named on that document for good."
       />
 
-      <RoleGuard allowedRoles={rolesAtLeast("admin")}>
+      {/* `fallback={null}`: an inline control, so the absence of the
+          button is the whole message. The default fallback renders the
+          full-page "Not permitted" panel, which put a lock illustration
+          in the middle of a table everyone is allowed to read. */}
+      <RoleGuard allowedRoles={rolesAtLeast("admin")} fallback={null}>
         <Space>
           <Button
             type="primary"

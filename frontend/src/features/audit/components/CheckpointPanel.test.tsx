@@ -179,7 +179,7 @@ describe("the head anchoring panel", () => {
     };
     renderPanel();
 
-    expect(await screen.findByText(/212 later entries are not yet covered/)).toBeInTheDocument();
+    await screen.findByText(/212 later entries are not yet covered/);
     expect(screen.getByText("212")).toBeInTheDocument();
   });
 
@@ -196,7 +196,7 @@ describe("the head anchoring panel", () => {
     checkpoints = [];
     renderPanel();
 
-    expect(await screen.findByText("No signing key configured")).toBeInTheDocument();
+    await screen.findByText("No signing key configured");
     expect(screen.getByText(/not anchored/)).toBeInTheDocument();
     // An empty list would otherwise read as "the chain has never been
     // checkpointed", which is a different and better-sounding fact.
@@ -222,7 +222,7 @@ describe("the head anchoring panel", () => {
 
     // The row itself is sound; the chain is not. Conflating the two would
     // report corruption where the real finding is a rewrite.
-    expect(await screen.findByText("chain changed")).toBeInTheDocument();
+    await screen.findByText("chain changed");
     expect(screen.getByText("signature")).toBeInTheDocument();
     expect(screen.getByText("trusted key")).toBeInTheDocument();
     expect(screen.getByText(/the chain was rewritten/)).toBeInTheDocument();
@@ -246,10 +246,10 @@ describe("the head anchoring panel", () => {
 
     // Marked before anything is even verified: the fingerprint on the row
     // already differs from the configured one.
-    expect(await screen.findByText("unexpected")).toBeInTheDocument();
+    await screen.findByText("unexpected");
 
     await userEvent.click(screen.getByRole("button", { name: /verify checkpoints/i }));
-    expect(await screen.findByText("untrusted key")).toBeInTheDocument();
+    await screen.findByText("untrusted key");
     expect(screen.getByText(/does not trust/)).toBeInTheDocument();
   });
 
@@ -265,10 +265,26 @@ describe("the head anchoring panel", () => {
   it("hides signing from a compliance officer", async () => {
     renderPanel("compliance_officer");
 
-    expect(await screen.findByRole("button", { name: /verify checkpoints/i })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /verify checkpoints/i });
     // The endpoint is admin-only. A visible button here would be a
     // guaranteed 403 behind a control that looks available.
     expect(screen.queryByRole("button", { name: /sign now/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
+  });
+
+  it("hides the controls a lower role may not use without announcing it", async () => {
+    // Found by screenshotting the console as each role: these three
+    // guards had no `fallback`, so a supervisor met three full-page
+    // "Not permitted" panels stacked across the card where the buttons
+    // belong. Absence is the message for an inline control.
+    renderPanel("supervisor");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /export/i })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
+    // The panel itself still renders for them — they may read it.
+    expect(screen.getByText("Head anchoring")).toBeInTheDocument();
   });
 
   it("hides every control from an analyst", async () => {
@@ -279,6 +295,7 @@ describe("the head anchoring panel", () => {
     });
     expect(screen.queryByRole("button", { name: /verify checkpoints/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /export/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
   });
 
   it("shows which key and algorithm signed each checkpoint", async () => {

@@ -225,7 +225,7 @@ function renderPanel(role: UserRole = "analyst"): ReturnType<typeof render> {
 describe("the record is append-only", () => {
   it("offers no edit and no delete on a note", async () => {
     renderPanel("admin");
-    expect(await screen.findByText(NOTE_TEXT)).toBeInTheDocument();
+    await screen.findByText(NOTE_TEXT);
 
     expect(screen.queryByRole("button", { name: /^edit$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^delete$/i })).not.toBeInTheDocument();
@@ -256,7 +256,7 @@ describe("adding a note", () => {
     await user.type(screen.getByLabelText("Note"), "called them");
     await user.click(screen.getByRole("button", { name: /add note/i }));
 
-    expect(await screen.findByText(/at least 15 characters/i)).toBeInTheDocument();
+    await screen.findByText(/at least 15 characters/i);
     expect(lastNoteBody).toBeNull();
   });
 
@@ -294,7 +294,7 @@ describe("retracting", () => {
     await user.click(screen.getByRole("button", { name: /retract/i }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /record/i }));
-    expect(await within(dialog).findByText(/a reason is required/i)).toBeInTheDocument();
+    await within(dialog).findByText(/a reason is required/i);
     expect(lastReasonBody).toBeNull();
 
     await user.type(within(dialog).getByLabelText("Reason"), "Recorded on the wrong case.");
@@ -346,7 +346,7 @@ describe("attaching a document", () => {
 describe("withdrawing a document", () => {
   it("is hidden from an analyst", async () => {
     renderPanel("analyst");
-    expect(await screen.findByText("statement.pdf")).toBeInTheDocument();
+    await screen.findByText("statement.pdf");
     expect(screen.queryByRole("button", { name: /withdraw/i })).not.toBeInTheDocument();
   });
 
@@ -357,7 +357,7 @@ describe("withdrawing a document", () => {
 
     await user.click(screen.getByRole("button", { name: /withdraw/i }));
 
-    expect(await screen.findByText(/stored bytes are destroyed/i)).toBeInTheDocument();
+    await screen.findByText(/stored bytes are destroyed/i);
     expect(screen.getByText(/the record of the document/i)).toBeInTheDocument();
   });
 
@@ -370,7 +370,7 @@ describe("withdrawing a document", () => {
     ];
     renderPanel("compliance_officer");
 
-    expect(await screen.findByText("statement.pdf")).toBeInTheDocument();
+    await screen.findByText("statement.pdf");
     expect(screen.getByText(/^withdrawn/i)).toBeInTheDocument();
     // No download: the bytes are gone, and offering the button would be
     // offering a 409.
@@ -386,7 +386,7 @@ describe("withdrawing a document", () => {
     ];
     renderPanel();
 
-    expect(await screen.findByText(/0 of 20 documents/)).toBeInTheDocument();
+    await screen.findByText(/0 of 20 documents/);
   });
 });
 
@@ -415,7 +415,7 @@ describe("downloading", () => {
       await screen.findByText("statement.pdf");
       await user.click(screen.getByRole("button", { name: /download/i }));
 
-      expect(await screen.findByText(/carried no checksum/i)).toBeInTheDocument();
+      await screen.findByText(/carried no checksum/i);
       expect(createObjectURL).toHaveBeenCalledTimes(1);
       expect(anchorClick).toHaveBeenCalledTimes(1);
     } finally {
@@ -444,7 +444,7 @@ describe("downloading", () => {
       await screen.findByText("statement.pdf");
       await user.click(screen.getByRole("button", { name: /download/i }));
 
-      expect(await screen.findByText(/do not match their checksum/i)).toBeInTheDocument();
+      await screen.findByText(/do not match their checksum/i);
       // The file is not saved: a corrupted document reaching a filing is
       // worse than a download that fails with a reason.
       expect(createObjectURL).not.toHaveBeenCalled();

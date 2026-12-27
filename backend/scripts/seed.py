@@ -17,6 +17,8 @@ from __future__ import annotations
 import asyncio
 import sys
 from collections.abc import Sequence
+from decimal import Decimal
+from typing import Final
 
 from rich.console import Console
 from rich.table import Table
@@ -43,7 +45,12 @@ from src.notifications.constants import ALL_EVENTS, ChannelKind
 from src.notifications.models import NotificationChannel
 from src.notifications.repository import NotificationRepository
 from src.screening.generator import SyntheticDataGenerator
+from src.screening.models import Customer
 from src.screening.repository import CustomerRepository
+from src.screening.rule_constants import ChangeStatus
+from src.screening.rule_models import RuleChangeRequest
+from src.screening.rule_repository import RuleRepository
+from src.screening.rule_service import RuleService
 from src.screening.schemas import CustomerIn
 from src.screening.service import ScreeningService
 from src.watchlist.demo import (
@@ -51,6 +58,7 @@ from src.watchlist.demo import (
     DEMO_LIST_DESCRIPTION,
     DEMO_LIST_NAME,
     DEMO_LIST_SOURCE,
+    DEMO_ROWS,
     demo_csv,
 )
 from src.watchlist.service import WatchlistService
@@ -312,6 +320,79 @@ async def seed_case_file(session, settings: Settings, alert_id: str) -> bool:
     return True
 
 
+#: The rule the demo change request proposes to loosen, and the amount it
+#: proposes. A loosening is the point: a tightening applies immediately,
+#: so proposing one would leave the approvals queue as empty as before.
+DEMO_PROPOSAL_RULE: Final = "R001"
+DEMO_PROPOSAL_REASON: Final = (
+    "Demonstration proposal: raise the CTR reporting threshold. Staged rather than "
+    "applied, because fewer transactions would be reported than today."
+)
+DEMO_EXEMPTION_REASON: Final = (
+    "Demonstration request: the customer is a different individual from the listed person. "
+    "Passport and date of birth differ; branch holds certified copies."
+)
+
+
+async def seed_pending_approvals(session, settings: Settings) -> tuple[bool, bool]:
+    """Leave one rule change and one exemption waiting for a second person.
+
+    Everything else the seed creates is already settled, which left two
+    screens showing a maker-checker queue with nothing in it — and a
+    reviewer looking at the console could not tell whether the approve
+    and reject controls existed at all. Both of these are created by one
+    role and need a *different*, higher one to resolve them, so the demo
+    shows the control working rather than asserting that it does.
+
+    Neither is resolved here on purpose. A seeded database that already
+    approved its own proposal would demonstrate the opposite of the rule
+    it is meant to illustrate.
+
+    Idempotent: a pending change request or any exemption already in the
+    database means this has run, and a second run leaves both alone.
+    """
+    admin = await _user_by_email(session, settings.demo_admin_email)
+    analyst = await _user_by_email(session, settings.demo_analyst_email)
+    if admin is None or analyst is None:  # pragma: no cover - users are seeded first
+        return (False, False)
+
+    audit = AuditService(session)
+    rules = RuleService(RuleRepository(session), audit, settings)
+    staged = False
+    pending, _ = await rules.change_requests(status=ChangeStatus.PENDING)
+    if not pending:
+        definition = await rules.require_definition(DEMO_PROPOSAL_RULE)
+        threshold = Decimal(str(definition.parameters["ctr_threshold"]))
+        proposal = await rules.propose_update(
+            actor=admin,
+            rule_id=DEMO_PROPOSAL_RULE,
+            # A quarter above today's limit: large enough that the
+            # loosening check cannot read it as noise, small enough to be
+            # the kind of change a circular actually makes.
+            parameters={**definition.parameters, "ctr_threshold": str(threshold * Decimal("1.25"))},
+        )
+        outcome = await rules.apply_or_stage(proposal, actor=admin, reason=DEMO_PROPOSAL_REASON)
+        staged = isinstance(outcome, RuleChangeRequest)
+
+    watchlists = WatchlistService(session, settings, audit=audit)
+    requested = False
+    if not await watchlists.exemptions():
+        customer = (await session.execute(select(Customer).limit(1))).scalar_one_or_none()
+        listed_id, listed_name = DEMO_ROWS[0][0], DEMO_ROWS[0][1]
+        if customer is not None:
+            await watchlists.request_exemption(
+                actor=analyst,
+                customer_id=customer.customer_id,
+                watchlist_code=DEMO_LIST_CODE,
+                entry_external_id=listed_id,
+                listed_name=listed_name,
+                reason=DEMO_EXEMPTION_REASON,
+            )
+            requested = True
+
+    return (staged, requested)
+
+
 async def main() -> int:
     settings = get_settings()
     configure_logging("WARNING", settings.log_format)
@@ -395,6 +476,10 @@ async def main() -> int:
             if result.alerts:
                 top_alert = max(result.alerts, key=lambda alert: alert.total_score)
                 seeded_case = await seed_case_file(session, settings, top_alert.alert_id)
+            # After screening: the exemption names a customer the run has
+            # just persisted, and the proposal reads the rule definition
+            # the run used.
+            staged, exempted = await seed_pending_approvals(session, settings)
             await session.commit()
 
         console.print(
@@ -407,6 +492,16 @@ async def main() -> int:
                 f"case file: one note and [bold]{DEMO_ATTACHMENT_NAME}[/bold] "
                 f"({len(DEMO_ATTACHMENT)} bytes) on the highest-scoring alert"
             )
+        if staged or exempted:
+            waiting = ", ".join(
+                label
+                for label, present in (
+                    ("one rule change", staged),
+                    ("one watchlist exemption", exempted),
+                )
+                if present
+            )
+            console.print(f"awaiting a second person: [bold]{waiting}[/bold]")
         if channel_name:
             console.print(
                 f"notifications → [bold]{channel_name}[/bold]; read them at http://localhost:8025"

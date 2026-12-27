@@ -204,7 +204,7 @@ describe("the case file", () => {
   it("shows the rule findings and their evidence before anything else", async () => {
     renderCase();
 
-    expect(await screen.findByText("Structuring below the reporting threshold")).toBeInTheDocument();
+    await screen.findByText("Structuring below the reporting threshold");
     expect(screen.getByText("deterministic")).toBeInTheDocument();
     // The citation an auditor walks back to the clause with.
     expect(screen.getByText(/BFIU Circular 26, clause 4/)).toBeInTheDocument();
@@ -213,7 +213,7 @@ describe("the case file", () => {
   it("says plainly when no narrative has been drafted", async () => {
     renderCase();
 
-    expect(await screen.findByText("No narrative yet")).toBeInTheDocument();
+    await screen.findByText("No narrative yet");
   });
 });
 
@@ -225,7 +225,7 @@ describe("the disposition form", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Record" }));
 
-    expect(await screen.findByText("Choose a conclusion.")).toBeInTheDocument();
+    await screen.findByText("Choose a conclusion.");
     expect(screen.getByText("Choose the next status.")).toBeInTheDocument();
     expect(screen.getByText("A rationale is required.")).toBeInTheDocument();
     // Nothing reached the server: an incomplete disposition is not a
@@ -243,7 +243,7 @@ describe("the disposition form", () => {
     await user.type(screen.getByLabelText("Rationale"), "FP");
     await user.click(within(dialog).getByRole("button", { name: "Record" }));
 
-    expect(await screen.findByText(/at least 10 characters/)).toBeInTheDocument();
+    await screen.findByText(/at least 10 characters/);
     expect(posted).toHaveLength(0);
   });
 
@@ -281,7 +281,7 @@ describe("the disposition form", () => {
 
     await user.click(screen.getByLabelText("Move case to"));
 
-    expect(await screen.findByTitle("Escalated")).toBeInTheDocument();
+    await screen.findByTitle("Escalated");
     // The API enforces the same list, so offering `filed` here would
     // produce a 403 the analyst cannot act on.
     expect(screen.queryByTitle("Filed")).not.toBeInTheDocument();
@@ -315,7 +315,7 @@ describe("the disposition form", () => {
     });
     // The modal stays open with the text intact: retyping a hundred words
     // of reasoning is how an analyst ends up writing ten instead.
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await screen.findByRole("dialog");
     expect(screen.getByLabelText("Rationale")).toHaveValue(rationale);
   });
 
@@ -335,7 +335,7 @@ describe("the disposition form", () => {
     });
     renderCase();
 
-    expect(await screen.findByText("Disposition history")).toBeInTheDocument();
+    await screen.findByText("Disposition history");
     expect(
       screen.getByText("Salary disbursement confirmed against the employer's payroll file."),
     ).toBeInTheDocument();

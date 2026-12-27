@@ -25,7 +25,7 @@ alerts a day and hand-writes a report for each. This project automates the
 | **Recall 1.000 · Precision 0.9623** | 510 planted cases: none missed, 20 false alarms<br>**বাংলা:** ৫১০টা পরিকল্পিত কেসের একটাও বাদ যায়নি, ২০টা মিথ্যা সংকেত |
 | **99.68% fewer LLM calls** | Only HIGH-risk alerts reach the model<br>**বাংলা:** শুধু উচ্চ-ঝুঁকির alert মডেল পর্যন্ত যায় |
 | **0.00% false rejection** | The figure-checking guardrail never blocks a correct draft<br>**বাংলা:** সঠিক খসড়া কখনো আটকায় না |
-| **1,321 tests, 89.47% coverage** | 1,121 backend + 200 frontend<br>**বাংলা:** টেস্টের সংখ্যা ও আওতা |
+| **1,322 tests, 89.47% coverage** | 1,121 backend + 201 frontend<br>**বাংলা:** টেস্টের সংখ্যা ও আওতা |
 
 ### How to read this document - এই ডকুমেন্ট কীভাবে পড়বেন
 
@@ -115,6 +115,7 @@ was **measured**, not what was planned.
 | 6.3 | [How it is enforced](#63-how-it-is-enforced---কীভাবে-কার্যকর-হয়) | কীভাবে কার্যকর হয় |
 | 6.4 | [The case lifecycle, role by role](#64-the-case-lifecycle-role-by-role---কেস-কোন-পথে-এগোয়) | কেস কোন পথে এগোয় |
 | 6.5 | [What RBAC here does not do](#65-what-rbac-here-does-not-do---যা-এই-rbac-করে-না) | যা এই RBAC করে না |
+| 6.6 | [Every screen, control by control](#66-every-screen-control-by-control---প্রতিটি-পর্দা-প্রতিটি-বোতাম) | প্রতিটি পর্দা, প্রতিটি বোতাম — স্ক্রিনশটসহ |
 | 7 | [The Features in Detail](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) | প্রতিটি ফিচার বিস্তারিত<br>**বাংলা:** এগারোটা ফিচার, প্রতিটা একই ছাঁচে — কী সমস্যার জন্য, কোন সিদ্ধান্ত, কী মাপা হয়েছে, আর কী করে না |
 | 7.1 | [User administration](#71-user-administration---ব্যবহারকারী-ব্যবস্থাপনা) | ব্যবহারকারী ব্যবস্থাপনা |
 | 7.2 | [Rule administration](#72-rule-administration---রুল-ব্যবস্থাপনা) | রুল ব্যবস্থাপনা |
@@ -144,7 +145,7 @@ was **measured**, not what was planned.
 | 9.5 | [The gaps](#95-the-gaps---আঠারোটি-ফাঁক) | আঠারোটি ফাঁক |
 | 9.6 | [Improvement opportunities ranked](#96-improvement-opportunities-ranked---উন্নতির-সুযোগ-ক্রম-অনুসারে) | উন্নতির সুযোগ ক্রম অনুসারে |
 | 9.7 | [Risks for a public showcase](#97-risks-for-a-public-showcase---পাবলিক-repo-র-ঝুঁকি) | পাবলিক repo-র ঝুঁকি |
-| 9.8 | [The forty nine defects found during the build](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে) | যে ৪৭টি বাগ ধরা পড়েছে |
+| 9.8 | [The fifty two defects found during the build](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে) | যে ৫২টি বাগ ধরা পড়েছে |
 | 9.9 | [What could not be verified](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) | যা যাচাই করা যায়নি |
 | 9.10 | [Interview readiness](#910-interview-readiness---ইন্টারভিউয়ের-প্রস্তুতি) | ইন্টারভিউয়ের প্রস্তুতি |
 | 9.11 | [Standards compliance](#911-standards-compliance---দেওয়া-মান-কতটা-মানা-হয়েছে) | দেওয়া মান কতটা মানা হয়েছে |
@@ -1116,8 +1117,8 @@ the parent; a row that is itself a fact refuses to die.*
 | **HTTP surface**<br>**HTTP এন্ডপয়েন্ট** | [api/v1/router.py](backend/src/api/v1/router.py) — 103 operations across 88 paths |
 | **Schema & migrations**<br>**ডেটাবেস স্কিমা ও migration** | [backend/alembic/versions/](backend/alembic/versions/) |
 | **The UI**<br>**ইউজার ইন্টারফেস** | [frontend/src/features/](frontend/src/features/) |
-| **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 1,121 backend + 200 frontend |
-| **Honest self-assessment, 49 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
+| **Tests**<br>**টেস্ট** | [backend/tests/](backend/tests/) — 1,121 backend + 201 frontend |
+| **Honest self-assessment, 52 defects**<br>**সৎ আত্মসমালোচনা** | [§9 of this guide](#9-honest-assessment---gaps-defects-and-what-comes-next---সৎ-মূল্যায়ন) |
 
 ## 4.7 How it scales - স্কেল কীভাবে করা হলো
 
@@ -1174,7 +1175,7 @@ worth more than a perfect one that does not.
 | 2 | **Determinism is a feature you design for**<br>**একই ফলাফল বারবার — এটা ডিজাইন করে আনতে হয়** | No wall clock, no `uuid4`, canonical JSON. Replay becomes a proof.<br>**বাংলা:** ঘড়ির সময় নয়, `uuid4` নয়, canonical JSON। ফলে পুনরায় চালানোটাই একটা প্রমাণ হয়ে দাঁড়ায় |
 | 3 | **Money is never a float**<br>**টাকা কখনো float নয়** | Rejected at every boundary, not cast.<br>**বাংলা:** প্রতিটা সীমানায় float **বাতিল** করা হয় — চুপচাপ রূপান্তর করা হয় না। রূপান্তর করলে ভুলটা লুকিয়ে যেত |
 | 4 | **Put invariants in the database**<br>**অপরিবর্তনীয় নিয়ম ডেটাবেসে রাখুন** | A `CHECK` constraint outlives the service code that was supposed to enforce it.<br>**বাংলা:** `CHECK` constraint সার্ভিস কোডের চেয়ে বেশি দিন টেকে। কোড রিফ্যাক্টর হয়, constraint থেকে যায় |
-| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 49 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৪৯টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
+| 5 | **Measure, then report honestly**<br>**মেপে দেখুন, তারপর সৎভাবে বলুন** | 52 defects, a 56% average guardrail pass rate, a model that failed 10 out of 10, and ten of thirteen models missing the word band are all published. A benchmark you cannot fail is marketing.<br>**বাংলা:** ৫২টা ত্রুটি, guardrail-এ গড়ে ৫৬%, একটা মডেলের ১০-এ ১০ ব্যর্থতা, আর ১৩টার মধ্যে ১০টা মডেলের শব্দসীমা মিস — সব প্রকাশ করা হয়েছে। যে বেঞ্চমার্কে ফেল করা অসম্ভব, সেটা বেঞ্চমার্ক নয়, বিজ্ঞাপন |
 
 ### The three refusals, one last time
 
@@ -1222,7 +1223,7 @@ drafts on a Mac *with the GPU*, run `ollama serve` on the host and set
 
 | Verify | Command | Proves |
 |---|---|---|
-| Tests<br>**টেস্ট** | `make test` | 1,121 backend + 200 frontend<br>**বাংলা:** সব টেস্ট পাশ করছে কি না |
+| Tests<br>**টেস্ট** | `make test` | 1,121 backend + 201 frontend<br>**বাংলা:** সব টেস্ট পাশ করছে কি না |
 | Audit integrity<br>**অডিট অখণ্ডতা** | `make verify-audit` | Hash chain INTACT, tampering located<br>**বাংলা:** hash চেইন অটুট কি না, আর কেউ ঘাঁটলে ঠিক কোন সারিতে — সেটা দেখায় |
 | Determinism<br>**পুনরাবৃত্তিযোগ্যতা** | `POST /api/v1/screening/verify/{alert_id}` | Stored verdict reproduces exactly<br>**বাংলা:** সংরক্ষিত সিদ্ধান্ত হুবহু আবার তৈরি হয় কি না |
 | Accelerator<br>**CPU না GPU** | `make llm-info` | Requested *vs* actually used<br>**বাংলা:** আপনি যা চেয়েছেন আর সার্ভার আসলে যা ব্যবহার করছে — দুটো মিলছে কি না |
@@ -2096,6 +2097,689 @@ than re-implementing the rules — duplicated rules drift apart.
 **বাংলা:** এগুলো লুকানো হয়নি, কারণ ইন্টারভিউতে *"আপনার RBAC-এর সীমা কী?"*
 প্রশ্নের উত্তরে **"জানি না"** বলার চেয়ে এই তালিকাটা দেখানো অনেক শক্তিশালী।
 
+## 6.6 Every screen, control by control - প্রতিটি পর্দা, প্রতিটি বোতাম
+
+> **আপনার প্রশ্ন / Your question:** *"every frontend page er kon menu, submenu,
+> button, sob options theke role wise k ki ki kaj korte parbe?"*
+
+**বাংলা:** [§6.2](#62-who-can-do-what---কোন-পদ-কী-পারে) বলেছে **কোন কাজ** কে করতে
+পারে। এই অংশটা দেখায় সেটা **পর্দায় কেমন দেখায়** — কোন বোতামটা কার চোখে পড়ে, কোনটা
+ধূসর, আর কোন পর্দাটা কারও জন্য একেবারেই খোলে না। প্রতিটা ছবি চালু কনসোল থেকে তোলা,
+প্রতিটা বোতামের গায়ে নম্বর বসানো, আর নিচের টেবিলটা সেই নম্বর ধরে ধরে বলে কে কী পায়।
+
+**English:** §6.2 says which *actions* each role may take. This section shows what that
+looks like on the glass: which control a role is offered, which is greyed, and which
+screen does not open for them at all. Every picture below was taken from the running
+console, with each interactive control outlined and numbered, and every table is
+generated from the same capture rather than written by hand.
+
+### How these pictures were made - ছবিগুলো কীভাবে তোলা
+
+**বাংলা:** হাতে তোলা স্ক্রিনশট ছয় সপ্তাহ পরেই মিথ্যা হয়ে যায় — কেউ টের পায় না। তাই
+এগুলো একটা স্ক্রিপ্ট দিয়ে তোলা, যেটা চারটে ভূমিকায় সত্যিকারের লগইন করে, প্রতিটা পর্দায়
+যায়, প্রতিটা বোতামের চারপাশে বাক্স আঁকে, আর কোন ভূমিকা কী দেখল তার তালিকা JSON-এ
+লিখে রাখে। নিচের সব টেবিল ওই JSON থেকে তৈরি।
+
+**English:** A hand-taken screenshot is a claim nothing re-checks. These are produced by
+[frontend/scripts/capture-console-screenshots.mjs](frontend/scripts/capture-console-screenshots.mjs),
+which signs in through the form as each of the four demo roles, visits every screen,
+outlines and numbers each interactive control, and writes what it saw to
+[docs/images/console/inventory.json](docs/images/console/inventory.json).
+[render-role-tables.mjs](frontend/scripts/render-role-tables.mjs) turns that file into the
+tables below.
+
+| Convention | Meaning / মানে |
+|---|---|
+| **Red outline and number** | The control is there and usable for that role<br>**বাংলা:** বোতামটা আছে এবং ব্যবহারযোগ্য |
+| **Grey outline and number** | The control is there but disabled — present, refused<br>**বাংলা:** আছে, কিন্তু নিষ্ক্রিয় |
+| **Not in the picture** | The role is not offered it at all<br>**বাংলা:** এই ভূমিকার জন্য বোতামটা আঁকাই হয়নি |
+| **"same as analyst"** | The capture compared the control inventories and found no difference, so one image serves both roles<br>**বাংলা:** দুই ভূমিকার জন্য একই ছবি, কারণ পার্থক্য পাওয়া যায়নি |
+
+**বাংলা:** ২১টা পর্দা × ৪টা ভূমিকা = ৮৪টা সম্ভাব্য ছবি। কিন্তু বেশিরভাগ পর্দা
+দুই ভূমিকার চোখে হুবহু এক, তাই আলাদা ছবি তোলা হয়েছে শুধু তখনই যখন সত্যিই পার্থক্য আছে —
+মোট **৪২টা ছবি**, যার মধ্যে **১৪টা পর্দায়** ভূমিকাভেদে তফাত পাওয়া গেছে।
+
+**English:** Two screens needed demo data before they could show anything: the approvals
+queue and the exemptions tab are maker-checker queues, and a seeded database that had
+already settled every decision showed empty tables where the Approve and Reject controls
+belong. `scripts/seed.py` now leaves one rule change and one exemption waiting for a
+second person, and resolves neither — a seed that approved its own proposal would
+demonstrate the opposite of the rule it illustrates.
+
+```bash
+make screenshots                  # recapture everything (needs `make up` and `make seed`)
+make screenshots only=audit       # recapture one screen after a UI change
+```
+
+> **বাংলা:** ছবির প্রতিটা নাম, হিসাব আর লেনদেন **বানানো** — স্থির seed থেকে তৈরি
+> সিনথেটিক ডেটা। কোনো আসল গ্রাহকের তথ্য এখানে নেই, আর প্রতিটা পর্দার উপরে সেই
+> ঘোষণাটা স্থায়ীভাবে দেখানো থাকে।
+> **English:** Every name, account and amount in these pictures is fabricated from a
+> fixed seed, and the banner saying so is not dismissible.
+
+### What is in this section - এই অংশে কী আছে
+
+| # | Screen | বাংলা | Roles that see something different |
+|---|---|---|---|
+| 1 | [Sign in](#sign-in---সাইন-ইন) | সাইন ইন | none — one picture serves all four |
+| 2 | [Dashboard](#dashboard---ড্যাশবোর্ড) | ড্যাশবোর্ড | none — one picture serves all four |
+| 3 | [Alert queue](#alert-queue---অ্যালার্ট-তালিকা) | অ্যালার্ট তালিকা | none — one picture serves all four |
+| 4 | [Alert detail](#alert-detail---অ্যালার্টের-বিস্তারিত) | অ্যালার্টের বিস্তারিত | analyst, supervisor, officer |
+| 5 | [Rule catalogue · In force now](#rule-catalogue--in-force-now---রুল-তালিকা--এখন-বলবৎ) | রুল তালিকা · এখন বলবৎ | analyst, admin |
+| 6 | [Rule catalogue · Definitions](#rule-catalogue--definitions---রুল-তালিকা--সংজ্ঞা) | রুল তালিকা · সংজ্ঞা | analyst, admin |
+| 7 | [Rule catalogue · Tuning](#rule-catalogue--tuning---রুল-তালিকা--টিউনিং) | রুল তালিকা · টিউনিং | analyst, admin |
+| 8 | [Rule catalogue · Approvals](#rule-catalogue--approvals---রুল-তালিকা--অনুমোদন) | রুল তালিকা · অনুমোদন | analyst, officer, admin |
+| 9 | [Watchlists · Lists](#watchlists--lists---ওয়াচলিস্ট--তালিকাসমূহ) | ওয়াচলিস্ট · তালিকাসমূহ | analyst, officer, admin |
+| 10 | [Watchlists · Test a name](#watchlists--test-a-name---ওয়াচলিস্ট--নাম-যাচাই) | ওয়াচলিস্ট · নাম যাচাই | none — one picture serves all four |
+| 11 | [Watchlists · Exemptions](#watchlists--exemptions---ওয়াচলিস্ট--অব্যাহতি) | ওয়াচলিস্ট · অব্যাহতি | analyst, officer |
+| 12 | [Filings · Register](#filings--register---ফাইলিং--নথিপত্র) | ফাইলিং · নথিপত্র | analyst, officer |
+| 13 | [Filings · Outstanding](#filings--outstanding---ফাইলিং--বকেয়া) | ফাইলিং · বকেয়া | analyst, officer |
+| 14 | [Filings · Export templates](#filings--export-templates---ফাইলিং--রপ্তানির-ছক) | ফাইলিং · রপ্তানির ছক | analyst, officer, admin |
+| 15 | [Screen a batch](#screen-a-batch---ব্যাচ-screening) | ব্যাচ screening | none — one picture serves all four |
+| 16 | [Notifications · Destinations](#notifications--destinations---নোটিফিকেশন--গন্তব্য) | নোটিফিকেশন · গন্তব্য | analyst, officer, admin |
+| 17 | [Notifications · Outbox](#notifications--outbox---নোটিফিকেশন--আউটবক্স) | নোটিফিকেশন · আউটবক্স | analyst, officer |
+| 18 | [Audit trail](#audit-trail---অডিট-ট্রেইল) | অডিট ট্রেইল | analyst, supervisor, officer, admin |
+| 19 | [Users and roles](#users-and-roles---ব্যবহারকারী-ও-ভূমিকা) | ব্যবহারকারী ও ভূমিকা | analyst, admin |
+| 20 | [Synthetic run](#synthetic-run---সিনথেটিক-রান) | সিনথেটিক রান | none — one picture serves all four |
+| 21 | [Change password](#change-password---পাসওয়ার্ড-বদল) | পাসওয়ার্ড বদল | none — one picture serves all four |
+
+### The navigation itself - মেনুতে কে কী পায়
+
+**বাংলা:** পর্দায় ঢোকার আগে মেনু। বাঁ পাশের ছয়টা এন্ট্রি সবাই পান; বাকি তিনটে ভূমিকা
+অনুযায়ী যোগ হয়। মেনু লুকানো মানে **সুবিধা**, নিরাপত্তা নয় — কেউ সরাসরি ঠিকানা লিখে
+ঢুকতে চাইলে route guard আর API দুটোই আলাদা করে আটকায়।
+
+**English:** Six entries for everybody, three added by role. Hiding one is a courtesy, not
+a control: typing the address still meets the route guard, and the endpoints behind it
+refuse independently. Source:
+[AppShell.tsx](frontend/src/app/layout/AppShell.tsx).
+
+| Menu entry | Path | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| Dashboard | `/` | yes | yes | yes | yes |
+| Alert queue | `/alerts` | yes | yes | yes | yes |
+| Rule catalogue | `/rules` | yes | yes | yes | yes |
+| Watchlists | `/watchlists` | yes | yes | yes | yes |
+| Filings | `/filings` | yes | yes | yes | yes |
+| Screen a batch | `/screening` | yes | yes | yes | yes |
+| Audit trail | `/audit` | - | yes | yes | yes |
+| Notifications | `/notifications` | - | - | yes | yes |
+| Users and roles | `/users` | - | - | - | yes |
+| Synthetic run | `/demo` | yes | yes | yes | yes |
+
+**বাংলা:** *Audit trail* আর *Synthetic run* দুটো feature flag-এর পিছনেও আছে
+(`VITE_ENABLE_AUDIT_EXPLORER`, `VITE_ENABLE_DEMO_RUNNER`) — ভূমিকা ঠিক থাকলেও flag
+বন্ধ থাকলে এন্ট্রিটা আসে না।
+
+**English:** Two of these also sit behind feature flags, so the right role is necessary
+and not sufficient. The header carries four more controls that no role changes: collapse
+the sidebar, the narrative-layer indicator, the theme toggle, and the account menu, which
+holds *Change password* and *Sign out*.
+
+### Sign in - সাইন ইন
+
+`/login`
+
+**বাংলা:** সবার আগের পর্দা, কোনো ভূমিকা ছাড়াই।
+
+**English:** Before any role exists. Three controls, and a failed attempt counts toward a lockout.
+
+![Sign in, as the analyst role sees it](docs/images/console/login--analyst.png)
+
+*Sign in — the analyst view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **1** | analyst@example.com · *field* | yes | — | — | — |
+| analyst **2** | •••••••••••• · *field* | yes | — | — | — |
+| analyst **3** | Sign in · *button* | yes | — | — | — |
+
+### Dashboard - ড্যাশবোর্ড
+
+`/`
+
+**বাংলা:** সবাই একই ড্যাশবোর্ড দেখেন — এখানে ভূমিকা অনুযায়ী কিছু বদলায় না।
+
+**English:** Identical for all four roles: the figures are portfolio-wide and no control on it writes anything.
+
+![Dashboard, as the analyst role sees it](docs/images/console/dashboard--analyst.png)
+
+*Dashboard — the analyst view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Rule catalogue · *link* | yes | yes | yes | yes |
+
+### Alert queue - অ্যালার্ট তালিকা
+
+`/alerts`
+
+**বাংলা:** তালিকা, ছাঁকনি আর প্রতিটি সারির লিংক — চার ভূমিকাতেই এক।
+
+**English:** Identical for all four roles. Every role may read every alert; §6.5 records that there is no per-branch scoping.
+
+![Alert queue, as the analyst role sees it](docs/images/console/alert-queue--analyst.png)
+
+*Alert queue — the analyst view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Refresh · *button* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Status · *select* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Risk level · *select* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Rule · *select* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **19** | Account number · *field* | yes | yes | yes | yes |
+| analyst **43**, supervisor **44**, officer **45**, admin **46** | unnamed icon button · *button* | yes | yes | yes | yes |
+
+### Alert detail - অ্যালার্টের বিস্তারিত
+
+`/alerts`
+
+**বাংলা:** কেসের পুরো নথি। এখানেই প্রথম ভূমিকা অনুযায়ী পার্থক্য দেখা যায়।
+
+**English:** The case file, and the first screen where the roles part company. An analyst works the case; only a supervisor can pull a submitted draft back, and only a compliance officer can withdraw a filing that has already gone out.
+
+![Alert detail, as the analyst role sees it](docs/images/console/alert-detail--analyst.png)
+
+*Alert detail — the analyst view.*
+
+![Alert detail, as the supervisor role sees it](docs/images/console/alert-detail--supervisor.png)
+
+*Alert detail — the supervisor view.*
+
+![Alert detail, as the officer role sees it](docs/images/console/alert-detail--compliance_officer.png)
+
+*Alert detail — the officer view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Verify replay · *button* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Take case · *button* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Move case to… · *select* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Record disposition · *button* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **19** | Redraft · *button* | yes | yes | yes | yes |
+| analyst **17**, supervisor **18**, officer **19**, admin **20** | Show · *button* | yes | yes | yes | yes |
+| analyst **18**, supervisor **19**, officer **20**, admin **21** | Attach document · *button* | yes | yes | yes | yes |
+| analyst **19**, supervisor **21**, officer **22**, admin **23** | Download · *button* | yes | yes | yes | yes |
+| analyst **20**, supervisor **22**, officer **24**, admin **25** | Observation · *select* | yes | yes | yes | yes |
+| analyst **21**, supervisor **23**, officer **25**, admin **26** | What was done, what was found, who was spoken to. · *field* | yes | yes | yes | yes |
+| analyst **22**, supervisor **24**, officer **26**, admin **27** | Add note · *button* | yes | yes | yes | yes |
+| supervisor **20**, officer **21**, admin **22** | Retract · *button* | — | yes | yes | yes |
+| officer **23**, admin **24** | Withdraw · *button* | — | — | yes | yes |
+
+### Rule catalogue · In force now - রুল তালিকা · এখন বলবৎ
+
+`/rules`
+
+**বাংলা:** কোন সীমা এখন বলবৎ — পড়ার পর্দা।
+
+**English:** The thresholds in force, as the engine holds them. Read-only for everybody; the administrator gets one extra control, which only moves them to the Definitions tab.
+
+![Rule catalogue · In force now, as the analyst role sees it](docs/images/console/rules-catalogue--analyst.png)
+
+*Rule catalogue · In force now — the analyst view.*
+
+![Rule catalogue · In force now, as the admin role sees it](docs/images/console/rules-catalogue--admin.png)
+
+*Rule catalogue · In force now — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | In force now · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Definitions · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Tuning · *tab* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Approvals · *tab* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **20** | Expand row (×11 rows) · *button* | yes | yes | yes | yes |
+| admin **19** | Retune these rules · *button* | — | — | — | yes |
+
+### Rule catalogue · Definitions - রুল তালিকা · সংজ্ঞা
+
+`/rules` · tab **Definitions**
+
+**বাংলা:** রুল তৈরি, বদল ও চালু-বন্ধ — শুধু প্রশাসক।
+
+**English:** Authoring. Everyone may read a definition and its history; only an administrator may create one, retune it or switch it off — and switching one off is itself staged for approval.
+
+![Rule catalogue · Definitions, as the analyst role sees it](docs/images/console/rules-definitions--analyst.png)
+
+*Rule catalogue · Definitions — the analyst view.*
+
+![Rule catalogue · Definitions, as the admin role sees it](docs/images/console/rules-definitions--admin.png)
+
+*Rule catalogue · Definitions — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | In force now · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Definitions · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Tuning · *tab* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Approvals · *tab* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **20** | Expand row (×13 rows) · *button* | yes | yes | yes | yes |
+| admin **19** | Create a rule · *button* | — | — | — | yes |
+| admin **22** | Disable rule R (×13 rows) · *switch* | — | — | — | yes |
+| admin **23** | Retune (×13 rows) · *button* | — | — | — | yes |
+
+### Rule catalogue · Tuning - রুল তালিকা · টিউনিং
+
+`/rules` · tab **Tuning**
+
+**বাংলা:** বিশ্লেষকের সিদ্ধান্ত থেকে সীমা শেখা।
+
+**English:** Recommendations derived from dispositions. Everyone may read them; only an administrator may generate a new set, and applying one goes through the same approval path as any other change.
+
+![Rule catalogue · Tuning, as the analyst role sees it](docs/images/console/rules-tuning--analyst.png)
+
+*Rule catalogue · Tuning — the analyst view.*
+
+![Rule catalogue · Tuning, as the admin role sees it](docs/images/console/rules-tuning--admin.png)
+
+*Rule catalogue · Tuning — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | In force now · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Definitions · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Tuning · *tab* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Approvals · *tab* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **20** | Expand row (×13 rows) · *button* | yes | yes | yes | yes |
+| admin **19** | Generate recommendations · *button* | — | — | — | yes |
+
+### Rule catalogue · Approvals - রুল তালিকা · অনুমোদন
+
+`/rules` · tab **Approvals**
+
+**বাংলা:** দ্বিতীয় মানুষের অপেক্ষায় থাকা পরিবর্তনগুলো — এখানেই maker-checker চোখে পড়ে।
+
+**English:** The maker-checker queue, and the clearest picture in this chapter. The seeded proposal was made by the administrator, so the administrator's own view offers no Approve button at all — it reads *Awaiting someone else*. A compliance officer, who did not make it, gets Approve and Reject.
+
+![Rule catalogue · Approvals, as the analyst role sees it](docs/images/console/rules-approvals--analyst.png)
+
+*Rule catalogue · Approvals — the analyst view.*
+
+![Rule catalogue · Approvals, as the officer role sees it](docs/images/console/rules-approvals--compliance_officer.png)
+
+*Rule catalogue · Approvals — the officer view.*
+
+![Rule catalogue · Approvals, as the admin role sees it](docs/images/console/rules-approvals--admin.png)
+
+*Rule catalogue · Approvals — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | In force now · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Definitions · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Tuning · *tab* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Approvals · *tab* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **19** | Expand row · *button* | yes | yes | yes | yes |
+| officer **19** | Approve · *button* | — | — | yes | — |
+| officer **20** | Reject · *button* | — | — | yes | — |
+| admin **20** | Awaiting someone else · *button* | — | — | — | grey |
+
+> This is the one screen where the **administrator sees less than a compliance officer**, and it is not an accident: the database `CHECK` in [§6.3](#63-how-it-is-enforced---কীভাবে-কার্যকর-হয়) refuses an approver who is the proposer, whatever their rank. The interface shows that rule rather than letting someone press a button that the database would reject.
+
+### Watchlists · Lists - ওয়াচলিস্ট · তালিকাসমূহ
+
+`/watchlists`
+
+**বাংলা:** কোন তালিকা আছে, কোনটা চালু।
+
+**English:** The lists themselves. Everybody reads them and their versions; a compliance officer may switch one on or off, and only an administrator may register a new list or upload a version to it.
+
+![Watchlists · Lists, as the analyst role sees it](docs/images/console/watchlists-lists--analyst.png)
+
+*Watchlists · Lists — the analyst view.*
+
+![Watchlists · Lists, as the officer role sees it](docs/images/console/watchlists-lists--compliance_officer.png)
+
+*Watchlists · Lists — the officer view.*
+
+![Watchlists · Lists, as the admin role sees it](docs/images/console/watchlists-lists--admin.png)
+
+*Watchlists · Lists — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Lists · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Test a name · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Exemptions · *tab* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **19**, admin **21** | Versions · *button* | yes | yes | yes | yes |
+| officer **18**, admin **20** | Disable the DEMO-SDN list · *switch* | — | — | yes | yes |
+| admin **18** | Register a list · *button* | — | — | — | yes |
+| admin **22** | Upload · *button* | — | — | — | yes |
+
+### Watchlists · Test a name - ওয়াচলিস্ট · নাম যাচাই
+
+`/watchlists` · tab **Test a name**
+
+**বাংলা:** একটা নাম ঠুকে দেখা — কে মেলে, কত স্কোরে।
+
+**English:** Score one name against the active lists. Identical for all four roles: it writes nothing, and an analyst asking "would this customer have matched?" is ordinary casework.
+
+![Watchlists · Test a name, as the analyst role sees it](docs/images/console/watchlists-name-test--analyst.png)
+
+*Watchlists · Test a name — the analyst view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Lists · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Test a name · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Exemptions · *tab* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **19** | Screen this name · *button* | yes | yes | yes | yes |
+
+### Watchlists · Exemptions - ওয়াচলিস্ট · অব্যাহতি
+
+`/watchlists` · tab **Exemptions**
+
+**বাংলা:** একজন গ্রাহককে একটা নামের সঙ্গে না-মেলানোর অনুরোধ, আর তার অনুমোদন।
+
+**English:** Exemptions: a case worker argues that a customer is not the listed person, and somebody senior accepts or refuses the argument. The request stays inactive until then, so the match keeps alerting in the meantime.
+
+![Watchlists · Exemptions, as the analyst role sees it](docs/images/console/watchlists-exemptions--analyst.png)
+
+*Watchlists · Exemptions — the analyst view.*
+
+![Watchlists · Exemptions, as the officer role sees it](docs/images/console/watchlists-exemptions--compliance_officer.png)
+
+*Watchlists · Exemptions — the officer view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Lists · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Test a name · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Exemptions · *tab* | yes | yes | yes | yes |
+| officer **17**, admin **18** | Approve · *button* | — | — | yes | yes |
+
+### Filings · Register - ফাইলিং · নথিপত্র
+
+`/filings`
+
+**বাংলা:** সব CTR/STR নথি ও তাদের অবস্থা।
+
+**English:** Every filing and its state. An analyst drafts; only a compliance officer gets the Review control that leads to approving, rejecting or transmitting one.
+
+![Filings · Register, as the analyst role sees it](docs/images/console/filings-register--analyst.png)
+
+*Filings · Register — the analyst view.*
+
+![Filings · Register, as the officer role sees it](docs/images/console/filings-register--compliance_officer.png)
+
+*Filings · Register — the officer view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Filings · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Awaiting response · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Export templates · *tab* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Any (×2 rows) · *select* | yes | yes | yes | yes |
+| analyst **18**, supervisor **19**, officer **20**, admin **21** | Draft a filing · *button* | yes | yes | yes | yes |
+| analyst **21**, supervisor **22**, officer **23**, admin **24** | Open (×4 rows) · *button* | yes | yes | yes | yes |
+| analyst **25**, supervisor **26**, officer **28**, admin **29** | unnamed icon button (×2 rows) · *button* | grey | grey | grey | grey |
+| officer **24**, admin **25** | Review · *button* | — | — | yes | yes |
+
+### Filings · Outstanding - ফাইলিং · বকেয়া
+
+`/filings` · tab **Outstanding**
+
+**বাংলা:** যে অ্যালার্টগুলোর নথি এখনো তৈরি হয়নি।
+
+**English:** Alerts that owe a filing and have not got one. Same split as the register: drafting is open, reviewing is not.
+
+![Filings · Outstanding, as the analyst role sees it](docs/images/console/filings-outstanding--analyst.png)
+
+*Filings · Outstanding — the analyst view.*
+
+![Filings · Outstanding, as the officer role sees it](docs/images/console/filings-outstanding--compliance_officer.png)
+
+*Filings · Outstanding — the officer view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Filings · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Awaiting response · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Export templates · *tab* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Any (×2 rows) · *select* | yes | yes | yes | yes |
+| analyst **18**, supervisor **19**, officer **20**, admin **21** | Draft a filing · *button* | yes | yes | yes | yes |
+| analyst **21**, supervisor **22**, officer **23**, admin **24** | Open (×4 rows) · *button* | yes | yes | yes | yes |
+| analyst **25**, supervisor **26**, officer **28**, admin **29** | unnamed icon button (×2 rows) · *button* | grey | grey | grey | grey |
+| officer **24**, admin **25** | Review · *button* | — | — | yes | yes |
+
+### Filings · Export templates - ফাইলিং · রপ্তানির ছক
+
+`/filings` · tab **Export templates**
+
+**বাংলা:** কোন ঘর কোথায় বসবে — রপ্তানির ছক।
+
+**English:** The export templates. Everyone may read a mapping and its versions; a compliance officer may put a version in force; only an administrator may register a template or edit a mapping.
+
+![Filings · Export templates, as the analyst role sees it](docs/images/console/filings-templates--analyst.png)
+
+*Filings · Export templates — the analyst view.*
+
+![Filings · Export templates, as the officer role sees it](docs/images/console/filings-templates--compliance_officer.png)
+
+*Filings · Export templates — the officer view.*
+
+![Filings · Export templates, as the admin role sees it](docs/images/console/filings-templates--admin.png)
+
+*Filings · Export templates — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Filings · *tab* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Awaiting response · *tab* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Export templates · *tab* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **19**, admin **21** | Versions (×6 rows) · *button* | yes | yes | yes | yes |
+| analyst **17**, supervisor **18**, officer **20** | View mapping (×6 rows) · *button* | yes | yes | yes | — |
+| officer **18**, admin **20** | Disable the CTR-XML template · *switch* | — | — | yes | yes |
+| officer **21**, admin **23** | Disable the CTR-CSV template · *switch* | — | — | yes | yes |
+| officer **22**, admin **24** | Disable the CTR-PDF template · *switch* | — | — | yes | yes |
+| officer **23**, admin **25** | Disable the STR-XML template · *switch* | — | — | yes | yes |
+| officer **24**, admin **26** | Disable the STR-CSV template · *switch* | — | — | yes | yes |
+| officer **25**, admin **27** | Disable the STR-PDF template · *switch* | — | — | yes | yes |
+| admin **18** | Register template · *button* | — | — | — | yes |
+| admin **22** | Edit mapping (×6 rows) · *button* | — | — | — | yes |
+
+### Screen a batch - ব্যাচ screening
+
+`/screening`
+
+**বাংলা:** একটা ব্যাচ ঠুকে দিয়ে ইঞ্জিন চালানো।
+
+**English:** Paste a batch and run the engine. Identical for all four roles, and the deterministic path writes nothing: it is the fastest way to show that the same input gives the same alerts.
+
+![Screen a batch, as the analyst role sees it](docs/images/console/screening--analyst.png)
+
+*Screen a batch — the analyst view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | Cash deposits · *button* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Circular transfers · *button* | yes | yes | yes | yes |
+| analyst **14**, supervisor **15**, officer **16**, admin **17** | Transaction batch as JSON · *field* | yes | yes | yes | yes |
+| analyst **15**, supervisor **16**, officer **17**, admin **18** | Run rules only · *button* | yes | yes | yes | yes |
+| analyst **16**, supervisor **17**, officer **18**, admin **19** | Run full pipeline · *button* | yes | yes | yes | yes |
+
+### Notifications · Destinations - নোটিফিকেশন · গন্তব্য
+
+`/notifications`
+
+**বাংলা:** কোথায় খবর যাবে। বিশ্লেষক ও তত্ত্বাবধায়ক এই পর্দাই পান না।
+
+**English:** Where notifications go. The route itself is closed below compliance officer, so an analyst or a supervisor typing the address gets the refusal panel rather than a blank screen. An officer reads the destinations; only an administrator may add one, edit one, test one or switch it on.
+
+> **Refused outright / একেবারে বন্ধ:** analyst, supervisor. **বাংলা:** ঠিকানা লিখে ঢুকলেও
+> পর্দার বদলে *"Not permitted"* প্যানেল দেখায়, ফাঁকা পর্দা নয় — কার কাছে যেতে হবে
+> সেটা বলা থাকে।
+
+![Notifications · Destinations, as the analyst role sees it](docs/images/console/notifications-channels--analyst.png)
+
+*Notifications · Destinations — the analyst view.*
+
+![Notifications · Destinations, as the officer role sees it](docs/images/console/notifications-channels--compliance_officer.png)
+
+*Notifications · Destinations — the officer view.*
+
+![Notifications · Destinations, as the admin role sees it](docs/images/console/notifications-channels--admin.png)
+
+*Notifications · Destinations — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| officer **14**, admin **15** | Destinations · *tab* | — | — | yes | yes |
+| officer **15**, admin **16** | Outbox · *tab* | — | — | yes | yes |
+| admin **17** | Add a destination · *button* | — | — | — | yes |
+| admin **18** | Disable the Demo mailbox (MailHog) destination · *switch* | — | — | — | yes |
+| admin **19** | Send a test · *button* | — | — | — | yes |
+| admin **20** | Edit · *button* | — | — | — | yes |
+
+### Notifications · Outbox - নোটিফিকেশন · আউটবক্স
+
+`/notifications` · tab **Outbox**
+
+**বাংলা:** কী পাঠানো হলো, কী আটকে গেল।
+
+**English:** What was sent and what failed. Same closed route; the retry control appears for an administrator only once a delivery has actually failed, so the seeded demo — where both deliveries succeeded — does not show it.
+
+> **Refused outright / একেবারে বন্ধ:** analyst, supervisor. **বাংলা:** ঠিকানা লিখে ঢুকলেও
+> পর্দার বদলে *"Not permitted"* প্যানেল দেখায়, ফাঁকা পর্দা নয় — কার কাছে যেতে হবে
+> সেটা বলা থাকে।
+
+![Notifications · Outbox, as the analyst role sees it](docs/images/console/notifications-outbox--analyst.png)
+
+*Notifications · Outbox — the analyst view.*
+
+![Notifications · Outbox, as the officer role sees it](docs/images/console/notifications-outbox--compliance_officer.png)
+
+*Notifications · Outbox — the officer view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| officer **14**, admin **15** | Destinations · *tab* | — | — | yes | yes |
+| officer **15**, admin **16** | Outbox · *tab* | — | — | yes | yes |
+| officer **16**, admin **17** | unnamed icon button (×2 rows) · *button* | — | — | grey | grey |
+
+### Audit trail - অডিট ট্রেইল
+
+`/audit`
+
+**বাংলা:** কে কী করেছে, আর শিকল অক্ষত কি না। চারটি ভূমিকাই আলাদা দেখে।
+
+**English:** The audit trail, and the only screen where all four roles see something different. An analyst is refused outright — the people being audited do not read the audit. A supervisor reads it and may verify the hash chain. A compliance officer additionally verifies and exports the signed checkpoints. Only an administrator may sign the head on demand.
+
+> **Refused outright / একেবারে বন্ধ:** analyst. **বাংলা:** ঠিকানা লিখে ঢুকলেও
+> পর্দার বদলে *"Not permitted"* প্যানেল দেখায়, ফাঁকা পর্দা নয় — কার কাছে যেতে হবে
+> সেটা বলা থাকে।
+
+![Audit trail, as the analyst role sees it](docs/images/console/audit--analyst.png)
+
+*Audit trail — the analyst view.*
+
+![Audit trail, as the supervisor role sees it](docs/images/console/audit--supervisor.png)
+
+*Audit trail — the supervisor view.*
+
+![Audit trail, as the officer role sees it](docs/images/console/audit--compliance_officer.png)
+
+*Audit trail — the officer view.*
+
+![Audit trail, as the admin role sees it](docs/images/console/audit--admin.png)
+
+*Audit trail — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| supervisor **13**, officer **14**, admin **15** | Verify the chain · *button* | — | grey | yes | yes |
+| supervisor **14**, officer **17**, admin **19** | Filter by action · *select* | — | yes | yes | yes |
+| supervisor **15**, officer **18**, admin **20** | Filter by entity id (an alert, a filing, a user) · *field* | — | yes | yes | yes |
+| supervisor **16**, officer **19**, admin **21** | Expand row (×25 rows) · *button* | — | yes | yes | yes |
+| supervisor **18**, officer **21**, admin **23** | unnamed icon button · *button* | — | yes | yes | yes |
+| officer **15**, admin **16** | Export · *button* | — | — | yes | yes |
+| officer **16**, admin **17** | Verify checkpoints · *button* | — | — | yes | yes |
+| admin **18** | Sign now · *button* | — | — | — | grey |
+
+### Users and roles - ব্যবহারকারী ও ভূমিকা
+
+`/users`
+
+**বাংলা:** অ্যাকাউন্ট, ভূমিকা, পাসওয়ার্ড রিসেট — শুধু প্রশাসক।
+
+**English:** Accounts and roles. Closed below administrator at the route, so everybody else gets the refusal panel. Every row carries edit, deactivate and password-reset controls, which is why the administrator's capture has so many more numbers than any other screen.
+
+> **Refused outright / একেবারে বন্ধ:** analyst, supervisor, officer. **বাংলা:** ঠিকানা লিখে ঢুকলেও
+> পর্দার বদলে *"Not permitted"* প্যানেল দেখায়, ফাঁকা পর্দা নয় — কার কাছে যেতে হবে
+> সেটা বলা থাকে।
+
+![Users and roles, as the analyst role sees it](docs/images/console/users--analyst.png)
+
+*Users and roles — the analyst view.*
+
+![Users and roles, as the admin role sees it](docs/images/console/users--admin.png)
+
+*Users and roles — the admin view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| admin **15** | Create user · *button* | — | — | — | yes |
+| admin **16** | Search users by name or email · *field* | — | — | — | yes |
+| admin **18** | Any role · *select* | — | — | — | yes |
+| admin **19** | Any status · *select* | — | — | — | yes |
+| admin **20** | Reload the user directory · *button* | — | — | — | yes |
+| admin **21** | Edit Demo Admin · *button* | — | — | — | yes |
+| admin **22** | Reset the password for Demo Admin · *button* | — | — | — | yes |
+| admin **23** | Deactivate Demo Admin · *button* | — | — | — | grey |
+| admin **24** | Edit Demo Compliance Officer · *button* | — | — | — | yes |
+| admin **25** | Reset the password for Demo Compliance Officer · *button* | — | — | — | yes |
+| admin **26** | Deactivate Demo Compliance Officer · *button* | — | — | — | yes |
+| admin **27** | Edit Contract Check Renamed (×3 rows) · *button* | — | — | — | yes |
+| admin **28** | Reset the password for Contract Check Renamed (×3 rows) · *button* | — | — | — | yes |
+| admin **29** | Reactivate Contract Check Renamed (×2 rows) · *button* | — | — | — | yes |
+| admin **30** | Deactivate Contract Check Renamed · *button* | — | — | — | yes |
+| admin **31** | Edit Demo Supervisor · *button* | — | — | — | yes |
+| admin **32** | Reset the password for Demo Supervisor · *button* | — | — | — | yes |
+| admin **33** | Deactivate Demo Supervisor · *button* | — | — | — | yes |
+| admin **34** | Edit Demo Analyst · *button* | — | — | — | yes |
+| admin **35** | Reset the password for Demo Analyst · *button* | — | — | — | yes |
+| admin **36** | Deactivate Demo Analyst · *button* | — | — | — | yes |
+| admin **37** | Edit Timing Probe · *button* | — | — | — | yes |
+| admin **38** | Reset the password for Timing Probe · *button* | — | — | — | yes |
+| admin **39** | Reactivate Timing Probe · *button* | — | — | — | yes |
+| admin **40** | unnamed icon button (×2 rows) · *button* | — | — | — | grey |
+
+### Synthetic run - সিনথেটিক রান
+
+`/demo`
+
+**বাংলা:** নতুন করে ডেটা বানিয়ে ইঞ্জিন চালানো — উপস্থাপনার জন্য।
+
+**English:** Generate a fresh synthetic portfolio and screen it. Identical for all four roles; it is a demonstration aid, and what it writes is fabricated data that the banner above it declares.
+
+![Synthetic run, as the analyst role sees it](docs/images/console/demo--analyst.png)
+
+*Synthetic run — the analyst view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| analyst **12**, supervisor **13**, officer **14**, admin **15** | unnamed icon button (×2 rows) · *switch* | yes | yes | yes | yes |
+| analyst **13**, supervisor **14**, officer **15**, admin **16** | Generate and screen · *button* | yes | yes | yes | yes |
+
+### Change password - পাসওয়ার্ড বদল
+
+`/change-password`
+
+**বাংলা:** নিজের পাসওয়ার্ড বদল — সবাই পারেন, নিজেরটাই।
+
+**English:** Everybody, for their own account only. Reachable while a temporary password is in force, which is the one state where no other screen is.
+
+![Change password, as the analyst role sees it](docs/images/console/change-password--analyst.png)
+
+*Change password — the analyst view.*
+
+| In the picture | Control | analyst | supervisor | officer | admin |
+|---|---|:-:|:-:|:-:|:-:|
+| **1** | unnamed icon button (×3 rows) · *field* | yes | yes | yes | yes |
+| **2** | Change password · *button* | yes | yes | yes | yes |
+| **3** | Back to the dashboard · *button* | yes | yes | yes | yes |
+
 # 7. The Features in Detail - প্রতিটি ফিচার বিস্তারিত
 
 **বাংলা:** এই অধ্যায়ে প্রতিটি ফিচার আলাদা করে ব্যাখ্যা করা — কী সমস্যার জন্য
@@ -2945,7 +3629,7 @@ is served from a different origin, and a header that is not exposed reads as
 *absent* rather than as an error — which would have made the download screen
 "verify" every file against a missing checksum and report success. That was
 a real defect in this build, found by driving the live API; see
-[§9.8](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে).
+[§9.8](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে).
 
 ### The endpoints - এন্ডপয়েন্টগুলো
 
@@ -3237,7 +3921,7 @@ run, and the whole audit chain hangs off `evidence_hash`.
 As data arrived the counts moved, so replaying a correctly reproduced alert
 reported it as diverged. Hashed evidence now carries a constant scope *note*;
 the real counts are reported per run on `ScreeningResult.network_scope`, which
-is outside the hash. Recorded as [defect 35](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে).
+is outside the hash. Recorded as [defect 35](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে).
 A hit must depend on what the hit saw — never on what the database has grown
 to since.
 
@@ -4021,7 +4705,7 @@ sound".
 | The key is a **path**, never the key itself in an environment variable | An environment variable appears in process listings, crash dumps, container inspect output and every debug page that prints the environment. A path leaks the location, which is already assumed |
 | The public key is stored on the row **and** pinned in configuration | On the row, so an exported checkpoint verifies with no access to this system. In configuration, so a signature made with some *other* key is reported as untrusted rather than quietly accepted |
 | `head_sequence` is deliberately **not** a foreign key | A checkpoint must keep describing a row that has been deleted. A foreign key would either block the delete or cascade the evidence away — and the whole point is that a deletion shows up as a gap |
-| Checkpoints are append-only in their own right | Their own `forbid_checkpoint_mutation()` trigger, a statement-level `BEFORE TRUNCATE` guard, and `REVOKE UPDATE, DELETE, TRUNCATE`. A checkpoint table that could be edited would be a longer way of trusting the database again. The `REVOKE` alone was not enough and the project found that out by running the statement: a role cannot revoke its own privileges, and the application role owns these tables — see [defect 49](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে) |
+| Checkpoints are append-only in their own right | Their own `forbid_checkpoint_mutation()` trigger, a statement-level `BEFORE TRUNCATE` guard, and `REVOKE UPDATE, DELETE, TRUNCATE`. A checkpoint table that could be edited would be a longer way of trusting the database again. The `REVOKE` alone was not enough and the project found that out by running the statement: a role cannot revoke its own privileges, and the application role owns these tables — see [defect 49](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে) |
 | **No outbound call** to a notary or a blockchain | It would make the audit trail depend on a third party being reachable, and send a hash of this deployment's activity outside it. The exportable file is the part of third-party anchoring that is actually useful: copies live elsewhere, verified by anybody, with nothing leaving on a schedule |
 | Not run at worker startup | A worker restarting six times in an afternoon would write six checkpoints pinning almost the same head — a longer table, and not a shorter unanchored window |
 
@@ -4627,7 +5311,7 @@ the build, several of which would each have been a genuine production fault —
 one of them a control that silently rejected **71% of correct filings**, and
 another a metric whose name contradicted the series it published. That is
 more persuasive than any feature list, and
-[§9.8](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে)
+[§9.8](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে)
 names every one of them.
 
 **The single weakest thing / সবচেয়ে দুর্বল দিক:** it has **never run against
@@ -4699,6 +5383,9 @@ is given so a reader can reproduce it rather than trust it.
 | Frontend build | 3.1 s, route-level code splitting | `npm run build`<br>**বাংলা:** ৩.১ সেকেন্ড, route ধরে ধরে কোড ভাগ করা |
 | Every endpoint has a screen | **103 operations, 99 with a call site in the console**; the four without are the three orchestrator health probes and one redundant read | `python3` over the feature endpoint maps + the live `/openapi.json`<br>**বাংলা:** ১০৩টা অপারেশনের ৯৯টারই কনসোলে কল আছে |
 | Live stack sweep | **47 probes across all four roles** on the running stack — every domain's list and detail reads, the deterministic screen, the RBAC refusals | `scripts` against `docker compose up`<br>**বাংলা:** চালু স্ট্যাকে চার ভূমিকায় ৪৭টা অনুরোধ |
+| Every screen photographed per role | **21 screens × 4 roles signed in through the form**; 42 captures kept, one per screen plus a variant wherever the control inventory actually differs, which it does on 14 of them | `make screenshots` → [§6.6](#66-every-screen-control-by-control---প্রতিটি-পর্দা-প্রতিটি-বোতাম)<br>**বাংলা:** ২১টা পর্দা, ৪টা ভূমিকা, ৪২টা ছবি |
+| Every control named and attributed | **Every interactive control in those screens inventoried** — label, kind, disabled state, region — and the role tables in §6.6 generated from that inventory rather than written by hand | [docs/images/console/inventory.json](docs/images/console/inventory.json)<br>**বাংলা:** প্রতিটা বোতামের তালিকা যন্ত্রে তৈরি, হাতে লেখা নয় |
+| The maker-checker rule, seen rather than claimed | On the approvals queue the **administrator who proposed the change has no Approve button** and a compliance officer does — the database `CHECK` made visible in the interface | [rules-approvals captures](#rule-catalogue--approvals---রুল-তালিকা--অনুমোদন)<br>**বাংলা:** যিনি প্রস্তাব করেছেন, তিনি নিজে অনুমোদন করতে পারেন না — ছবিতেই দেখা যায় |
 | The model path, for real | narrative generated by `llama3.1:8b` on live alerts: guardrail passed, Bengali and English summaries written, 97 words | `POST /alerts/{id}/narrative` against the running stack<br>**বাংলা:** আসল মডেল দিয়ে ন্যারেটিভ, guardrail পাশ |
 | Degrade path, for real | Ollama answered `500` three times on one alert; the client retried with backoff and the request still returned 200 from the deterministic template | api logs on the live stack<br>**বাংলা:** মডেল সার্ভার ব্যর্থ হলেও অনুরোধ ব্যর্থ হয়নি |
 | Append-only, attacked | `UPDATE`, `DELETE` and `TRUNCATE` all refused by triggers on both audit tables | `psql` on the live database<br>**বাংলা:** তিনটা পথেই ডেটাবেস মানা করেছে |
@@ -4754,7 +5441,7 @@ form of dishonesty.
 | 1 | **No observability beyond logs — resolved**<br>**লগ ছাড়া কিছু ছিল না — সমাধান হয়েছে** | resolved | Structured logs with request correlation existed; Prometheus metrics, dashboards and health alerting did not. Asked "how would you know in production that it was mis-screening?", the honest answer was "read the logs", which is not an answer.<br>**Resolved:** 40 metric families on `GET /metrics`, a provisioned Grafana dashboard of 36 panels and 22 alert rules, including the three questions a log cannot answer — has screening stopped, is any list in force, is an approved filing sitting unsent — [§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম). **Still open:** no OpenTelemetry traces, so a request crossing into the worker queue is still followed by correlation id rather than by span<br>**বাংলা:** এখন মেট্রিক, ড্যাশবোর্ড আর alert নিয়ম আছে; trace এখনো নেই |
 | 2 | **The LLM layer was thinly tested — resolved**<br>**LLM স্তরে টেস্ট পাতলা ছিল — সমাধান হয়েছে** | resolved | Adapters, retries and JSON extraction were well covered with a mock transport. The **prompt** was not: no test asserted that the evidence block renders correctly for each rule type, so a change to a rule's evidence contract could silently stop reaching the model.<br>**Resolved:** 64 prompt-layer tests in [backend/tests/unit/test_narrative_prompt.py](backend/tests/unit/test_narrative_prompt.py), built on one hand-written evidence payload per rule R001–R011 — hand-written on purpose, so a change to the contract is a deliberate edit to this file and not a silently-passing test — with a guard test asserting that the payload set equals `rule_ids()`, which fails the day a twelfth rule ships without one. They assert that every figure reaches the prompt verbatim through `canonical_json`, that no float repr leaks into it, that the system prompt keeps the "the verdict is **ALREADY** decided" framing, the figure prohibition and the non-accusatory language, that jurisdiction, regulator and currency come from configuration (re-rendered for Kenya/FRC/KES to prove it), and that all four response keys and the fixed (a)/(b)/(c) ordering survive for every rule type. **Still open:** no automated check against a live model — the sweep in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক) is still a manual, offline run<br>**বাংলা:** prompt-এর জন্য ৬৪টা টেস্ট যোগ হয়েছে — প্রতিটা রুলের evidence prompt-এ হুবহু পৌঁছায় কি না, এখন তা যাচাই হয়। চালু মডেলের বিরুদ্ধে স্বয়ংক্রিয় টেস্ট এখনো নেই |
 | 3 | **Migration discipline was partly proven — resolved**<br>**migration-এর অভিজ্ঞতা আংশিক ছিল — সমাধান হয়েছে** | resolved | There were sixteen revisions — enums, audit labels, backfills, partial indexes — each with a clean up-down-up round trip, but **none evolved a partitioned table or backfilled data**. In a banking context that discipline on live data is much of the job.<br>**Resolved:** `0017_transaction_occurred_on` adds a derived `occurred_on DATE` to the month-partitioned `transactions` table in five steps, each chosen for what it does **not** lock: (1) a metadata-only `ADD COLUMN` with no default, which does not rewrite the table; (2) a `BEFORE INSERT OR UPDATE OF occurred_at` trigger on the **parent**, created *before* the backfill, so no row written during the backfill is missed; (3) a ctid-batched backfill of 20,000 rows per statement inside `op.get_context().autocommit_block()`, so a long backfill never holds one transaction open against vacuum; (4) `CHECK (occurred_on IS NOT NULL) NOT VALID` followed by `VALIDATE CONSTRAINT`, which takes `SHARE UPDATE EXCLUSIVE` where `SET NOT NULL` would take `ACCESS EXCLUSIVE` and block every writer; (5) `CREATE INDEX … ON ONLY` the parent, then `CREATE INDEX CONCURRENTLY` on each partition and `ALTER INDEX … ATTACH PARTITION`, which is the only way to build an index across a partitioned table without locking out writes — the parent index flips to `indisvalid` once the last partition attaches. Eighteen revisions now, and `upgrade head → downgrade base → upgrade head` is clean on PostgreSQL 16.16. **Still open:** no zero-downtime **rename**; a rename needs a view or a dual-write window, and inventing one with no caller would be a demonstration rather than a migration<br>**বাংলা:** `0017` এখন চালু partitioned টেবিলেই কলাম যোগ করে — trigger আগে, তারপর ব্যাচে backfill, তারপর `NOT VALID` CHECK আর প্রতিটা partition-এ `CONCURRENTLY` index। rename এখনো দেখানো হয়নি |
-| 4 | **Frontend tests covered the risky screens, not every screen — resolved**<br>**frontend টেস্ট ছিল, তবে সব পর্দায় নয় — সমাধান হয়েছে** | resolved | 154 tests covered the money utilities, the role guard, the user-administration flows and password rotation — but the three screens an analyst spends the working day in had none: the queue's rendering, the disposition form, and the screening paste box beyond its validator.<br>**Resolved:** 200 frontend tests. [AlertQueuePage.test.tsx](frontend/src/features/alerts/AlertQueuePage.test.tsx) (11) asserts that every filter named in the URL reaches the API as a query parameter and that nothing is narrowed in the browser, that an absent filter is **absent** rather than sent as `false` ("not filtered on" and "only alerts with no STR obligation" are different questions), that `?page=not-a-number` falls back to page 1 instead of sending `offset=NaN` and rendering an empty queue that reads as "nothing is open", that any filter change returns to page 1, and that CTR and STR stay two independent badges. [AlertDetailPage.test.tsx](frontend/src/features/alerts/AlertDetailPage.test.tsx) (9) covers the disposition form: all three fields required with nothing inferred, a rationale under ten characters refused before the request leaves the browser (the database enforces the same floor), the conclusion and the status change sent as **one** request, only the server's `allowed_transitions` offered so the UI never shows an action the API would answer with a 403, and the typed rationale kept when the server refuses — retyping a hundred words of reasoning is how an analyst ends up writing ten. [ScreeningPage.test.tsx](frontend/src/features/screening/ScreeningPage.test.tsx) (7) asserts that a float amount is refused in the browser with the reason rather than by a 422, that the deterministic route is posted to with no `narrate` or `persist` key at all, that both flags default to false and the warning precedes the run, and that a failed run surfaces as an error instead of as "no alerts found"<br>**বাংলা:** ২০০টা টেস্ট — queue, disposition ফর্ম আর screening পর্দা, তিনটাই এখন ঢাকা পড়েছে |
+| 4 | **Frontend tests covered the risky screens, not every screen — resolved**<br>**frontend টেস্ট ছিল, তবে সব পর্দায় নয় — সমাধান হয়েছে** | resolved | 154 tests covered the money utilities, the role guard, the user-administration flows and password rotation — but the three screens an analyst spends the working day in had none: the queue's rendering, the disposition form, and the screening paste box beyond its validator.<br>**Resolved:** 201 frontend tests. [AlertQueuePage.test.tsx](frontend/src/features/alerts/AlertQueuePage.test.tsx) (11) asserts that every filter named in the URL reaches the API as a query parameter and that nothing is narrowed in the browser, that an absent filter is **absent** rather than sent as `false` ("not filtered on" and "only alerts with no STR obligation" are different questions), that `?page=not-a-number` falls back to page 1 instead of sending `offset=NaN` and rendering an empty queue that reads as "nothing is open", that any filter change returns to page 1, and that CTR and STR stay two independent badges. [AlertDetailPage.test.tsx](frontend/src/features/alerts/AlertDetailPage.test.tsx) (9) covers the disposition form: all three fields required with nothing inferred, a rationale under ten characters refused before the request leaves the browser (the database enforces the same floor), the conclusion and the status change sent as **one** request, only the server's `allowed_transitions` offered so the UI never shows an action the API would answer with a 403, and the typed rationale kept when the server refuses — retyping a hundred words of reasoning is how an analyst ends up writing ten. [ScreeningPage.test.tsx](frontend/src/features/screening/ScreeningPage.test.tsx) (7) asserts that a float amount is refused in the browser with the reason rather than by a 422, that the deterministic route is posted to with no `narrate` or `persist` key at all, that both flags default to false and the warning precedes the run, and that a failed run surfaces as an error instead of as "no alerts found"<br>**বাংলা:** ২০১টা টেস্ট — queue, disposition ফর্ম আর screening পর্দা, তিনটাই এখন ঢাকা পড়েছে |
 | 5 | **The velocity rule used an absolute limit — resolved**<br>**R005-এ ব্যক্তিগত বেসলাইন ছিল না — সমাধান হয়েছে** | resolved | R005 fired above a configured transactions-per-day count with no per-customer baseline, so a corporate account legitimately transacting 40 times a day tripped it daily.<br>**Resolved:** R005 now carries **two** limits and the day must clear both — the learned one and the absolute floor. [backend/src/screening/baseline.py](backend/src/screening/baseline.py) builds a per-account snapshot of the **median** active-day transaction count over a configurable look-back window (90 days by default), and the applied limit is `max(floor, ceil(median × multiplier))`. The median rather than the mean, because one 300-transaction day in ninety lifts a mean by more than three and a handful of such days would raise the limit until the behaviour being investigated becomes "normal"; a median does not move until half the days move, which is what makes it safe to compute over a window that contains the batch. Only active days count — idle days would collapse every retail baseline to zero — and `median_low` is used so a tie rounds to the **lower**, more sensitive limit. An account with less history than `VELOCITY_BASELINE_MIN_DAYS` falls back to the absolute limit, and the evidence records which basis applied, the median, the active-day count, the window and the multiplier, so an alert can always be read back. The snapshot is read once per run and passed down as an argument, the same discipline as `as_of` and the watchlist snapshot, and a re-posted batch is excluded from its own baseline — counting it twice would raise the median and **loosen** the rule. Covered by 27 unit tests and three integration tests over stored history<br>**বাংলা:** এখন দুটো সীমা — শেখা সীমা (৯০ দিনের সক্রিয় দিনের median × গুণক) আর পরম সীমা; দিনটিকে দুটোই পেরোতে হয়। গড় নয়, median — কারণ একটা বড় দিন গড়কে টেনে তোলে |
 | 6 | **No IP-level rate limit on login — resolved**<br>**login-এ IP-ভিত্তিক সীমা ছিল না — সমাধান হয়েছে** | resolved | There was an identity-keyed login throttle (Redis plus a persisted counter), but no limit on the **source**. One password tried against a thousand accounts trips no identity ceiling at all, which is exactly how password spraying is designed to work.<br>**Resolved:** a second counter, `LoginSourceThrottle`, keyed on the request's source address, sharing one `_AttemptThrottle` base with the identity throttle so the lock, expiry and degrade-on-Redis-failure behaviour exist once. The source check runs **before** the Argon2id verification, so a spray is refused cheaply and — the point of the ordering — does not lock out the accounts it sweeps. Its ceiling is deliberately higher (30 in 15 minutes by default) because an address may be a whole office behind one NAT, and a success deliberately does **not** clear it: one correct guess in a sweep is not evidence that the sweep was legitimate. The limit is stated honestly in the code and here — a distributed botnet with one attempt per address defeats per-address counting, and nothing short of device or behavioural signals changes that<br>**বাংলা:** এখন দুটো গোনা হয় — পরিচয় আর উৎস। উৎসের হিসাব Argon2id যাচাইয়ের **আগে** চলে, তাই spray সস্তায় আটকায় এবং যে অ্যাকাউন্টগুলোর উপর দিয়ে যায় সেগুলো লক হয় না |
 | 7 | **The filing workflow was incomplete — resolved**<br>**filing-এর API ছিল না — সমাধান হয়েছে** | resolved | `Filing` carries full schema-level maker-checker, but there is no API surface to draft, approve, reject or submit one. The constraints are tested directly against the database; the workflow has no routes. Visible as an asymmetry — the schema promised more than the API delivered.<br>**Resolved:** 18 operations, the full `draft → pending_approval → approved → submitted` lifecycle, three rendered formats and administrable versioned templates — [§7.4](#74-filing-export---ctr-ও-str-নথি-তৈরি)<br>**বাংলা:** schema যা প্রতিশ্রুতি দিত, API তা দিত না। এখন পুরো জীবনচক্র, তিনটা ফরম্যাট আর সম্পাদনাযোগ্য template আছে |
@@ -4782,7 +5469,7 @@ order.
 |---|---|---|---|
 | 1 | **Prometheus metrics and one Grafana dashboard — done**<br>**মেট্রিক ও একটা ড্যাশবোর্ড — হয়ে গেছে** | done | Closed gap 1. Screening throughput, alerts by rule and risk level, narrative latency and outcome, guardrail verdicts, queue depth by status, request latency and error rate — plus the metric the original note did not think to ask for: *how long since a screening run finished at all*. Ships with the Prometheus and Grafana containers, the dashboard JSON and the alert rules in the repository, so a clone starts with the dashboard rather than with instructions for building one — [§7.5](#75-observability---মেট্রিক-ড্যাশবোর্ড-ও-alert-নিয়ম)<br>**বাংলা:** সবচেয়ে বড় ফাঁকটা বন্ধ হয়েছে, আর মাপগুলো একবারের বেঞ্চমার্ক থেকে চলমান দৃশ্যে বদলেছে |
 | 2 | **A migration that evolves a partitioned table — done**<br>**partitioned টেবিল বদলানোর migration — হয়ে গেছে** | done | Closed gap 3, and it turned out to be the one item on this list with a caller already waiting: R005's learned baseline needs a per-account, per-day count, and grouping on `date(occurred_at)` cannot use an index. `0017` adds `occurred_on DATE`, maintained by a trigger, backfilled in ctid batches, constrained with `CHECK … NOT VALID` then `VALIDATE`, and indexed per partition with `CONCURRENTLY` before attaching to the parent — [§9.5 gap 3](#95-the-gaps---আঠারোটি-ফাঁক)<br>**বাংলা:** কলাম যোগ, backfill, আর partition-ভিত্তিক index — তিনটাই আসল কাজে লেগেছে, শুধু দেখানোর জন্য নয় |
-| 3 | **Frontend flow tests with MSW — done**<br>**MSW দিয়ে flow টেস্ট — হয়ে গেছে** | done | Closed gap 4. The queue's URL-driven filters and server-side paging, the disposition form's three refusals, and the screening screen's float-amount rejection and opt-in flags — 27 tests across the three screens an analyst actually works in, 200 frontend tests in all<br>**বাংলা:** তিনটা পর্দাতেই টেস্ট বসেছে, মোট ২০০টা |
+| 3 | **Frontend flow tests with MSW — done**<br>**MSW দিয়ে flow টেস্ট — হয়ে গেছে** | done | Closed gap 4. The queue's URL-driven filters and server-side paging, the disposition form's three refusals, and the screening screen's float-amount rejection and opt-in flags — 27 tests across the three screens an analyst actually works in, 201 frontend tests in all<br>**বাংলা:** তিনটা পর্দাতেই টেস্ট বসেছে, মোট ২০১টা |
 | 4 | **Build the filing API**<br>**filing-এর API** | 1 day | Draft, approve, reject, submit — maker-checker enforced at the service layer with the constraint behind it, each step audited. Completes the compliance story the schema already tells<br>**বাংলা:** schema-র প্রতিশ্রুতিটা API দিয়ে পূরণ করা |
 | 5 | **Fix the narrative word band, then re-sweep**<br>**শব্দসীমা ঠিক করে আবার মাপা** | 2 hours plus a sweep | **The one item deliberately left open.** State the band as the first constraint, pass the rule-hit count so the model can scale, lower `NARRATIVE_MIN_WORDS` to a figure two rule hits can honestly fill, then re-run `make bench-models` and replace [§8.3](#83-results---ফলাফল). Deferred rather than forgotten: changing the prompt invalidates every number in [§8](#8-local-model-benchmarks---লোকাল-মডেল-বেঞ্চমার্ক), and a thirteen-model sweep has to be re-run in the same session as the fix or the chapter becomes a mixture of two prompts. Gap 9 stays open until that sweep happens<br>**বাংলা:** ইচ্ছে করেই বাকি রাখা। prompt বদলালে §৮-এর সব সংখ্যা অচল হয়ে যায়, তাই ঠিক করা আর নতুন করে মাপা — দুটো একসাথেই করতে হবে |
 | 6 | **Prompt-rendering tests — done**<br>**prompt রেন্ডার টেস্ট — হয়ে গেছে** | done | Closed gap 2. 64 tests, one evidence payload per rule R001–R011, with a guard test that fails the day a rule ships without one — so the guardrail's input contract is now held in place by something other than care<br>**বাংলা:** ৬৪টা টেস্ট, প্রতিটা রুলের জন্য একটা করে evidence |
@@ -4820,7 +5507,7 @@ which are additions rather than repairs.
 | Numbers a reader cannot reproduce<br>**পাঠক মিলিয়ে দেখতে পারবেন না** | Handled. Every figure has a command next to it — see [§9.3](#93-verification-evidence---প্রতিটা-সংখ্যার-পেছনের-কমান্ড)<br>**বাংলা:** প্রতিটা সংখ্যার পাশে কমান্ড |
 | Stale benchmark figures after a code change<br>**কোড বদলালে পুরনো সংখ্যা রয়ে যাওয়া** | **Partial.** `make bench` runs in CI but is not asserted against a threshold, because CI runners vary too much for a performance gate to mean anything<br>**বাংলা:** আংশিক। CI-তে চলে, কিন্তু কোনো সীমার বিরুদ্ধে যাচাই হয় না — CI মেশিন বড্ড অস্থির |
 
-## 9.8 The forty nine defects found during the build - যে ৪৯টি বাগ ধরা পড়েছে
+## 9.8 The fifty two defects found during the build - যে ৫২টি বাগ ধরা পড়েছে
 
 **বাংলা:** এই তালিকাটাই এই repo-র সবচেয়ে বিশ্বাসযোগ্য অংশ। প্রতিটা বাগ ধরা
 পড়েছে **টেস্ট, বেঞ্চমার্ক, query plan বা endpoint sweep** দিয়ে — চোখ বুলিয়ে নয়।
@@ -5118,6 +5805,49 @@ attack against the live database instead of trusting the claim.
 | 48 | **The guardrail rejected a correct Bengali summary for quoting a date** | Dates are stripped before figures are read, because a year clears the money floor and would be checked as an amount. The date pattern anchors its year on a literal `19` or `20` — which `২০২৬` is not, while `\d` matches Bengali digits everywhere else. So the English draft of an alert passed and the Bengali summary of the *same* alert was rejected for mentioning the year the alert happened in, and the narrative fell back to the deterministic template. Measured live: the first alert tried produced `fallback:template(guardrail_rejected)` with the note `Figure '২০২৬' is not present in … the rule evidence`. Scanning a digit-normalised copy makes every rule script-independent; the mapping is one character for one character, so the offsets still line up and a genuinely invented figure is still reported in the script the model wrote it in. A control that fails in one script only is worse than one that fails in both — nobody goes looking for it<br>**বাংলা:** ইংরেজি খসড়া পাশ করত, একই অ্যালার্টের বাংলা সারাংশ সন-তারিখ লেখার অপরাধে বাতিল হতো |
 | 49 | **`TRUNCATE` erased the append-only audit log without tripping anything** | `audit_log` and `audit_checkpoints` were defended by `BEFORE UPDATE` and `BEFORE DELETE` triggers plus a `REVOKE` of `UPDATE, DELETE, TRUNCATE`. `TRUNCATE` fires neither trigger — it is not a row-level operation, so a `FOR EACH ROW` trigger never sees it — and the privilege belongs to the table's owner, which the application role is. Revision 0001's own comment admits the `REVOKE` is allowed to fail with a notice, because a role cannot revoke its own privileges. One statement therefore emptied the entire chain with no error and nothing left in the table to record that it had happened. Verified by running it: `TRUNCATE TABLE`, 303 audit rows gone. Revision [0019](backend/alembic/versions/0019_audit_truncate_guard.py) adds statement-level `BEFORE TRUNCATE` guards on both tables; the same statement now answers `audit_log is append-only: TRUNCATE is not permitted`. The suite tested the two paths that were already guarded, which is exactly how the third one stayed open<br>**বাংলা:** append-only দাবি করা টেবিলটা একটা `TRUNCATE`-এ পুরো মুছে যেত — কোনো ত্রুটি নয়, কোনো trigger নয়, আর মুছে যাওয়ার কথা বলার মতো কোনো সারিও আর থাকত না |
 
+### Found by photographing the console as each role - প্রতিটি ভূমিকার চোখে পর্দা দেখে ধরা
+
+**বাংলা:** §6.6-এর ছবিগুলো তুলতে গিয়ে দুটো বাগ বেরিয়েছে। দুটোই চারটে ভূমিকায়
+সত্যিকারের লগইন করে পর্দা দেখার ফল — কোনো টেস্ট, কোনো টাইপ-পরীক্ষা, কোনো lint
+এগুলো ধরেনি, কারণ তিনটের কেউই *দেখে* না।
+
+**English:** Both surfaced while capturing §6.6. Neither the test suite, the
+type checker nor the linter could have found them: all three read code, and
+these are facts about what reaches the glass.
+
+| # | Defect / বাগ | Why it mattered / কেন গুরুত্বপূর্ণ |
+|---|---|---|
+| 50 | **An inline role guard rendered the full-page refusal panel** | `RoleGuard` has two modes, and its own header says so: with no `fallback` it renders the standard forbidden state, for a route; with `fallback={null}` it renders nothing, for an inline control. Four inline guards had been written without one. A supervisor opening the audit trail met **three stacked "Not permitted" illustrations** across the card where Export, Verify checkpoints and Sign now belong, and the export templates tab put a fourth above a table every role is allowed to read. Each one is a lock illustration announcing a control the reader was never going to use, in the middle of a screen they are entitled to. The existing tests asserted the buttons were *absent* for a lower role, which they were — absence was never the question. Fixed by passing `fallback={null}` at all four sites; the tests now also assert that no refusal panel appears<br>**বাংলা:** তত্ত্বাবধায়ক অডিট পর্দা খুললে বোতামের জায়গায় **তিনটে "Not permitted" ছবি** পাশাপাশি দেখতেন। টেস্ট শুধু দেখত বোতামটা নেই — কী আছে, সেটা দেখত না |
+| 51 | **Four row-level toggles had no accessible name** | The switches that enable a watchlist, a rule, an export template and a notification destination live in table cells, where there is no label element to borrow a name from. A screen reader announced "switch, on" with nothing to say which of thirteen rules it governed — and these are the controls that turn detection off. The capture caught them because it reads each control's accessible name to build the inventory, so an unnamed one arrives in the table as the literal word *button*. Each now carries an `aria-label` naming the row and the direction of travel, for example `Disable rule R007`. WCAG 2.1 AA, 4.1.2 Name, Role, Value<br>**বাংলা:** রুল, ওয়াচলিস্ট, ছক আর গন্তব্য চালু-বন্ধ করার switch-গুলোর কোনো নাম ছিল না — screen reader শুধু "switch, on" বলত, কোন রুলের কথা বলছে তা নয় |
+
+> **Still open / এখনো বাকি:** Ant Design's pagination arrows carry no
+> accessible name either, on every paginated table. That is a library
+> default rather than something written here, and overriding it means an
+> `itemRender` on each table; it is recorded here rather than quietly
+> fixed on one screen.
+> **বাংলা:** পাতা-বদলের তীরগুলোরও নাম নেই — সেটা Ant Design-এর নিজের আচরণ,
+> এখানে লেখা কিছু নয়। একটা পর্দায় চুপচাপ ঠিক করার বদলে ফাঁকটা লিখে রাখা হলো।
+
+### Found by CI on a slower machine - ধীর মেশিনে CI যেটা ধরেছে
+
+**বাংলা:** লোকালি পাস, CI-তে ফেল — একটাই টেস্ট, কোডের কোনো দোষ ছাড়াই। কারণটা
+টেস্টের নিজের লেখায়, আর একই ভুল আরও ৯৪ জায়গায় ছিল।
+
+**English:** A test that passes on a developer's machine and fails on a
+shared runner is usually read as "CI is flaky" and retried. This one was
+read instead.
+
+| # | Defect / বাগ | Why it mattered / কেন গুরুত্বপূর্ণ |
+|---|---|---|
+| 52 | **A `findBy…` result held across an `await`** | `expect(await screen.findByText(/At least 10 characters/i)).toBeInTheDocument()` failed on CI with *element could not be found in the document* — not the timeout message, which is what makes it diagnostic: the query **did** find the node, and the node was gone by the time the matcher read it. Ant Design renders a form's validation message through a motion wrapper, and the node that first satisfies the query can be replaced a tick later; on an idle machine the two statements run in the same tick and on a loaded four-core runner they do not. The assertion was also redundant, because `findBy…` already fails when nothing matches — so the pattern added a failure mode while adding no coverage. Removed at all 95 sites across fifteen test files; the one assertion that is about the node rather than its presence (`toBeDisabled`) now re-queries inside `waitFor`, where the lookup and the matcher run in one synchronous callback. Recorded as a convention in CONTRIBUTING.md<br>**বাংলা:** `findBy…` যে নোডটা পায়, পরের লাইনে সেটা আর পাতায় নাও থাকতে পারে — antd অ্যানিমেশনের সময় নোড বদলে দেয়। দ্রুত মেশিনে দুটো লাইন একই মুহূর্তে চলে বলে ধরা পড়ে না। ১৫টা ফাইলের ৯৫ জায়গা থেকে অপ্রয়োজনীয় এই assertion সরানো হয়েছে |
+
+> **Why it is listed as a defect and not as flakiness / একে বাগ বলা হচ্ছে কেন:**
+> the test was wrong, not the machine. A correct test is red only when the
+> code is wrong; this one could go red while the code was right, which makes
+> every future red in that job slightly less believable.
+> **বাংলা:** ভুলটা মেশিনের নয়, টেস্টের। যে টেস্ট ঠিক কোডেও লাল হতে পারে, সে
+> পরের বার সত্যিকারের লাল দেখালেও কেউ বিশ্বাস করে না।
+
 ## 9.9 What could not be verified - যা যাচাই করা যায়নি
 
 **বাংলা:** যাচাই না করা দাবিকে যাচাই করা বলে চালানোর চেয়ে ফাঁক স্বীকার করা ভালো।
@@ -5155,7 +5885,8 @@ verified at the component level; the assembled stack is not.
 - The money chain, end to end
 - How determinism is made checkable rather than asserted
 - Why precision is 0.9623 and not 1.000
-- The 49 defects the tests, benchmarks, the live API sweep and CI caught
+- The 52 defects the tests, benchmarks, the live API sweep, the per-role
+  screenshot capture and CI caught
 - Why maker-checker is a database constraint and not a service check
 
 **Prepare for these, they are the real gaps / যেগুলোর উত্তর তৈরি রাখবেন:**
@@ -5275,7 +6006,7 @@ deterministic, মডেল কেবল খসড়ায় সীমাব�
 What held it back when this chapter was first written was operational
 maturity: no way to observe the running system beyond reading logs, and a
 frontend tested only where the arithmetic lived. Both are now closed —
-40 metric families, 36 provisioned panels, 22 alert rules, and 200 frontend
+40 metric families, 36 provisioned panels, 22 alert rules, and 201 frontend
 tests driven through MSW — so the honest weakness has moved.
 
 **বাংলা:** এই অধ্যায়টা প্রথমে যা দুর্বলতা বলেছিল — observability আর frontend
@@ -5487,7 +6218,7 @@ is real, tested, and its limits are stated".
 | **Governance**<br>**শাসন** | 4 ranked roles, maker-checker as three database `CHECK` constraints, a hash-chained audit log with a `BEFORE UPDATE` trigger and a `REVOKE`, 62 audit actions, append-only case file and correspondence log, and daily Ed25519-signed, exportable checkpoints over the chain head | The signing key lives on the host filesystem rather than in an HSM or a KMS, and nothing is anchored with a third party — deliberately, since that would make the audit trail depend on an outbound call — [§7.11](#711-audit-head-anchoring---audit-শিকলের-মাথায়-সই) |
 | **Operations**<br>**পরিচালনা** | Docker Compose with nine services — postgres, redis, a one-shot `migrate`, api, worker, web, prometheus, grafana, mailhog — 40 metric families, a provisioned Grafana dashboard of 36 panels, 22 alert rules, an arq worker with four cron jobs, MailHog for mail | No Kubernetes manifests, no Terraform, no real alertmanager routing, no SLO definitions, no on-call runbook beyond the troubleshooting chapter |
 | **Security**<br>**নিরাপত্তা** | Argon2id, JWT with a password epoch, forced rotation of any credential an admin has seen, upload magic-number checks, Fernet for channel secrets, a `METRICS_TOKEN` compared with `hmac.compare_digest` | No MFA, no SSO/OIDC, no secrets manager (the compose stack reads `.env`), no virus scanning on uploads, no WAF |
-| **Testing**<br>**টেস্ট** | 1,121 backend tests at 89.47% coverage, 200 frontend tests, benchmarks for throughput, detection quality, guardrail and determinism, plus a 57-request endpoint sweep across all four roles | No load test with a real generator, no chaos testing, no multi-worker concurrency proof — [§9.9](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) |
+| **Testing**<br>**টেস্ট** | 1,121 backend tests at 89.47% coverage, 201 frontend tests, benchmarks for throughput, detection quality, guardrail and determinism, plus a 57-request endpoint sweep across all four roles | No load test with a real generator, no chaos testing, no multi-worker concurrency proof — [§9.9](#99-what-could-not-be-verified---যা-যাচাই-করা-যায়নি) |
 | **Documentation**<br>**ডকুমেন্ট** | This guide, a README, 34 ADRs each with the cost accepted, a file-by-file walkthrough, a standards-deviation log | No API client SDK, no architecture decision *records for the frontend*, no diagrams beyond ASCII |
 
 ---
@@ -5672,7 +6403,7 @@ compliance reviewer are looking for different things.
 
 | Reader / পাঠক | Read this, in this order | Why |
 |---|---|---|
-| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-forty-nine-defects-found-during-the-build---যে-৪৯টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
+| **Recruiter / hiring manager**<br>**নিয়োগকারী** | [README](README.md) capability table → [§9.1](#91-the-verdict-in-one-page---এক-পাতায়-রায়) → [§9.8](#98-the-fifty-two-defects-found-during-the-build---যে-৫২টি-বাগ-ধরা-পড়েছে) | Fifteen minutes to the claim, the verdict and the evidence that the system was actually run rather than merely written |
 | **Engineer**<br>**ইঞ্জিনিয়ার** | [§4](#4-the-whole-project-in-one-read---এক-পড়াতেই-পুরো-প্রজেক্ট) → [§5](#5-the-three-controls-in-detail---তিনটি-নিয়ন্ত্রণ---বিস্তারিত) → [§7](#7-the-features-in-detail---প্রতিটি-ফিচার-বিস্তারিত) for the feature they care about → [`docs/DECISIONS.md`](docs/DECISIONS.md) | The design, then the controls, then one feature in depth, then the trade-offs with their costs stated |
 | **Compliance reviewer**<br>**কমপ্লায়েন্স** | [§4.4](#44-the-business-logic---all-eleven-rules---এগারোটি-রুল) → [§6](#6-roles-and-permissions---rbac---কে-কী-করতে-পারবে) → [§7.4](#74-filing-export---ctr-ও-str-নথি-তৈরি) and [§7.10](#710-regulator-acknowledgement---পাঠানোর-পরে-কী-হলো) → [§9.5](#95-the-gaps---আঠারোটি-ফাঁক) | The rules and what they cite, who may do what, the reporting chain end to end, and then the limits — stated by the system rather than discovered by the reviewer |
 
@@ -5814,7 +6545,7 @@ compliance reviewer are looking for different things.
 > | Rule structure | one method per rule in one class | one file per rule + a registry |
 > | `/rules` | hand-written list | generated from the live rules and settings |
 > | Money | `float` | `Decimal` / `NUMERIC(20,2)` / integer paisa end to end |
-> | Tests | ~40 | 1,321, with a real PostgreSQL integration suite |
+> | Tests | ~40 | 1,322, with a real PostgreSQL integration suite |
 >
 > **Eleven bugs in the code on this page were found by the test suite during
 > the build.** They are listed in [`README.md`](README.md#testing). Four worth

@@ -164,6 +164,7 @@ export function ChannelsTab(): ReactNode {
           fallback={<Tag color={enabled ? "green" : "default"}>{enabled ? "on" : "off"}</Tag>}
         >
           <Switch
+            aria-label={`${enabled ? "Disable" : "Enable"} the ${row.name} destination`}
             checked={enabled}
             loading={setEnabled.isPending}
             onChange={(next) => {

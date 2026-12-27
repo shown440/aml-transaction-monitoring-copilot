@@ -149,7 +149,7 @@ describe("the templates screen", () => {
     templates = [buildTemplate()];
     renderTab("analyst");
 
-    expect(await screen.findByText("STR_XML")).toBeInTheDocument();
+    await screen.findByText("STR_XML");
     expect(screen.getByText("STR submission, XML")).toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe("the templates screen", () => {
     templates = [buildTemplate({ current_version: 0 })];
     renderTab("analyst");
 
-    expect(await screen.findByText("not producing")).toBeInTheDocument();
+    await screen.findByText("not producing");
     expect(screen.getByText(/cannot produce a document/)).toBeInTheDocument();
   });
 });
@@ -169,6 +169,13 @@ describe("registering a template", () => {
 
     await screen.findByText("STR_XML");
     expect(screen.queryByRole("button", { name: "Register template" })).not.toBeInTheDocument();
+    // Not offered is not the same as refused. The guard first shipped
+    // without a `fallback`, which put a full-page "Not permitted" panel
+    // above a table every role is allowed to read — found by
+    // screenshotting the tab as each role.
+    expect(screen.queryByText("Not permitted")).not.toBeInTheDocument();
+    // The table itself stays readable for them.
+    expect(screen.getByText("STR_XML")).toBeInTheDocument();
   });
 
   it("posts the code uppercased, with the report and format chosen", async () => {
@@ -207,7 +214,7 @@ describe("registering a template", () => {
     await choose(user, "Format", "XML");
     await user.click(screen.getByRole("button", { name: "Register" }));
 
-    expect(await screen.findByText("That code is already registered.")).toBeInTheDocument();
+    await screen.findByText("That code is already registered.");
     expect(posted).toHaveLength(0);
   });
 
@@ -220,7 +227,7 @@ describe("registering a template", () => {
     await user.type(await screen.findByLabelText("Code"), "str xml!");
     await user.click(screen.getByRole("button", { name: "Register" }));
 
-    expect(await screen.findByText(/3-30 characters/)).toBeInTheDocument();
+    await screen.findByText(/3-30 characters/);
     expect(posted).toHaveLength(0);
   });
 

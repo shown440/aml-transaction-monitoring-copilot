@@ -243,6 +243,25 @@ a hook in `api/`.
 - **Ant Design is pinned at 5.21.6.** Use the API that version has —
   `destroyOnClose`, not `destroyOnHidden`. Check the installed version
   before copying a prop from current documentation.
+- **A role-gated control inside a screen passes `fallback={null}`.**
+  `RoleGuard` without a `fallback` renders the full-page "Not permitted"
+  panel, which is right for a route and wrong for a button: four inline
+  guards once put three of those panels across the audit card and a
+  fourth over a table every role may read. Reserve the bare form for
+  route guards in `routes.tsx`.
+- **An interactive control carries an accessible name.** A switch in a
+  table cell has no label element to borrow one from, so it needs an
+  `aria-label` that names its row — `Disable rule R007`, not "switch".
+  The screenshot capture reports an unnamed control as the literal word
+  *button*, which is the cheapest way to find one.
+- **Never hold a `findBy…` result across an `await`.** The query resolves
+  the moment a matching node appears, and Ant Design can replace that node
+  a tick later while an animation settles, leaving the variable pointing at
+  a detached copy. `expect(await screen.findByText(x)).toBeInTheDocument()`
+  is also redundant, because the query already fails when nothing matches,
+  so write `await screen.findByText(x)`. When the assertion is about the
+  node rather than its presence, re-query inside `waitFor` so the lookup and
+  the assertion run in the same synchronous callback.
 - **ESLint runs with `--max-warnings 0`.** A warning is a failure.
 - **The shipped bundle has a hard ceiling of 1,800 KB** of JS and CSS,
   measured from `dist/assets`. It is set from a measurement with the
@@ -378,6 +397,21 @@ counts, coverage, metric families, panel counts, table counts, endpoint
 counts: re-run the command and quote what it printed. §9.3 of the guide
 lists the command behind every published figure. Update the counts in the
 same commit that changes them.
+
+**If you change a screen, recapture it.** §6.6 of the guide shows every
+screen as each of the four roles sees it, with each control outlined,
+numbered and listed in a table generated from the capture — not from
+prose. After a UI change, run the stack and:
+
+```bash
+make screenshots only=filings-templates   # one screen
+make screenshots                          # all of them, about 35 minutes
+```
+
+The capture needs `playwright` (a dev dependency) with its browser
+installed (`npx playwright install chromium`), and writes both the images
+and `docs/images/console/inventory.json`. `pngquant`, if present, keeps
+each image around a third of its raw size.
 
 Check internal anchors after editing a heading. Both GitHub's and VS
 Code's slug rules must resolve, and the guide's Bengali headings only

@@ -153,7 +153,7 @@ describe("ChangePasswordPage", () => {
     await fill("Repeat the new password", "Another-Valid-1!");
     await user.click(screen.getByRole("button", { name: "Change password" }));
 
-    expect(await screen.findByText("Password must contain a symbol.")).toBeInTheDocument();
+    await screen.findByText("Password must contain a symbol.");
     // A field-level rejection must not also end the session.
     expect(logoutMock).not.toHaveBeenCalled();
   }, 20_000);
@@ -169,6 +169,6 @@ describe("ChangePasswordPage", () => {
 
     // No MSW handler is registered for the endpoint, so a request would
     // fail the suite outright — which is the assertion.
-    expect(await screen.findByText("The two passwords do not match.")).toBeInTheDocument();
+    await screen.findByText("The two passwords do not match.");
   }, 20_000);
 });

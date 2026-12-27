@@ -318,7 +318,7 @@ describe("finding the administration controls", () => {
     const through = await screen.findByRole("button", { name: /retune these rules/i });
     await user.click(through);
 
-    expect(await screen.findByRole("button", { name: /create a rule/i })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /create a rule/i });
   }, 20_000);
 
   it("does not offer it to an analyst, who cannot author anything", async () => {
@@ -334,21 +334,21 @@ describe("the definitions tab", () => {
   it("marks a custom rule as custom and a disabled one as off", async () => {
     renderPage("admin");
     await openTab(/definitions/i);
-    expect(await screen.findByText("Local cash limit")).toBeInTheDocument();
+    await screen.findByText("Local cash limit");
     expect(screen.getByText("custom")).toBeInTheDocument();
   });
 
   it("offers an administrator the create and retune controls", async () => {
     renderPage("admin");
     await openTab(/definitions/i);
-    expect(await screen.findByRole("button", { name: /create a rule/i })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /create a rule/i });
     expect(screen.getAllByRole("button", { name: /retune/i }).length).toBeGreaterThan(0);
   });
 
   it("hides them from an analyst, who still sees the rules", async () => {
     renderPage("analyst");
     await openTab(/definitions/i);
-    expect(await screen.findByText("Local cash limit")).toBeInTheDocument();
+    await screen.findByText("Local cash limit");
     expect(screen.queryByRole("button", { name: /create a rule/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /retune/i })).not.toBeInTheDocument();
     // The state is still readable, just not changeable.
@@ -378,7 +378,7 @@ describe("the definitions tab", () => {
     });
     expect(lastEnabledBody?.enabled).toBe(false);
     // The warning must say it has *not* taken effect.
-    expect(await screen.findByText(/still in force/i)).toBeInTheDocument();
+    await screen.findByText(/still in force/i);
   }, 20_000);
 });
 
@@ -413,7 +413,7 @@ describe("retuning a rule", () => {
     expect(parameters.ctr_score).toBe(25);
 
     // And the screen must not claim the change took effect.
-    expect(await screen.findByText(/takes effect only once a compliance officer/i)).toBeInTheDocument();
+    await screen.findByText(/takes effect only once a compliance officer/i);
   }, 25_000);
 });
 
@@ -421,27 +421,32 @@ describe("the approval queue", () => {
   it("lists what a pending change would loosen", async () => {
     renderPage("compliance_officer");
     await openTab(/approvals/i);
-    expect(await screen.findByText(/stops producing alerts entirely/i)).toBeInTheDocument();
+    await screen.findByText(/stops producing alerts entirely/i);
   });
 
   it("lets a compliance officer approve someone else's request", async () => {
     renderPage("compliance_officer", "USROFFICER");
     await openTab(/approvals/i);
-    expect(await screen.findByRole("button", { name: /^approve$/i })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /^approve$/i });
   });
 
   it("refuses the requester their own approval", async () => {
     // Same id as `requested_by` on the pending request.
     renderPage("compliance_officer", "USROTHER");
     await openTab(/approvals/i);
-    expect(await screen.findByRole("button", { name: /awaiting someone else/i })).toBeDisabled();
+    // Queried inside `waitFor` rather than held across an `await`: the node
+    // that satisfies a `findBy…` can be replaced before the next statement
+    // runs, which asserts against a detached copy.
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /awaiting someone else/i })).toBeDisabled();
+    });
     expect(screen.queryByRole("button", { name: /^approve$/i })).not.toBeInTheDocument();
   });
 
   it("hides the decision buttons from an analyst", async () => {
     renderPage("analyst");
     await openTab(/approvals/i);
-    expect(await screen.findByText(/stops producing alerts entirely/i)).toBeInTheDocument();
+    await screen.findByText(/stops producing alerts entirely/i);
     expect(screen.queryByRole("button", { name: /^approve$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^reject$/i })).not.toBeInTheDocument();
   });

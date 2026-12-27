@@ -193,7 +193,7 @@ describe("what can be logged at all", () => {
     renderPanel("analyst");
     // The thread is readable — an analyst reworking a queried filing has
     // to see what was asked.
-    expect(await screen.findByText(/awaiting acknowledgement/i)).toBeInTheDocument();
+    await screen.findByText(/awaiting acknowledgement/i);
     expect(screen.queryByRole("button", { name: /record response/i })).not.toBeInTheDocument();
   });
 
@@ -231,7 +231,7 @@ describe("the thread", () => {
 
     // Both letters are on screen: the acceptance explains why the query
     // came three weeks later, and dropping it would lose that.
-    expect(await screen.findByText(/receipt confirmed by return letter/i)).toBeInTheDocument();
+    await screen.findByText(/receipt confirmed by return letter/i);
     expect(screen.getByText(/asked for the account opening file/i)).toBeInTheDocument();
   });
 
@@ -267,7 +267,7 @@ describe("recording a response", () => {
     await chooseState(user, /^accepted/i);
     await user.click(screen.getByRole("button", { name: /log response/i }));
 
-    expect(await screen.findByText(/give the reference they quoted/i)).toBeInTheDocument();
+    await screen.findByText(/give the reference they quoted/i);
     expect(lastBody).toBeNull();
   });
 
@@ -278,7 +278,7 @@ describe("recording a response", () => {
     await chooseState(user, /^queried/i);
     await user.click(screen.getByRole("button", { name: /log response/i }));
 
-    expect(await screen.findByText(/record what was asked/i)).toBeInTheDocument();
+    await screen.findByText(/record what was asked/i);
     expect(lastBody).toBeNull();
   });
 
