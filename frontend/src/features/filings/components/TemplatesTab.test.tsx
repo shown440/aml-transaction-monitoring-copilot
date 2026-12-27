@@ -149,7 +149,7 @@ describe("the templates screen", () => {
     templates = [buildTemplate()];
     renderTab("analyst");
 
-    expect(await screen.findByText("STR_XML")).toBeInTheDocument();
+    await screen.findByText("STR_XML");
     expect(screen.getByText("STR submission, XML")).toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe("the templates screen", () => {
     templates = [buildTemplate({ current_version: 0 })];
     renderTab("analyst");
 
-    expect(await screen.findByText("not producing")).toBeInTheDocument();
+    await screen.findByText("not producing");
     expect(screen.getByText(/cannot produce a document/)).toBeInTheDocument();
   });
 });
@@ -214,7 +214,7 @@ describe("registering a template", () => {
     await choose(user, "Format", "XML");
     await user.click(screen.getByRole("button", { name: "Register" }));
 
-    expect(await screen.findByText("That code is already registered.")).toBeInTheDocument();
+    await screen.findByText("That code is already registered.");
     expect(posted).toHaveLength(0);
   });
 
@@ -227,7 +227,7 @@ describe("registering a template", () => {
     await user.type(await screen.findByLabelText("Code"), "str xml!");
     await user.click(screen.getByRole("button", { name: "Register" }));
 
-    expect(await screen.findByText(/3-30 characters/)).toBeInTheDocument();
+    await screen.findByText(/3-30 characters/);
     expect(posted).toHaveLength(0);
   });
 

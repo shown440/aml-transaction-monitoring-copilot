@@ -254,6 +254,14 @@ a hook in `api/`.
   `aria-label` that names its row — `Disable rule R007`, not "switch".
   The screenshot capture reports an unnamed control as the literal word
   *button*, which is the cheapest way to find one.
+- **Never hold a `findBy…` result across an `await`.** The query resolves
+  the moment a matching node appears, and Ant Design can replace that node
+  a tick later while an animation settles, leaving the variable pointing at
+  a detached copy. `expect(await screen.findByText(x)).toBeInTheDocument()`
+  is also redundant, because the query already fails when nothing matches,
+  so write `await screen.findByText(x)`. When the assertion is about the
+  node rather than its presence, re-query inside `waitFor` so the lookup and
+  the assertion run in the same synchronous callback.
 - **ESLint runs with `--max-warnings 0`.** A warning is a failure.
 - **The shipped bundle has a hard ceiling of 1,800 KB** of JS and CSS,
   measured from `dist/assets`. It is set from a measurement with the

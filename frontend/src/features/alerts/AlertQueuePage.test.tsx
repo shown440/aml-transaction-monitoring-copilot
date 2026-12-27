@@ -240,7 +240,7 @@ describe("the alert queue", () => {
     // Not `NaN`, which the API would reject, and not an empty table —
     // which an analyst would read as "nothing is open".
     expect(url.searchParams.get("offset")).toBe("0");
-    expect(await screen.findByText("ALT86CE12F70FB5")).toBeInTheDocument();
+    await screen.findByText("ALT86CE12F70FB5");
   });
 
   it("treats a page number below one the same way", async () => {
@@ -289,7 +289,7 @@ describe("the alert queue", () => {
     response = buildPage([]);
     renderQueue();
 
-    expect(await screen.findByText(/No alerts match these filters/)).toBeInTheDocument();
+    await screen.findByText(/No alerts match these filters/);
   });
 
   it("offers a retry rather than an empty queue when the request fails", async () => {
@@ -300,6 +300,6 @@ describe("the alert queue", () => {
     );
     renderQueue();
 
-    expect(await screen.findByRole("button", { name: /Try again|Retry/ })).toBeInTheDocument();
+    await screen.findByRole("button", { name: /Try again|Retry/ });
   });
 });
